@@ -67,6 +67,41 @@ for (const expectation of expectations) {
   }
 }
 
+// Validate the rendered, localized task entry points and their real destinations.
+for (const locale of ["en", "zh-hant", "zh-hans", "ja", "ko", "fr", "de"]) {
+  const prefix = locale === "en" ? "" : `${locale}/`;
+  const route = `${prefix}index.html`;
+  const html = await readFile(path.join(distDir, route), "utf8");
+  const links = [
+    ["start", "docs/getting-started/quick-start"],
+    ["connect", "docs/mcp/client-onboarding"],
+    ["build", "docs/administration/custom-tools"],
+    ["govern", "features/safe-dml"],
+    ["integrate", "docs/integration/aspnet-core"],
+  ];
+
+  for (const [task, destination] of links) {
+    const expected = `/${prefix}${destination}/`;
+    const anchors = html.match(/<a\b[^>]*>/g) ?? [];
+    const link = anchors.find(tag =>
+      tag.includes(`data-home-task="${task}"`)
+    );
+    const href = link?.match(/\bhref="([^"]+)"/)?.[1];
+    if (href?.replace(/\/?$/, "/") !== expected) {
+      errors.push(`${route}: missing ${task} link to ${expected}`);
+      continue;
+    }
+    try {
+      await readFile(
+        path.join(distDir, prefix, destination, "index.html"),
+        "utf8"
+      );
+    } catch {
+      errors.push(`${route}: ${task} destination is not rendered: ${expected}`);
+    }
+  }
+}
+
 if (errors.length > 0) {
   process.stderr.write(
     [
