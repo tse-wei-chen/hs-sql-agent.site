@@ -10,198 +10,334 @@ const { locale } = Astro.props;
 
 const copies = {
   en: {
-    title: "Turn trusted SQL into governed MCP tools for AI agents",
+    title:
+      "Give AI access to your data, not unlimited access to your database.",
     description:
-      "Define parameterized SQL in the Admin UI, publish it as a typed MCP tool, and let AI agents supply only the arguments. Every call still passes through hs-sql-agent's fail-closed compiler, access policy, and Safe DML controls.",
-    kicker:
-      "Open-source SQL-to-MCP tool factory · six SQL dialects · fail-closed",
-    primary: "Create your first SQL tool",
+      "An open-source AI database gateway for MCP clients and existing applications. Connect your database, publish trusted SQL as reusable tools, and control what AI agents can read or change.",
+    kicker: "AI database gateway · Open source · Six database providers",
+    primary: "Get started",
     secondary: "View on GitHub",
-    factoryTitle: "Ship an AI tool without writing MCP server code.",
+    useTitle: "Choose what you want to do",
+    connectTitle: "Connect a database",
+    connectDesc:
+      "Let your MCP client explore schemas and run scoped read-only queries. Start with four default read/query tools.",
+    buildTitle: "Build reusable AI tools",
+    buildDesc:
+      "Turn engineer-defined SQL into typed MCP tools. Test and publish them in the Admin UI without writing MCP server code.",
+    governTitle: "Govern database access",
+    governDesc:
+      "Limit keys to databases, tables and tools. Preview supported data changes and require approval before execution.",
+    factoryTitle: "Write the SQL once. Reuse it from any MCP client.",
     factoryDesc:
-      "Name the tool, describe when the model should use it, write the SQL template, declare parameters such as {{ customerId }}, test it, then publish. The MCP schema is generated from your parameter contract.",
+      "Define the SQL template, declare value parameters, test the draft and publish it. AI supplies arguments rather than regenerating the query.",
     steps: [
       "Write SQL",
       "Declare parameters",
       "Test & publish",
-      "Agent calls the tool",
+      "Call from an AI client",
     ],
-    safeTitle: "Deterministic SQL shape. Governed execution.",
+    safeTitle: "Control what happens before SQL reaches the database.",
     safeDesc:
-      "Custom tools do not bypass the safety boundary. Query tools use the same typed compiler and table policy; DML tools use the same preview, approval, revalidation, and transaction controls.",
+      "Raw SQL and published tools share the same validation and access policies. Supported DML uses preview, approval, revalidation and transaction controls. Use a least-privileged database account; unsupported or unproven SQL is rejected.",
     compiler: "Fail-closed SQL compiler",
-    access: "Per-key database & table scope",
+    compilerDesc: "Parse, bind, validate and compile",
+    access: "Scoped access",
+    accessDesc: "Databases, tables, tools, limits and audit",
     dml: "Human-approved Safe DML",
-    six: "PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird",
-    useTitle: "Two ways to use hs-sql-agent",
-    custom:
-      "Publish trusted SQL as reusable MCP tools when you want predictable, engineer-defined behavior.",
-    raw: "Keep raw SQL tools available when the agent genuinely needs flexible ad-hoc querying.",
-    docs: "Read the docs",
+    dmlDesc: "Preview, approve, revalidate and commit",
+    six: "Six database providers",
+    sixDesc:
+      "Provider-aware SQL validation and lowering; support depends on the proven semantics of each dialect.",
+    integrationTitle: "Integrate with your existing application",
+    integrationDesc:
+      "Run the standalone Docker service or embed the gateway in ASP.NET Core with the standard hosting package or modular capabilities.",
+    integrationAction: "ASP.NET Core integration",
+    docs: "Documentation",
+    schema: "customerId: number → MCP input argument",
   },
   "zh-hant": {
-    title: "把可信 SQL 直接發布成受治理的 AI MCP 工具",
+    title: "讓 AI 使用你的資料，而不是無限制地操作資料庫。",
     description:
-      "在管理介面定義參數化 SQL，發布成 typed MCP tool，AI 只需要填參數。每次執行仍會經過 hs-sql-agent 的 fail-closed compiler、存取政策與 Safe DML 控制。",
-    kicker: "開源 SQL-to-MCP Tool Factory · 六種 SQL 方言 · fail-closed",
-    primary: "建立第一個 SQL Tool",
+      "開源 AI 資料庫閘道，適用於 MCP 用戶端與既有應用程式。連接資料庫、將可信 SQL 發布為可重用的工具，並控制 AI 代理程式可以讀取或異動的資料。",
+    kicker: "AI 資料庫閘道 · 開源 · 六種資料庫",
+    primary: "快速開始",
     secondary: "查看 GitHub",
-    factoryTitle: "不用寫 MCP Server 程式碼，也能發布 AI Tool。",
+    useTitle: "從你想完成的任務開始",
+    connectTitle: "連接資料庫",
+    connectDesc:
+      "讓 MCP 用戶端探索結構描述並執行受限的唯讀查詢。新金鑰預設提供四個讀取與查詢工具。",
+    buildTitle: "建立可重用的 AI 工具",
+    buildDesc:
+      "將工程師定義的 SQL 轉成具型別的 MCP 工具，直接在管理介面測試及發布，不必撰寫 MCP 伺服器程式碼。",
+    governTitle: "管理資料庫存取",
+    governDesc:
+      "限制金鑰可使用的資料庫、資料表與工具。預覽支援的資料異動，核准後才執行。",
+    factoryTitle: "SQL 只需定義一次，即可供 MCP 用戶端重複使用。",
     factoryDesc:
-      "設定 Tool 名稱與給模型看的描述、貼上 SQL Template、宣告 {{ customerId }} 這類參數、測試後發布；系統會依參數契約產生 MCP schema。",
-    steps: ["寫 SQL", "宣告參數", "測試並發布", "Agent 呼叫 Tool"],
-    safeTitle: "SQL 形狀可控，執行仍受治理。",
+      "撰寫 SQL 範本、宣告值參數、測試草稿並發布。AI 只需提供引數，不必反覆產生查詢語句。",
+    steps: ["撰寫 SQL", "宣告參數", "測試並發布", "由 AI 用戶端呼叫"],
+    safeTitle: "在 SQL 到達資料庫之前，控制可執行的操作。",
     safeDesc:
-      "Custom Tool 不會繞過安全邊界。Query 走同一套 typed compiler 與 table policy；DML 走同一套 preview、approval、revalidation 與 transaction。",
-    compiler: "Fail-closed SQL compiler",
-    access: "每把 Key 的資料庫與資料表範圍",
-    dml: "人工核准 Safe DML",
-    six: "PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird",
-    useTitle: "hs-sql-agent 有兩種使用方式",
-    custom:
-      "需要可預測、工程師定義好的行為時，把可信 SQL 發布成可重用 MCP Tool。",
-    raw: "真的需要臨時查詢時，仍可保留 raw SQL tools 給 Agent 使用。",
+      "原始 SQL 與已發布工具共用驗證及存取政策。支援的 DML 必須經過預覽、核准、重新驗證與交易控制。仍須使用最低權限的資料庫帳號；不支援或無法證明語意的 SQL 會遭拒絕。",
+    compiler: "預設拒絕不安全語法的 SQL 編譯器",
+    compilerDesc: "剖析、繫結、驗證及編譯",
+    access: "存取範圍控制",
+    accessDesc: "資料庫、資料表、工具、限制與稽核",
+    dml: "人工核准的 Safe DML",
+    dmlDesc: "預覽、核准、重新驗證及提交",
+    six: "支援六種資料庫",
+    sixDesc:
+      "依資料庫方言進行 SQL 驗證及轉譯，支援範圍取決於各方言已驗證的語意。",
+    integrationTitle: "整合至既有應用程式",
+    integrationDesc:
+      "可獨立部署 Docker 服務，也可使用標準 Hosting 套件或模組化能力嵌入 ASP.NET Core。",
+    integrationAction: "ASP.NET Core 整合",
     docs: "閱讀文件",
+    schema: "customerId: number → MCP 輸入引數",
   },
   "zh-hans": {
-    title: "把可信 SQL 直接发布为受治理的 AI MCP 工具",
+    title: "让 AI 使用你的数据，而不是无限制地操作数据库。",
     description:
-      "在管理界面定义参数化 SQL，发布为 typed MCP tool，AI 只需填写参数。每次执行仍会经过 fail-closed compiler、访问策略与 Safe DML 控制。",
-    kicker: "开源 SQL-to-MCP Tool Factory · 六种 SQL 方言 · fail-closed",
-    primary: "创建第一个 SQL Tool",
+      "面向 MCP 客户端和现有应用的开源 AI 数据库网关。连接数据库，将可信 SQL 发布为可复用工具，并控制 AI 智能体可以读取或修改的数据。",
+    kicker: "AI 数据库网关 · 开源 · 六种数据库",
+    primary: "快速开始",
     secondary: "查看 GitHub",
-    factoryTitle: "无需编写 MCP Server 代码，也能发布 AI Tool。",
+    useTitle: "从你想完成的任务开始",
+    connectTitle: "连接数据库",
+    connectDesc:
+      "让 MCP 客户端探索数据库结构并执行受限的只读查询。新密钥默认提供四个读取和查询工具。",
+    buildTitle: "创建可复用的 AI 工具",
+    buildDesc:
+      "将工程师定义的 SQL 转换为带类型的 MCP 工具，在管理界面测试和发布，无需编写 MCP 服务器代码。",
+    governTitle: "管理数据库访问",
+    governDesc:
+      "限制密钥可使用的数据库、表和工具。预览受支持的数据修改，并在执行前要求审批。",
+    factoryTitle: "SQL 只需定义一次，即可供 MCP 客户端复用。",
     factoryDesc:
-      "设置 Tool 名称和描述、编写 SQL Template、声明 {{ customerId }} 等参数、测试并发布；系统根据参数契约生成 MCP schema。",
-    steps: ["编写 SQL", "声明参数", "测试并发布", "Agent 调用 Tool"],
-    safeTitle: "SQL 形状可控，执行仍受治理。",
+      "编写 SQL 模板、声明值参数、测试草稿并发布。AI 只需传入参数，无需反复生成查询语句。",
+    steps: ["编写 SQL", "声明参数", "测试并发布", "由 AI 客户端调用"],
+    safeTitle: "在 SQL 到达数据库之前控制可执行的操作。",
     safeDesc:
-      "Custom Tool 不会绕过安全边界。Query 走相同 typed compiler 与 table policy；DML 走相同 preview、approval、revalidation 与 transaction。",
-    compiler: "Fail-closed SQL compiler",
-    access: "每个 Key 的数据库与表范围",
-    dml: "人工审批 Safe DML",
-    six: "PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird",
-    useTitle: "hs-sql-agent 有两种使用方式",
-    custom:
-      "需要可预测、工程师定义的行为时，把可信 SQL 发布为可复用 MCP Tool。",
-    raw: "需要临时查询时，仍可保留 raw SQL tools 给 Agent 使用。",
+      "原始 SQL 和已发布工具共享验证和访问策略。受支持的 DML 经过预览、审批、重新验证和事务控制。仍需使用最小权限的数据库账户；不受支持或无法证明语义的 SQL 会被拒绝。",
+    compiler: "默认拒绝未验证语义的 SQL 编译器",
+    compilerDesc: "解析、绑定、验证和编译",
+    access: "访问范围控制",
+    accessDesc: "数据库、表、工具、限制和审计",
+    dml: "人工审批的 Safe DML",
+    dmlDesc: "预览、审批、重新验证和提交",
+    six: "支持六种数据库",
+    sixDesc:
+      "针对各数据库方言进行 SQL 验证和转换，支持范围取决于已验证的语义。",
+    integrationTitle: "集成到现有应用",
+    integrationDesc:
+      "独立部署 Docker 服务，或通过标准 Hosting 软件包及模块化能力嵌入 ASP.NET Core。",
+    integrationAction: "ASP.NET Core 集成",
     docs: "阅读文档",
+    schema: "customerId: number → MCP 输入参数",
   },
   ja: {
-    title: "信頼できる SQL を、ガバナンスされた AI 向け MCP ツールへ。",
+    title:
+      "AI にデータへのアクセスを。データベースへの無制限な操作権限は与えない。",
     description:
-      "Admin UI でパラメータ化 SQL を定義し、typed MCP tool として公開。AI は引数だけを渡し、実行は fail-closed compiler・アクセス制御・Safe DML を通過します。",
-    kicker:
-      "Open-source SQL-to-MCP Tool Factory · 6 SQL dialects · fail-closed",
-    primary: "最初の SQL Tool を作る",
-    secondary: "GitHub を見る",
-    factoryTitle: "MCP Server のコードを書かずに AI Tool を公開。",
+      "MCP クライアントと既存アプリケーション向けのオープンソース AI データベースゲートウェイ。データベースを接続し、信頼できる SQL を再利用可能なツールとして公開し、AI が読み取り・変更できる範囲を管理します。",
+    kicker: "AI データベースゲートウェイ · オープンソース · 6 種のデータベース",
+    primary: "はじめる",
+    secondary: "GitHub で見る",
+    useTitle: "目的に合わせて始める",
+    connectTitle: "データベースを接続",
+    connectDesc:
+      "MCP クライアントからスキーマを調べ、範囲を制限した読み取り専用クエリを実行。新しいキーでは読み取り用の 4 ツールが既定で選択されます。",
+    buildTitle: "再利用できる AI ツールを作成",
+    buildDesc:
+      "エンジニアが定義した SQL を型付き MCP ツールに変換し、管理画面からテスト・公開。MCP サーバーのコードを書く必要はありません。",
+    governTitle: "データベースアクセスを管理",
+    governDesc:
+      "キーごとにデータベース、テーブル、ツールを制限。対応するデータ変更は事前に確認し、承認を得て実行します。",
+    factoryTitle: "SQL を一度定義し、MCP クライアントから再利用。",
     factoryDesc:
-      "名前と説明、SQL Template、{{ customerId }} のようなパラメータを定義し、テスト後に公開。パラメータ契約から MCP schema を生成します。",
-    steps: ["SQL を書く", "パラメータ定義", "テスト・公開", "Agent が呼び出す"],
-    safeTitle: "SQL の形は決定的。実行は常にガバナンス下。",
+      "SQL テンプレートと値パラメーターを定義し、テストして公開。AI はクエリを毎回生成する代わりに引数を渡します。",
+    steps: [
+      "SQL を記述",
+      "パラメーターを定義",
+      "テスト・公開",
+      "AI クライアントから呼び出す",
+    ],
+    safeTitle: "SQL がデータベースに届く前に、実行できる操作を制御。",
     safeDesc:
-      "Custom Tool も同じ compiler・table policy・Safe DML approval を通過します。",
-    compiler: "Fail-closed SQL compiler",
-    access: "Key ごとの DB / table scope",
-    dml: "Human-approved Safe DML",
-    six: "PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird",
-    useTitle: "2 つの使い方",
-    custom: "予測可能な処理には engineer-defined SQL tool。",
-    raw: "柔軟な ad-hoc query が必要なら raw SQL tool。",
+      "生の SQL も公開済みツールも同じ検証とアクセスポリシーを適用。対応する DML はプレビュー、承認、再検証、トランザクション制御を経ます。最小権限の DB アカウントが必要で、未対応・未検証の SQL は拒否されます。",
+    compiler: "未検証の SQL を拒否するコンパイラー",
+    compilerDesc: "解析・名前解決・検証・コンパイル",
+    access: "アクセス範囲の制御",
+    accessDesc: "データベース、テーブル、ツール、制限、監査",
+    dml: "人による承認を伴う Safe DML",
+    dmlDesc: "プレビュー・承認・再検証・コミット",
+    six: "6 種のデータベースに対応",
+    sixDesc:
+      "各 SQL 方言に応じて検証と変換を実施。対応範囲は検証済みのセマンティクスに基づきます。",
+    integrationTitle: "既存アプリケーションに統合",
+    integrationDesc:
+      "Docker サービスとして独立稼働させるか、標準ホスティングパッケージやモジュールで ASP.NET Core に組み込めます。",
+    integrationAction: "ASP.NET Core 統合",
     docs: "ドキュメント",
+    schema: "customerId: number → MCP 入力引数",
   },
   ko: {
-    title: "신뢰할 수 있는 SQL을 거버넌스된 AI MCP 도구로 배포하세요.",
+    title:
+      "AI에 데이터 접근을 허용하되, 데이터베이스의 무제한 조작은 허용하지 마세요.",
     description:
-      "Admin UI에서 파라미터화 SQL을 정의해 typed MCP tool로 게시하고, AI는 인수만 전달합니다. 모든 실행은 fail-closed compiler, 접근 정책, Safe DML을 통과합니다.",
-    kicker:
-      "Open-source SQL-to-MCP Tool Factory · 6 SQL dialects · fail-closed",
-    primary: "첫 SQL Tool 만들기",
+      "MCP 클라이언트와 기존 애플리케이션을 위한 오픈 소스 AI 데이터베이스 게이트웨이입니다. 데이터베이스를 연결하고 신뢰할 수 있는 SQL을 재사용 가능한 도구로 게시하며 AI 에이전트의 읽기와 변경 범위를 제어합니다.",
+    kicker: "AI 데이터베이스 게이트웨이 · 오픈 소스 · 6개 데이터베이스",
+    primary: "시작하기",
     secondary: "GitHub 보기",
-    factoryTitle: "MCP Server 코드를 작성하지 않고 AI Tool을 배포합니다.",
+    useTitle: "원하는 작업부터 시작하세요",
+    connectTitle: "데이터베이스 연결",
+    connectDesc:
+      "MCP 클라이언트에서 스키마를 탐색하고 범위가 제한된 읽기 전용 쿼리를 실행합니다. 새 키에는 읽기 및 조회 도구 네 개가 기본 선택됩니다.",
+    buildTitle: "재사용 가능한 AI 도구 만들기",
+    buildDesc:
+      "개발자가 정의한 SQL을 타입이 지정된 MCP 도구로 변환하고 관리 화면에서 테스트 및 게시합니다. MCP 서버 코드를 작성할 필요가 없습니다.",
+    governTitle: "데이터베이스 접근 관리",
+    governDesc:
+      "키별 데이터베이스, 테이블 및 도구 범위를 제한합니다. 지원되는 데이터 변경을 미리 확인하고 실행 전에 승인합니다.",
+    factoryTitle: "SQL을 한 번 정의하고 MCP 클라이언트에서 재사용하세요.",
     factoryDesc:
-      "이름, 설명, SQL Template, {{ customerId }} 같은 파라미터를 정의하고 테스트 후 게시하면 MCP schema가 생성됩니다.",
-    steps: ["SQL 작성", "파라미터 선언", "테스트·게시", "Agent 호출"],
-    safeTitle: "SQL 형태는 결정적이고 실행은 거버넌스됩니다.",
+      "SQL 템플릿과 값 매개변수를 정의하고 테스트한 뒤 게시합니다. AI는 쿼리를 매번 생성하지 않고 인수만 전달합니다.",
+    steps: [
+      "SQL 작성",
+      "매개변수 정의",
+      "테스트 및 게시",
+      "AI 클라이언트에서 호출",
+    ],
+    safeTitle:
+      "SQL이 데이터베이스에 도달하기 전에 실행 가능한 작업을 제어합니다.",
     safeDesc:
-      "Custom Tool도 동일한 compiler, table policy, Safe DML approval 경계를 사용합니다.",
-    compiler: "Fail-closed SQL compiler",
-    access: "Key별 DB / table scope",
-    dml: "Human-approved Safe DML",
-    six: "PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird",
-    useTitle: "두 가지 사용 방식",
-    custom: "예측 가능한 동작에는 engineer-defined SQL tool.",
-    raw: "유연한 ad-hoc query에는 raw SQL tool.",
+      "원시 SQL과 게시된 도구 모두 동일한 검증 및 접근 정책을 적용합니다. 지원되는 DML은 미리 보기, 승인, 재검증 및 트랜잭션 제어를 거칩니다. 최소 권한 DB 계정이 필요하며 지원되지 않거나 검증되지 않은 SQL은 거부됩니다.",
+    compiler: "검증되지 않은 SQL을 거부하는 컴파일러",
+    compilerDesc: "구문 분석, 바인딩, 검증, 컴파일",
+    access: "접근 범위 제어",
+    accessDesc: "데이터베이스, 테이블, 도구, 제한, 감사",
+    dml: "사람의 승인을 거치는 Safe DML",
+    dmlDesc: "미리 보기, 승인, 재검증, 커밋",
+    six: "6개 데이터베이스 지원",
+    sixDesc:
+      "각 SQL 방언에 맞춰 검증 및 변환하며 검증된 의미 체계에 따라 지원 범위가 달라집니다.",
+    integrationTitle: "기존 애플리케이션에 통합",
+    integrationDesc:
+      "독립적인 Docker 서비스로 실행하거나 표준 호스팅 패키지 및 모듈형 기능으로 ASP.NET Core에 통합할 수 있습니다.",
+    integrationAction: "ASP.NET Core 통합",
     docs: "문서 보기",
+    schema: "customerId: number → MCP 입력 인수",
   },
   fr: {
     title:
-      "Transformez vos SQL de confiance en outils MCP gouvernés pour les agents IA.",
+      "Donnez à l’IA accès à vos données, pas un accès illimité à votre base.",
     description:
-      "Définissez un SQL paramétré dans l'Admin UI, publiez-le comme typed MCP tool et laissez l'IA fournir uniquement les arguments. Chaque appel reste soumis au compilateur fail-closed, aux politiques d'accès et à Safe DML.",
+      "Une passerelle open source entre vos bases de données, les clients MCP et vos applications. Connectez une base, publiez du SQL de confiance sous forme d’outils réutilisables et contrôlez ce que les agents IA peuvent lire ou modifier.",
     kicker:
-      "SQL-to-MCP Tool Factory open source · 6 dialectes SQL · fail-closed",
-    primary: "Créer un premier SQL Tool",
+      "Passerelle de données pour l’IA · Open source · Six bases de données",
+    primary: "Démarrer",
     secondary: "Voir sur GitHub",
-    factoryTitle: "Publiez un AI Tool sans écrire de code MCP Server.",
+    useTitle: "Choisissez votre objectif",
+    connectTitle: "Connecter une base de données",
+    connectDesc:
+      "Explorez les schémas et exécutez des requêtes en lecture seule à portée limitée depuis un client MCP. Quatre outils de lecture sont sélectionnés par défaut pour les nouvelles clés.",
+    buildTitle: "Créer des outils IA réutilisables",
+    buildDesc:
+      "Transformez le SQL défini par vos développeurs en outils MCP typés, testés et publiés dans l’interface d’administration, sans écrire de code serveur MCP.",
+    governTitle: "Contrôler les accès aux données",
+    governDesc:
+      "Limitez chaque clé aux bases, tables et outils autorisés. Prévisualisez les modifications prises en charge et exigez une approbation avant leur exécution.",
+    factoryTitle:
+      "Définissez votre SQL une fois, réutilisez-le depuis les clients MCP.",
     factoryDesc:
-      "Nom, description, SQL Template, paramètres comme {{ customerId }}, test puis publication : le schéma MCP est généré depuis le contrat des paramètres.",
+      "Définissez le modèle SQL et ses paramètres de valeur, testez le brouillon puis publiez-le. L’IA fournit les arguments au lieu de régénérer la requête.",
     steps: [
       "Écrire le SQL",
       "Déclarer les paramètres",
       "Tester et publier",
-      "L'agent appelle l'outil",
+      "Appeler depuis un client IA",
     ],
-    safeTitle: "Forme SQL déterministe. Exécution gouvernée.",
+    safeTitle: "Contrôlez les opérations avant que le SQL n’atteigne la base.",
     safeDesc:
-      "Les Custom Tools utilisent le même compiler, les mêmes table policies et le même protocole Safe DML.",
-    compiler: "Fail-closed SQL compiler",
-    access: "Scope DB / tables par clé",
+      "Le SQL brut et les outils publiés partagent les mêmes règles de validation et d’accès. Le DML pris en charge passe par une prévisualisation, une approbation, une nouvelle validation et un contrôle transactionnel. Utilisez un compte aux privilèges minimaux ; le SQL non pris en charge ou non vérifié est refusé.",
+    compiler: "Compilateur SQL à refus par défaut",
+    compilerDesc: "Analyse, liaison, validation et compilation",
+    access: "Contrôle du périmètre d’accès",
+    accessDesc: "Bases, tables, outils, limites et audit",
     dml: "Safe DML avec approbation humaine",
-    six: "PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird",
-    useTitle: "Deux façons d'utiliser hs-sql-agent",
-    custom: "SQL tool défini par l'ingénieur pour les opérations prévisibles.",
-    raw: "Raw SQL tool pour les requêtes ad hoc réellement nécessaires.",
-    docs: "Lire la documentation",
+    dmlDesc: "Prévisualiser, approuver, revalider et valider la transaction",
+    six: "Six moteurs de base de données",
+    sixDesc:
+      "Validation et traduction adaptées au dialecte SQL ; les fonctionnalités prises en charge dépendent de la sémantique vérifiée.",
+    integrationTitle: "Intégrer vos applications existantes",
+    integrationDesc:
+      "Déployez un service Docker autonome ou intégrez la passerelle dans ASP.NET Core via le package d’hébergement standard ou des modules.",
+    integrationAction: "Intégration ASP.NET Core",
+    docs: "Documentation",
+    schema: "customerId: number → argument d’entrée MCP",
   },
   de: {
     title:
-      "Vertrauenswürdiges SQL als kontrollierte MCP-Tools für KI-Agenten veröffentlichen.",
+      "Geben Sie KI Zugriff auf Ihre Daten, nicht unbegrenzten Zugriff auf Ihre Datenbank.",
     description:
-      "Definieren Sie parametrisiertes SQL im Admin UI, veröffentlichen Sie es als typed MCP tool und lassen Sie die KI nur Argumente liefern. Jeder Aufruf bleibt hinter fail-closed Compiler, Zugriffspolitik und Safe DML.",
-    kicker:
-      "Open-source SQL-to-MCP Tool Factory · 6 SQL-Dialekte · fail-closed",
-    primary: "Erstes SQL Tool erstellen",
+      "Ein quelloffenes KI-Datenbank-Gateway für MCP-Clients und bestehende Anwendungen. Verbinden Sie Datenbanken, veröffentlichen Sie vertrauenswürdiges SQL als wiederverwendbare Tools und steuern Sie, welche Daten KI-Agenten lesen oder ändern dürfen.",
+    kicker: "KI-Datenbank-Gateway · Open Source · Sechs Datenbanken",
+    primary: "Jetzt starten",
     secondary: "Auf GitHub ansehen",
-    factoryTitle:
-      "AI Tools veröffentlichen, ohne MCP-Server-Code zu schreiben.",
+    useTitle: "Wählen Sie Ihr Ziel",
+    connectTitle: "Datenbank verbinden",
+    connectDesc:
+      "Erkunden Sie Schemas und führen Sie eingeschränkte Leseabfragen über MCP-Clients aus. Neue Schlüssel erhalten standardmäßig vier Lese- und Abfragetools.",
+    buildTitle: "Wiederverwendbare KI-Tools erstellen",
+    buildDesc:
+      "Verwandeln Sie von Entwicklern definiertes SQL in typisierte MCP-Tools. Testen und veröffentlichen Sie diese in der Verwaltungsoberfläche, ohne MCP-Server-Code zu schreiben.",
+    governTitle: "Datenbankzugriff kontrollieren",
+    governDesc:
+      "Beschränken Sie Schlüssel auf Datenbanken, Tabellen und Tools. Prüfen Sie unterstützte Datenänderungen vorab und verlangen Sie eine Freigabe vor der Ausführung.",
+    factoryTitle: "SQL einmal definieren und über MCP-Clients wiederverwenden.",
     factoryDesc:
-      "Name, Beschreibung, SQL Template und Parameter wie {{ customerId }} definieren, testen und veröffentlichen; das MCP schema entsteht aus dem Parametervertrag.",
+      "Definieren Sie SQL-Vorlagen und Wertparameter, testen und veröffentlichen Sie den Entwurf. Die KI übergibt Argumente, statt die Abfrage neu zu erzeugen.",
     steps: [
       "SQL schreiben",
       "Parameter definieren",
-      "Testen & veröffentlichen",
-      "Agent ruft Tool auf",
+      "Testen und veröffentlichen",
+      "Vom KI-Client aufrufen",
     ],
-    safeTitle: "Deterministische SQL-Form. Kontrollierte Ausführung.",
+    safeTitle:
+      "Kontrollieren Sie Operationen, bevor SQL die Datenbank erreicht.",
     safeDesc:
-      "Custom Tools nutzen denselben Compiler, dieselben Table Policies und denselben Safe-DML-Prozess.",
-    compiler: "Fail-closed SQL compiler",
-    access: "DB-/Table-Scope pro Key",
-    dml: "Human-approved Safe DML",
-    six: "PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird",
-    useTitle: "Zwei Nutzungsmodelle",
-    custom: "Engineer-defined SQL tools für vorhersehbare Abläufe.",
-    raw: "Raw SQL tools für echte Ad-hoc-Abfragen.",
-    docs: "Dokumentation lesen",
+      "Direktes SQL und veröffentlichte Tools verwenden dieselben Prüfungen und Zugriffsrichtlinien. Unterstützte DML-Operationen durchlaufen Vorschau, Freigabe, erneute Validierung und Transaktionskontrolle. Ein DB-Konto mit minimalen Rechten bleibt erforderlich; nicht unterstütztes oder ungeprüftes SQL wird abgelehnt.",
+    compiler: "SQL-Compiler mit sicherer Ablehnung",
+    compilerDesc: "Parsen, binden, validieren und kompilieren",
+    access: "Begrenzter Zugriff",
+    accessDesc: "Datenbanken, Tabellen, Tools, Limits und Audit",
+    dml: "Safe DML mit menschlicher Freigabe",
+    dmlDesc: "Vorschau, Freigabe, erneute Prüfung und Commit",
+    six: "Sechs unterstützte Datenbanken",
+    sixDesc:
+      "Dialektspezifische SQL-Prüfung und Übersetzung; der Funktionsumfang richtet sich nach nachgewiesener Semantik.",
+    integrationTitle: "In bestehende Anwendungen integrieren",
+    integrationDesc:
+      "Betreiben Sie das Gateway als eigenständigen Docker-Dienst oder integrieren Sie es über das Standard-Hosting-Paket bzw. modulare Funktionen in ASP.NET Core.",
+    integrationAction: "ASP.NET Core-Integration",
+    docs: "Dokumentation",
+    schema: "customerId: number → MCP-Eingabeargument",
   },
 } as const;
 
 const copy = copies[locale as keyof typeof copies] ?? copies.en;
+const startUrl = getRelativeLocaleUrl(
+  locale,
+  "docs/getting-started/quick-start"
+);
+const connectUrl = getRelativeLocaleUrl(locale, "docs/mcp/client-onboarding");
 const docsUrl = getRelativeLocaleUrl(
   locale,
   "docs/administration/custom-tools"
+);
+const integrationUrl = getRelativeLocaleUrl(
+  locale,
+  "docs/integration/aspnet-core"
 );
 const compilerUrl = getRelativeLocaleUrl(locale, "features/sql-compiler");
 const dmlUrl = getRelativeLocaleUrl(locale, "features/safe-dml");
@@ -227,7 +363,9 @@ const structuredData = {
       sameAs: "https://github.com/tse-wei-chen/hs-sql-agent",
       description: copy.description,
       featureList: [
+        "Scoped database MCP access",
         "SQL-to-MCP custom tools",
+        "Standalone Docker and ASP.NET Core integration",
         "Parameterized SQL templates",
         "Fail-closed SQL compiler",
         "Safe DML approvals",
@@ -259,17 +397,30 @@ const structuredData = {
       <h1>{copy.title}</h1>
       <p class="lead">{copy.description}</p>
       <div class="actions">
-        <a class="primary" href={docsUrl}>{copy.primary} →</a>
+        <a class="primary" href={startUrl} data-home-task="start">
+          {copy.primary} →
+        </a>
         <a href="https://github.com/tse-wei-chen/hs-sql-agent" rel="external">
           {copy.secondary} ↗
         </a>
       </div>
-      <div class="sql-card">
-        <div class="tool-name">get_customer_orders</div>
-        <pre><code>SELECT id, total, status
-FROM orders
-WHERE customer_id = {`{{ customerId }}`}</code></pre>
-        <div class="schema">customerId: number → typed MCP argument</div>
+    </section>
+
+    <section class="shell task-section">
+      <h2>{copy.useTitle}</h2>
+      <div class="cards">
+        <a href={connectUrl} data-home-task="connect">
+          <strong>{copy.connectTitle} →</strong>
+          <span>{copy.connectDesc}</span>
+        </a>
+        <a href={docsUrl} data-home-task="build">
+          <strong>{copy.buildTitle} →</strong>
+          <span>{copy.buildDesc}</span>
+        </a>
+        <a href={dmlUrl} data-home-task="govern">
+          <strong>{copy.governTitle} →</strong>
+          <span>{copy.governDesc}</span>
+        </a>
       </div>
     </section>
 
@@ -277,6 +428,13 @@ WHERE customer_id = {`{{ customerId }}`}</code></pre>
       <p class="kicker">SQL → MCP</p>
       <h2>{copy.factoryTitle}</h2>
       <p class="section-lead">{copy.factoryDesc}</p>
+      <div class="sql-card">
+        <div class="tool-name">get_customer_orders</div>
+        <pre><code>SELECT id, total, status
+FROM orders
+WHERE customer_id = {`{{ customerId }}`}</code></pre>
+        <div class="schema">{copy.schema}</div>
+      </div>
       <div class="steps">
         {
           copy.steps.map((step, index) => (
@@ -291,50 +449,42 @@ WHERE customer_id = {`{{ customerId }}`}</code></pre>
 
     <section class="band">
       <div class="shell">
-        <p class="kicker">GOVERNANCE</p>
+        <p class="kicker">{copy.governTitle}</p>
         <h2>{copy.safeTitle}</h2>
         <p class="section-lead">{copy.safeDesc}</p>
         <div class="cards">
           <a href={compilerUrl}>
             <strong>{copy.compiler}</strong>
-            <span>Parse → bind → validate → prove → compile</span>
+            <span>{copy.compilerDesc}</span>
           </a>
           <a href={accessUrl}>
             <strong>{copy.access}</strong>
-            <span>Database, tools, tables, limits, audit</span>
+            <span>{copy.accessDesc}</span>
           </a>
           <a href={dmlUrl}>
             <strong>{copy.dml}</strong>
-            <span>Preview → approve → revalidate → commit</span>
+            <span>{copy.dmlDesc}</span>
           </a>
         </div>
       </div>
     </section>
 
     <section class="shell">
-      <p class="kicker">SIX DATABASES</p>
       <h2>{copy.six}</h2>
       <p class="section-lead">
-        One governed tool contract across six supported database providers, with
-        provider-aware validation and lowering.
+        PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird
       </p>
+      <p class="section-lead">{copy.sixDesc}</p>
     </section>
 
     <section class="shell">
-      <p class="kicker">TWO MODES</p>
-      <h2>{copy.useTitle}</h2>
-      <div class="cards two">
-        <article>
-          <strong>Custom SQL Tools</strong>
-          <span>{copy.custom}</span>
-        </article>
-        <article>
-          <strong>Raw SQL Tools</strong>
-          <span>{copy.raw}</span>
-        </article>
-      </div>
+      <h2>{copy.integrationTitle}</h2>
+      <p class="section-lead">{copy.integrationDesc}</p>
       <div class="actions">
-        <a class="primary" href={docsUrl}>{copy.docs} →</a>
+        <a class="primary" href={integrationUrl} data-home-task="integrate">
+          {copy.integrationAction} →
+        </a>
+        <a href={startUrl}>{copy.docs} →</a>
       </div>
     </section>
   </main>
@@ -353,7 +503,8 @@ WHERE customer_id = {`{{ customerId }}`}</code></pre>
     padding: 6rem 1.5rem;
   }
   .hero {
-    padding-top: 8rem;
+    padding-top: 7rem;
+    padding-bottom: 3rem;
     text-align: center;
   }
   .kicker {
@@ -367,8 +518,8 @@ WHERE customer_id = {`{{ customerId }}`}</code></pre>
   h1 {
     max-width: 1000px;
     margin: 1rem auto;
-    font-size: clamp(2.8rem, 7vw, 5.8rem);
-    line-height: 0.98;
+    font-size: clamp(2.5rem, 6vw, 4.8rem);
+    line-height: 1.1;
     letter-spacing: -0.055em;
   }
   h2 {
@@ -465,8 +616,8 @@ WHERE customer_id = {`{{ customerId }}`}</code></pre>
     color: var(--color-foreground-muted);
     line-height: 1.55;
   }
-  .cards.two {
-    grid-template-columns: repeat(2, 1fr);
+  .task-section {
+    padding-top: 1rem;
   }
   @media (max-width: 800px) {
     .hero,
@@ -477,8 +628,7 @@ WHERE customer_id = {`{{ customerId }}`}</code></pre>
       padding-top: 6rem;
     }
     .steps,
-    .cards,
-    .cards.two {
+    .cards {
       grid-template-columns: 1fr;
     }
   }
