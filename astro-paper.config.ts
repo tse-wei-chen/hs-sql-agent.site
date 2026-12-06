@@ -4,7 +4,8 @@ export default defineAstroPaperConfig({
   site: {
     url: "https://sql-agent.net/",
     title: "hs-sql-agent",
-    description: "Open-source SQL-to-MCP tool factory for AI agents. Publish parameterized SQL as governed MCP tools with fail-closed validation, scoped database access, Safe DML approvals, and support for six SQL dialects.",
+    description:
+      "Open-source AI database gateway. Connect databases, build reusable SQL-backed MCP tools, and govern access and supported data changes with scoped keys, fail-closed validation and Safe DML approvals.",
     author: "hs-sql-agent",
     profile: "https://github.com/tse-wei-chen/hs-sql-agent",
     ogImage: "",
