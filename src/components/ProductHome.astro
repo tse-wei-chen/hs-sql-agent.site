@@ -10,7 +10,8 @@ const { locale } = Astro.props;
 
 const copies = {
   en: {
-    title: "Give AI access to your data, not unlimited access to your database.",
+    title:
+      "Give AI access to your data, not unlimited access to your database.",
     description:
       "An open-source AI database gateway for MCP clients and existing applications. Connect your database, publish trusted SQL as reusable tools, and control what AI agents can read or change.",
     kicker: "AI database gateway · Open source · Six database providers",
@@ -63,13 +64,17 @@ const copies = {
     secondary: "查看 GitHub",
     useTitle: "從你想完成的任務開始",
     connectTitle: "連接資料庫",
-    connectDesc: "讓 MCP 用戶端探索結構描述並執行受限的唯讀查詢。新金鑰預設提供四個讀取與查詢工具。",
+    connectDesc:
+      "讓 MCP 用戶端探索結構描述並執行受限的唯讀查詢。新金鑰預設提供四個讀取與查詢工具。",
     buildTitle: "建立可重用的 AI 工具",
-    buildDesc: "將工程師定義的 SQL 轉成具型別的 MCP 工具，直接在管理介面測試及發布，不必撰寫 MCP 伺服器程式碼。",
+    buildDesc:
+      "將工程師定義的 SQL 轉成具型別的 MCP 工具，直接在管理介面測試及發布，不必撰寫 MCP 伺服器程式碼。",
     governTitle: "管理資料庫存取",
-    governDesc: "限制金鑰可使用的資料庫、資料表與工具。預覽支援的資料異動，核准後才執行。",
+    governDesc:
+      "限制金鑰可使用的資料庫、資料表與工具。預覽支援的資料異動，核准後才執行。",
     factoryTitle: "SQL 只需定義一次，即可供 MCP 用戶端重複使用。",
-    factoryDesc: "撰寫 SQL 範本、宣告值參數、測試草稿並發布。AI 只需提供引數，不必反覆產生查詢語句。",
+    factoryDesc:
+      "撰寫 SQL 範本、宣告值參數、測試草稿並發布。AI 只需提供引數，不必反覆產生查詢語句。",
     steps: ["撰寫 SQL", "宣告參數", "測試並發布", "由 AI 用戶端呼叫"],
     safeTitle: "在 SQL 到達資料庫之前，控制可執行的操作。",
     safeDesc:
@@ -81,9 +86,11 @@ const copies = {
     dml: "人工核准的 Safe DML",
     dmlDesc: "預覽、核准、重新驗證及提交",
     six: "支援六種資料庫",
-    sixDesc: "依資料庫方言進行 SQL 驗證及轉譯，支援範圍取決於各方言已驗證的語意。",
+    sixDesc:
+      "依資料庫方言進行 SQL 驗證及轉譯，支援範圍取決於各方言已驗證的語意。",
     integrationTitle: "整合至既有應用程式",
-    integrationDesc: "可獨立部署 Docker 服務，也可使用標準 Hosting 套件或模組化能力嵌入 ASP.NET Core。",
+    integrationDesc:
+      "可獨立部署 Docker 服務，也可使用標準 Hosting 套件或模組化能力嵌入 ASP.NET Core。",
     integrationAction: "ASP.NET Core 整合",
     docs: "閱讀文件",
     schema: "customerId: number → MCP 輸入引數",
@@ -97,13 +104,17 @@ const copies = {
     secondary: "查看 GitHub",
     useTitle: "从你想完成的任务开始",
     connectTitle: "连接数据库",
-    connectDesc: "让 MCP 客户端探索数据库结构并执行受限的只读查询。新密钥默认提供四个读取和查询工具。",
+    connectDesc:
+      "让 MCP 客户端探索数据库结构并执行受限的只读查询。新密钥默认提供四个读取和查询工具。",
     buildTitle: "创建可复用的 AI 工具",
-    buildDesc: "将工程师定义的 SQL 转换为带类型的 MCP 工具，在管理界面测试和发布，无需编写 MCP 服务器代码。",
+    buildDesc:
+      "将工程师定义的 SQL 转换为带类型的 MCP 工具，在管理界面测试和发布，无需编写 MCP 服务器代码。",
     governTitle: "管理数据库访问",
-    governDesc: "限制密钥可使用的数据库、表和工具。预览受支持的数据修改，并在执行前要求审批。",
+    governDesc:
+      "限制密钥可使用的数据库、表和工具。预览受支持的数据修改，并在执行前要求审批。",
     factoryTitle: "SQL 只需定义一次，即可供 MCP 客户端复用。",
-    factoryDesc: "编写 SQL 模板、声明值参数、测试草稿并发布。AI 只需传入参数，无需反复生成查询语句。",
+    factoryDesc:
+      "编写 SQL 模板、声明值参数、测试草稿并发布。AI 只需传入参数，无需反复生成查询语句。",
     steps: ["编写 SQL", "声明参数", "测试并发布", "由 AI 客户端调用"],
     safeTitle: "在 SQL 到达数据库之前控制可执行的操作。",
     safeDesc:
@@ -115,15 +126,18 @@ const copies = {
     dml: "人工审批的 Safe DML",
     dmlDesc: "预览、审批、重新验证和提交",
     six: "支持六种数据库",
-    sixDesc: "针对各数据库方言进行 SQL 验证和转换，支持范围取决于已验证的语义。",
+    sixDesc:
+      "针对各数据库方言进行 SQL 验证和转换，支持范围取决于已验证的语义。",
     integrationTitle: "集成到现有应用",
-    integrationDesc: "独立部署 Docker 服务，或通过标准 Hosting 软件包及模块化能力嵌入 ASP.NET Core。",
+    integrationDesc:
+      "独立部署 Docker 服务，或通过标准 Hosting 软件包及模块化能力嵌入 ASP.NET Core。",
     integrationAction: "ASP.NET Core 集成",
     docs: "阅读文档",
     schema: "customerId: number → MCP 输入参数",
   },
   ja: {
-    title: "AI にデータへのアクセスを。データベースへの無制限な操作権限は与えない。",
+    title:
+      "AI にデータへのアクセスを。データベースへの無制限な操作権限は与えない。",
     description:
       "MCP クライアントと既存アプリケーション向けのオープンソース AI データベースゲートウェイ。データベースを接続し、信頼できる SQL を再利用可能なツールとして公開し、AI が読み取り・変更できる範囲を管理します。",
     kicker: "AI データベースゲートウェイ · オープンソース · 6 種のデータベース",
@@ -137,10 +151,17 @@ const copies = {
     buildDesc:
       "エンジニアが定義した SQL を型付き MCP ツールに変換し、管理画面からテスト・公開。MCP サーバーのコードを書く必要はありません。",
     governTitle: "データベースアクセスを管理",
-    governDesc: "キーごとにデータベース、テーブル、ツールを制限。対応するデータ変更は事前に確認し、承認を得て実行します。",
+    governDesc:
+      "キーごとにデータベース、テーブル、ツールを制限。対応するデータ変更は事前に確認し、承認を得て実行します。",
     factoryTitle: "SQL を一度定義し、MCP クライアントから再利用。",
-    factoryDesc: "SQL テンプレートと値パラメーターを定義し、テストして公開。AI はクエリを毎回生成する代わりに引数を渡します。",
-    steps: ["SQL を記述", "パラメーターを定義", "テスト・公開", "AI クライアントから呼び出す"],
+    factoryDesc:
+      "SQL テンプレートと値パラメーターを定義し、テストして公開。AI はクエリを毎回生成する代わりに引数を渡します。",
+    steps: [
+      "SQL を記述",
+      "パラメーターを定義",
+      "テスト・公開",
+      "AI クライアントから呼び出す",
+    ],
     safeTitle: "SQL がデータベースに届く前に、実行できる操作を制御。",
     safeDesc:
       "生の SQL も公開済みツールも同じ検証とアクセスポリシーを適用。対応する DML はプレビュー、承認、再検証、トランザクション制御を経ます。最小権限の DB アカウントが必要で、未対応・未検証の SQL は拒否されます。",
@@ -151,7 +172,8 @@ const copies = {
     dml: "人による承認を伴う Safe DML",
     dmlDesc: "プレビュー・承認・再検証・コミット",
     six: "6 種のデータベースに対応",
-    sixDesc: "各 SQL 方言に応じて検証と変換を実施。対応範囲は検証済みのセマンティクスに基づきます。",
+    sixDesc:
+      "各 SQL 方言に応じて検証と変換を実施。対応範囲は検証済みのセマンティクスに基づきます。",
     integrationTitle: "既存アプリケーションに統合",
     integrationDesc:
       "Docker サービスとして独立稼働させるか、標準ホスティングパッケージやモジュールで ASP.NET Core に組み込めます。",
@@ -160,7 +182,8 @@ const copies = {
     schema: "customerId: number → MCP 入力引数",
   },
   ko: {
-    title: "AI에 데이터 접근을 허용하되, 데이터베이스의 무제한 조작은 허용하지 마세요.",
+    title:
+      "AI에 데이터 접근을 허용하되, 데이터베이스의 무제한 조작은 허용하지 마세요.",
     description:
       "MCP 클라이언트와 기존 애플리케이션을 위한 오픈 소스 AI 데이터베이스 게이트웨이입니다. 데이터베이스를 연결하고 신뢰할 수 있는 SQL을 재사용 가능한 도구로 게시하며 AI 에이전트의 읽기와 변경 범위를 제어합니다.",
     kicker: "AI 데이터베이스 게이트웨이 · 오픈 소스 · 6개 데이터베이스",
@@ -179,8 +202,14 @@ const copies = {
     factoryTitle: "SQL을 한 번 정의하고 MCP 클라이언트에서 재사용하세요.",
     factoryDesc:
       "SQL 템플릿과 값 매개변수를 정의하고 테스트한 뒤 게시합니다. AI는 쿼리를 매번 생성하지 않고 인수만 전달합니다.",
-    steps: ["SQL 작성", "매개변수 정의", "테스트 및 게시", "AI 클라이언트에서 호출"],
-    safeTitle: "SQL이 데이터베이스에 도달하기 전에 실행 가능한 작업을 제어합니다.",
+    steps: [
+      "SQL 작성",
+      "매개변수 정의",
+      "테스트 및 게시",
+      "AI 클라이언트에서 호출",
+    ],
+    safeTitle:
+      "SQL이 데이터베이스에 도달하기 전에 실행 가능한 작업을 제어합니다.",
     safeDesc:
       "원시 SQL과 게시된 도구 모두 동일한 검증 및 접근 정책을 적용합니다. 지원되는 DML은 미리 보기, 승인, 재검증 및 트랜잭션 제어를 거칩니다. 최소 권한 DB 계정이 필요하며 지원되지 않거나 검증되지 않은 SQL은 거부됩니다.",
     compiler: "검증되지 않은 SQL을 거부하는 컴파일러",
@@ -190,7 +219,8 @@ const copies = {
     dml: "사람의 승인을 거치는 Safe DML",
     dmlDesc: "미리 보기, 승인, 재검증, 커밋",
     six: "6개 데이터베이스 지원",
-    sixDesc: "각 SQL 방언에 맞춰 검증 및 변환하며 검증된 의미 체계에 따라 지원 범위가 달라집니다.",
+    sixDesc:
+      "각 SQL 방언에 맞춰 검증 및 변환하며 검증된 의미 체계에 따라 지원 범위가 달라집니다.",
     integrationTitle: "기존 애플리케이션에 통합",
     integrationDesc:
       "독립적인 Docker 서비스로 실행하거나 표준 호스팅 패키지 및 모듈형 기능으로 ASP.NET Core에 통합할 수 있습니다.",
@@ -296,10 +326,19 @@ const copies = {
 } as const;
 
 const copy = copies[locale as keyof typeof copies] ?? copies.en;
-const startUrl = getRelativeLocaleUrl(locale, "docs/getting-started/quick-start");
+const startUrl = getRelativeLocaleUrl(
+  locale,
+  "docs/getting-started/quick-start"
+);
 const connectUrl = getRelativeLocaleUrl(locale, "docs/mcp/client-onboarding");
-const docsUrl = getRelativeLocaleUrl(locale, "docs/administration/custom-tools");
-const integrationUrl = getRelativeLocaleUrl(locale, "docs/integration/aspnet-core");
+const docsUrl = getRelativeLocaleUrl(
+  locale,
+  "docs/administration/custom-tools"
+);
+const integrationUrl = getRelativeLocaleUrl(
+  locale,
+  "docs/integration/aspnet-core"
+);
 const compilerUrl = getRelativeLocaleUrl(locale, "features/sql-compiler");
 const dmlUrl = getRelativeLocaleUrl(locale, "features/safe-dml");
 const accessUrl = getRelativeLocaleUrl(locale, "features/access-control");
