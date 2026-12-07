@@ -195,7 +195,33 @@ hs.AddHsSqlAgentBuiltInAuth(options =>
 | Admin API prefix | `/api` |
 | Admin UI | `/` |
 
-ルーティング、フロントエンドの base path/静的アセット、callback、セキュリティ境界を一緒に移動できるまでは、任意のパス移動はサポート対象として案内しません。
+上記は公開済みのスタンドアロン版のパスです。以下の埋め込み機能は未リリースの `develop` 向けで、公開済みのパッケージには含まれません。
+
+### 既存アプリケーションへの組み込み（未リリースの develop）
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+await app.RunAsync();
+```
+
+ミドルウェアの順序、ルーティング、テレメトリー、例外処理はホスト側で管理します。専用の管理データベースと前述の保護鍵、および `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp` を設定してください。外部 PathBase はルーティングと認証の前に復元します。マウントパスには固定のプレフィックスを指定します。
+
+管理画面は `/gateway/sql-agent/`、管理 API は `/gateway/sql-agent/api`、MCP は `/gateway/sql-agent/mcp` です。組み込み認証には JWT 署名鍵が必要です。既存のホスト認証を使う場合は `hostAuthorizationPolicy: "SqlAgentAdmin"` を指定し、`HsSqlAgentPermissionResource` に基づく実際の権限を確認してください。ログイン済みという条件だけでは不十分です。ホスト認証モードでは組み込み認証のエンドポイントを登録しません。MCP キーはブラウザー認証とは独立しています。
+
+組み込み OIDC の公開リダイレクト URI は `https://example.com/gateway/sql-agent/api/auth/oidc/signin`、フロントエンドのコールバックは既定で `/gateway/sql-agent/sso-callback` です。SMTP を用いるパスワード再設定ではマウント先の `/reset-password` URL を設定します。Webhook 承認のコールバックは `https://example.com/gateway/sql-agent/webhooks/approvals` です。本番では HTTPS、信頼できるプロキシ設定、永続的な鍵を使用してください。既定の承認方式は MCP Elicitation です。
+
+[実行可能なサンプルと安全な設定](https://github.com/tse-wei-chen/hs-sql-agent/tree/develop/backend/samples/EmbeddedHost)（develop、.NET 10 のローカル組み込み認証とホスト認可の例）。
 
 ## 互換 API
 

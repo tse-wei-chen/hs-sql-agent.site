@@ -195,7 +195,33 @@ Unselected capabilities do not allocate or validate their options.
 | Admin API prefix | `/api` |
 | Admin UI | `/` |
 
-Arbitrary relocation is not advertised until routing, frontend base paths/assets, callbacks, and security boundaries can move together.
+The root paths above apply to the published standalone contract. The following embedded preset is available on unreleased `develop`, not in published packages.
+
+### Mount inside an existing application (unreleased develop)
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+await app.RunAsync();
+```
+
+The host owns middleware ordering, routing, telemetry and exception handling. Configure an independent Admin Store and the protection keys described above, plus `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp`. Restore the external PathBase before routing and authentication. The mount is an explicit literal path, not an arbitrary per-request prefix.
+
+The UI is at `/gateway/sql-agent/`, the API at `/gateway/sql-agent/api` and MCP at `/gateway/sql-agent/mcp`. With built-in identity configure the JWT secret; to use an existing host identity, supply `hostAuthorizationPolicy: "SqlAgentAdmin"`. That policy must evaluate `HsSqlAgentPermissionResource` against actual canonical grants, not merely require a login. Host mode does not register built-in identity. MCP keys remain independent of browser authentication.
+
+For built-in OIDC the public redirect URI is `https://example.com/gateway/sql-agent/api/auth/oidc/signin`; the frontend callback defaults to `/gateway/sql-agent/sso-callback`. If SMTP password reset is used, configure the mounted `/reset-password` URL. Webhook approval uses `https://example.com/gateway/sql-agent/webhooks/approvals`, not the standalone callback path. Keep HTTPS, trusted proxy configuration and persistent keys; MCP Elicitation remains the default.
+
+[Runnable sample and protected configuration](https://github.com/tse-wei-chen/hs-sql-agent/tree/develop/backend/samples/EmbeddedHost) (develop; local .NET 10 example with built-in identity and a separate host-policy example).
 
 ## Legacy compatibility
 
