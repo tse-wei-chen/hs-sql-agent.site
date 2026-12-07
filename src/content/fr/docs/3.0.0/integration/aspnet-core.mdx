@@ -195,7 +195,33 @@ Une capacité non sélectionnée n'alloue ni ne valide ses options.
 | Préfixe de l'API d'administration | `/api` |
 | Interface d'administration | `/` |
 
-Le déplacement arbitraire de ces chemins n'est pas annoncé tant que le routage, les chemins/assets du frontend, les callbacks et les frontières de sécurité ne peuvent pas évoluer ensemble.
+Les chemins ci-dessus correspondent à la version autonome publiée. L'intégration suivante est disponible dans la branche de développement `develop` non publiée, pas dans le paquet 3.1.0 publié.
+
+### Intégrer dans une application existante (develop non publié)
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+await app.RunAsync();
+```
+
+L'hôte conserve la maîtrise de l'ordre des intergiciels, du routage, de la télémétrie et de la gestion des exceptions. Configurez une base d'administration dédiée, les clés de protection décrites ci-dessus et `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp`. Rétablissez le PathBase externe avant le routage et l'authentification. Le chemin de montage est un préfixe fixe.
+
+L'interface d'administration se trouve à `/gateway/sql-agent/`, l'API à `/gateway/sql-agent/api` et MCP à `/gateway/sql-agent/mcp`. L'identité intégrée nécessite une clé de signature JWT. Pour utiliser l'identité de l'hôte, indiquez `hostAuthorizationPolicy: "SqlAgentAdmin"`. La stratégie doit contrôler les permissions réelles à partir de `HsSqlAgentPermissionResource`, et non seulement la connexion. Ce mode n'enregistre pas les points d'accès d'identité intégrée. Les clés MCP restent indépendantes de l'authentification du navigateur.
+
+L'URI publique de redirection OIDC intégrée est `https://example.com/gateway/sql-agent/api/auth/oidc/signin` et le rappel du frontend est par défaut `/gateway/sql-agent/sso-callback`. Pour la réinitialisation de mot de passe via SMTP, configurez l'URL montée `/reset-password`. Les approbations Webhook utilisent `https://example.com/gateway/sql-agent/webhooks/approvals`. En production, utilisez HTTPS, des paramètres de proxy fiables et des clés persistantes. MCP Elicitation reste le mode d'approbation par défaut.
+
+[Exemple exécutable et configuration sécurisée](https://github.com/tse-wei-chen/hs-sql-agent/tree/develop/backend/samples/EmbeddedHost) (develop, exemple .NET 10 local avec identité intégrée et exemple de stratégie d'autorisation de l'hôte).
 
 ## API de compatibilité
 

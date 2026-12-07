@@ -195,7 +195,33 @@ hs.AddHsSqlAgentBuiltInAuth(options =>
 | Admin API prefix | `/api` |
 | Admin UI | `/` |
 
-在路由、前端基础路径/静态资源、callback 和安全边界能够一起移动之前，不宣告支持任意搬移这些路径。
+上表是已发布版本的独立服务路径。以下嵌入式挂载功能仅适用于尚未发布的 `develop`，已发布的 3.1.0 包尚不支持。
+
+### 挂载至现有应用（尚未发布的 develop）
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+await app.RunAsync();
+```
+
+宿主负责中间件顺序、路由、遥测和异常处理。配置独立的管理数据库、上述保护密钥及 `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp`。在路由和身份验证之前恢复外部 PathBase；挂载路径是明确的固定前缀。
+
+管理界面为 `/gateway/sql-agent/`，管理 API 为 `/gateway/sql-agent/api`，MCP 为 `/gateway/sql-agent/mcp`。内置身份验证需要 JWT 签名密钥；使用宿主身份时传入 `hostAuthorizationPolicy: "SqlAgentAdmin"`，授权策略必须根据 `HsSqlAgentPermissionResource` 检查实际权限，而不是仅验证登录状态。宿主模式不注册内置身份端点；MCP 密钥独立于浏览器身份验证。
+
+内置 OIDC 的公开重定向 URI 为 `https://example.com/gateway/sql-agent/api/auth/oidc/signin`，前端回调默认为 `/gateway/sql-agent/sso-callback`。使用 SMTP 密码重置时配置挂载后的 `/reset-password` URL。Webhook 审批回调使用 `https://example.com/gateway/sql-agent/webhooks/approvals`，而非独立服务回调。正式部署使用 HTTPS、可信反向代理和持久化密钥；默认仍为 MCP Elicitation。
+
+[可运行示例与安全配置](https://github.com/tse-wei-chen/hs-sql-agent/tree/develop/backend/samples/EmbeddedHost)（develop；.NET 10 本地内置身份示例及宿主授权策略示例）。
 
 ## 兼容 API
 
