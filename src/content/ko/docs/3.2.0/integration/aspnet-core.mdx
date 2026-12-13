@@ -1,0 +1,36 @@
+---
+title: "ASP.NET Core 통합"
+description: "ASP.NET Core 통합 — HsSqlAgent.Hosting / HsSqlAgent.Server"
+sidebar:
+  group: Integration
+  order: 80
+---
+
+## 전체 제품 마운트
+
+표준 독립/임베디드 구성은 `HsSqlAgent.Hosting`, 명시적 모듈 구성은 `HsSqlAgent.Server`를 사용합니다. 독립 서명·보호 키, 영구 관리 저장소, `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp`를 보호된 설정으로 구성합니다. 외부 PathBase와 마운트는 고정입니다. 라우팅 및 인증 전에 PathBase와 신뢰된 전달을 설정합니다. 호스트가 미들웨어, 엔드포인트 매핑, 원격 측정 및 예외 처리를 소유합니다.
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+app.Run();
+```
+
+## 호스트 소유 ID
+
+기존 인증을 사용할 때 `hostAuthorizationPolicy: "SqlAgentAdmin"`를 전달하고 `HsSqlAgentPermissionResource.Permissions`를 호스트의 실제 canonical grants로 평가합니다. 로그인만으로 권한을 부여하지 않습니다. 내장 ID는 등록되지 않으며 MCP는 별도로 허가합니다. 모듈 구성은 `AddHsSqlAgentCore()`와 선택된 기능 등록, `WithMountPath`/`WithExternalPathBase`를 사용하며 선택되지 않은 기능은 설치되지 않습니다.
+
+## 공개 엔드포인트
+
+UI `/gateway/sql-agent/`, API `/gateway/sql-agent/api`, MCP `/gateway/sql-agent/mcp`입니다. OIDC 콜백 `/gateway/sql-agent/api/auth/oidc/signin`, 프런트 콜백 `/gateway/sql-agent/sso-callback`을 사용합니다. 마운트된 reset-password와 Webhook `/gateway/sql-agent/webhooks/approvals`를 구성하고 정확한 공개 HTTPS와 경로를 확인합니다. Webhook은 HMAC, 시간/본문 및 승인 검사를 사용하며 브라우저 자격 증명을 사용하지 않습니다. 독립 서비스는 루트 경로를 유지합니다. HTTP는 명시적 루프백 예외에 한합니다.
+
+[HsSqlAgent.Hosting README](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/backend/src/Modules/HsSqlAgent.Hosting/README.md) · [HsSqlAgent.Server README](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/backend/src/Modules/HsSqlAgent.Server/README.md)

@@ -1,0 +1,75 @@
+---
+title: OIDC SSO と TOTP MFA
+description: 企業向け OIDC ID、claim mapping、ロールプロビジョニング、MFA ポリシー、永続化する data-protection key を設定します。
+sidebar:
+  group: セキュリティ
+  order: 115
+---
+
+hs-sql-agent は管理画面の ID に外部 OpenID Connect provider を利用しつつ、ローカルのランタイム認可と MCP アクセスポリシーをサーバー側で管理できます。
+
+## OIDC 接続
+
+サーバー options には次が含まれます。
+
+```text
+OidcEnabled
+Authority
+ClientId
+ClientSecret
+RequireHttpsMetadata
+```
+
+意図的に信頼したローカル ID provider を HTTP で使用する場合を除き、本番環境では HTTPS metadata validation を有効のままにしてください。
+
+既定の OIDC scope は `openid`、`profile`、`email` です。
+
+## Claim mapping とプロビジョニング
+
+ID options では、受信した email、display-name、role、email-verification claim をどの claim から取得するか設定できます。サービスは、検証済み email を必須にする、外部 role をローカル role 名へ対応付ける、有効時にユーザーを自動プロビジョニングする、といった動作に対応します。
+
+主な設定概念は次のとおりです。
+
+- email / name claim の選択
+- role claim の選択と role mapping
+- verified-email の強制
+- 既定のローカル role / auto provisioning
+- ログインフローで使用する frontend callback path
+
+role mapping は見た目の ID メタデータではなく、認可設定として扱ってください。
+
+## MFA ポリシー
+
+第 2 要素には TOTP を利用できます。サーバー options には TOTP の issuer 名と、MFA を必須にする role の一覧があります。これにより、一次ログインは ID provider に任せつつ、権限の強い管理 role にだけ追加認証を要求できます。
+
+## Data-protection key を永続化する
+
+保護された MFA secret とログイン状態は ASP.NET Core の data-protection key に依存します。デプロイ設定には data-protection key の保存先があります。このディレクトリは再起動後も保持してください。置き換えると、以前に保護された状態を読み取れなくなる場合があります。
+
+## MCP キーは別のセキュリティ境界です
+
+管理 SSO / MFA は管理プレーンを保護します。MCP クライアントは MCP server key で認証し、独自のデータベース、テーブル、ツール、ランタイムポリシーのスコープに引き続き従います。管理 SSO を MCP キーのガバナンス代わりに使用しないでください。
+
+## ブラウザセッションと永続鍵
+
+内蔵 Admin UI はマウント範囲の HttpOnly、Secure、SameSite=Strict Cookie とメモリ内 ID を使用し、JWT を保存しません。`Authentication:BrowserSessionIdleMinutes` は既定 30、`BrowserSessionAbsoluteHours` は 12、`BrowserRememberMeDays` は 30。絶対期限は refresh 有効期限で制限され、ログイン維持はアイドル期限を回避しません。有効な認証リクエストが管理ストアの状態を更新し、人の在席を示すものではありません。Bearer API は既定で独立互換、任意の `JwtSettings:BearerSessionNotBeforeUtc` は協調展開が必要です。ブラウザストレージ消去だけでは失効しません。JWT は HS256、パスワード再設定・外部ログイン・回復コードの競合は古い状態を拒否します。
+
+## 分離された Data Protection と安全な通信
+
+`EnterpriseIdentity:DataProtectionKeyPath` と同一デプロイで安定した `DataProtectionApplicationName` を設定し、他のデプロイとは分離します。制限された RSA 秘密鍵 PFX（`DataProtectionCertificate:Path` と保護された `Password`）を用意し、更新時は `DataProtectionPreviousCertificates` に旧 PFX を保持します。新規鍵ファイルだけが暗号化され、過去の XML は自動再暗号化されません。リングと証明書をバックアップします。旧 MFA 用のホストリングを保持し、有効な TOTP／登録確認でのみ旧暗号文を更新します。回復コードだけでは移行しません。移行または再登録後に `AllowLegacyMfaProtection` を無効にします。OIDC metadata/backchannel は HTTPS、セキュア設定ではリダイレクトを拒否します。SMTP リセットは既定で STARTTLS とクエリなし HTTPS URL。証明書検証を迂回しません。
+
+```json
+{
+  "EnterpriseIdentity": {
+    "DataProtectionKeyPath": "/app/data/data-protection-keys",
+    "DataProtectionApplicationName": "HsSqlAgent",
+    "DataProtectionCertificate": { "Path": "/run/secrets/dp.pfx" },
+    "DataProtectionPreviousCertificates": [],
+    "AllowLegacyMfaProtection": true
+  }
+}
+```
+
+`EnterpriseIdentity__DataProtectionCertificate__Password`
+
+[ASP.NET Core 統合](/ja/docs/integration/aspnet-core)

@@ -1,0 +1,75 @@
+---
+title: OIDC SSO and TOTP MFA
+description: Configure enterprise OIDC identity, claim mapping, role provisioning, MFA policy, and persistent data-protection keys.
+sidebar:
+  group: Security
+  order: 115
+---
+
+hs-sql-agent can use an external OpenID Connect provider for Admin identity while keeping local runtime authorization and MCP access policy under server control.
+
+## OIDC connection
+
+The server options include:
+
+```text
+OidcEnabled
+Authority
+ClientId
+ClientSecret
+RequireHttpsMetadata
+```
+
+Production deployments should keep HTTPS metadata validation enabled unless a deliberately trusted local identity provider is being used over HTTP.
+
+The default OIDC scopes are `openid`, `profile`, and `email`.
+
+## Claim mapping and provisioning
+
+Identity options let operators map the incoming email, display-name, role, and email-verification claims. The service can require a verified email, map external roles into local role names, and auto-provision users when enabled.
+
+Important concepts include:
+
+- email and name claim selection;
+- role claim selection and role mappings;
+- verified-email enforcement;
+- default local roles / auto provisioning;
+- the frontend callback path used by the login flow.
+
+Treat role mapping as authorization configuration, not cosmetic identity metadata.
+
+## MFA policy
+
+TOTP is available as the second-factor mechanism. The server options include a TOTP issuer name and a list of roles that require MFA. This makes it possible to require stronger authentication for privileged Admin roles while leaving the identity provider responsible for the primary sign-in.
+
+## Persist data-protection keys
+
+Protected MFA secrets and login state depend on ASP.NET Core data-protection keys. The deployment configuration includes a data-protection key path. Persist that directory across restarts; replacing it can make previously protected state unreadable.
+
+## MCP keys are a separate boundary
+
+Admin SSO/MFA protects the management plane. MCP clients authenticate with MCP server keys and remain subject to their own database, table, tool, and runtime-policy scope. Do not treat Admin SSO as a replacement for MCP key governance.
+
+## Browser sessions and persistent keys
+
+The built-in Admin UI uses mount-scoped HttpOnly, Secure, SameSite=Strict cookies and in-memory identity, not JWT storage. `Authentication:BrowserSessionIdleMinutes` defaults to 30, `BrowserSessionAbsoluteHours` to 12, `BrowserRememberMeDays` to 30. Absolute lifetimes are capped by refresh validity; Remember Me does not bypass idle expiry. Valid authenticated requests touch durable Admin Store state, not human presence. Bearer remains a separate compatible API by default; optional `JwtSettings:BearerSessionNotBeforeUtc` cutoff requires coordinated rollout. Browser storage cleanup alone is not revocation. JWT uses HS256; concurrent reset, external login and recovery-code redemption fail on stale use.
+
+## Isolated Data Protection and secure transport
+
+Set `EnterpriseIdentity:DataProtectionKeyPath` and a stable `DataProtectionApplicationName` for one deployment; separate other deployments. Use a restricted RSA private-key PFX (`DataProtectionCertificate:Path`, protected `Password`), and retain old PFX entries under `DataProtectionPreviousCertificates` during rotation. Only new key files are encrypted; historical XML is not automatically re-encrypted. Back up rings and certificates. Preserve the original host ring for legacy MFA: only valid TOTP/enrollment upgrades legacy ciphertext; recovery codes alone do not. Disable `AllowLegacyMfaProtection` only after migration/re-enrollment. Require HTTPS for OIDC metadata and backchannel; redirects are denied under the secure policy. SMTP reset defaults to STARTTLS and query-free HTTPS URLs. Use native certificate validation; no bypass.
+
+```json
+{
+  "EnterpriseIdentity": {
+    "DataProtectionKeyPath": "/app/data/data-protection-keys",
+    "DataProtectionApplicationName": "HsSqlAgent",
+    "DataProtectionCertificate": { "Path": "/run/secrets/dp.pfx" },
+    "DataProtectionPreviousCertificates": [],
+    "AllowLegacyMfaProtection": true
+  }
+}
+```
+
+`EnterpriseIdentity__DataProtectionCertificate__Password`
+
+[ASP.NET Core Integration](/docs/integration/aspnet-core)
