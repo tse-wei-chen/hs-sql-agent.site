@@ -1,4 +1,5 @@
 import { readdir, readFile, stat } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { join, relative, sep } from "node:path";
 
 const root = process.cwd();
@@ -20,6 +21,32 @@ const repository = extract(/repository:\s*"([^"]+)"/, "repository");
 const version = extract(/version:\s*"([^"]+)"/, "version");
 const tag = extract(/tag:\s*"([^"]+)"/, "tag");
 const sourceRef = extractOptional(/sourceRef:\s*"([^"]+)"/) ?? tag;
+const releaseStatus = extractOptional(/releaseStatus:\s*"([^"]+)"/);
+const requirePublished = process.argv.includes("--published");
+if (!["candidate", "published"].includes(releaseStatus)) {
+  throw new Error("Explicit releaseStatus is required.");
+}
+if (requirePublished && releaseStatus !== "published") {
+  throw new Error("Documentation candidate cannot be promoted or deployed.");
+}
+if (releaseStatus === "published") {
+  const refs = execFileSync(
+    "git",
+    [
+      "ls-remote",
+      `https://github.com/${repository}.git`,
+      `refs/tags/${tag}`,
+      `refs/tags/${tag}^{}`,
+    ],
+    { encoding: "utf8", timeout: 30_000 }
+  );
+  const rows = refs.trim().split("\n").map(line => line.split("\t"));
+  const tagged = rows.find(([, ref]) => ref === `refs/tags/${tag}^{}`) ??
+    rows.find(([, ref]) => ref === `refs/tags/${tag}`);
+  if (!tagged || tagged[0] !== sourceRef) {
+    throw new Error(`Published ${tag} must resolve to pinned source ${sourceRef}.`);
+  }
+}
 const historicalTagsSource = extract(
   /historicalTags:\s*\[([^\]]*)\]/,
   "historical tags"
@@ -208,7 +235,7 @@ for (const path of latestCopyPaths) await checkLatestCopy(path);
 
 // The 3.1.0 release contract does not expose DDL execution, even if the
 // pinned development source contains an internal, opt-in DDL implementation.
-if (version === "3.1.0") {
+if (version === "3.1.0" || version === "3.2.0") {
   const llms = await readFile(join(root, "public/llms.txt"), "utf8");
   const toolSection = llms.split("## Built-in MCP tools\n")[1]?.split("\n## ")[0] ?? "";
   const actualTools = [...toolSection.matchAll(/^- `([^`]+)`$/gm)].map(
@@ -226,7 +253,7 @@ if (version === "3.1.0") {
     !toolSection.includes("All five built-ins")
   ) {
     errors.push(
-      "3.1.0 MCP documentation must advertise only the five released tools; DDL execution is not released."
+      "Public MCP documentation must advertise only the five Admin-selectable tools; DDL is not selectable."
     );
   }
 }
@@ -271,9 +298,8 @@ for (const historicalTag of historicalTags) {
   }
 }
 
-// Zero overlay documents is valid when the current version inherits all pages
-// from its immediate predecessor. The docsVersions parent check above enforces
-// that an inherited current version cannot be orphaned.
+// Release-specific locale coverage is enforced by the baseline gate. A new
+// version with no audited overlays cannot pass that gate.
 
 if (errors.length > 0) {
   process.stderr.write(

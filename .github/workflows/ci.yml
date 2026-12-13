@@ -104,6 +104,10 @@ jobs:
       - name: Check content source of truth
         run: pnpm run content:check
 
+      - name: Reject candidate publication on main
+        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
+        run: pnpm run content:release
+
       - name: Check evergreen docs are version-neutral
         run: pnpm run content:version-neutral
 

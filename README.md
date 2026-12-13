@@ -81,7 +81,7 @@ src/components/docs/mdx/
 
 Use those shared components instead of embedding one-off page-specific HTML/JSX whenever a reusable documentation pattern exists.
 
-The production site remains at **3.0.0** until its maintainer explicitly promotes the documentation release. Product **v3.1.0** is published, and `productRelease.ts` pins the immutable commit behind its release tag. Because there is no new 3.1.0-specific public documentation, `docsVersions.ts` inherits every page from the immutable **3.0.0** documentation set without duplicating content. The maintained documentation history starts at 3.0.0; the previously inherited v2 pages were materialized into that baseline before the v2 source trees were retired. Later releases overlay only pages that really changed.
+The retained documentation baseline is **3.0.0**. The **3.1.0** overlays document release-specific SQL, security and MCP key changes. **3.2.0** is a documentation candidate pinned to an immutable product commit; it inherits 3.1.0 and overlays changed pages across all seven locales. The production branch must not promote a candidate. Before an owner-reviewed release PR, verify the product tag, pin the actual tagged commit, update the API artifact provenance and mark the manifest `published`. `pnpm run content:release` and `pnpm run deploy` enforce the publication check.
 
 The public routes deliberately separate stable latest URLs from immutable version URLs:
 
