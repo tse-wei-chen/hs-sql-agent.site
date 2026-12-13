@@ -9,7 +9,7 @@ const status = manifest.match(/releaseStatus:\s*"([^"]+)"/)?.[1];
 const preview = process.env.HSSQLAGENT_DOCS_PREVIEW === "1";
 
 if (status === "candidate" && preview) {
-  console.log("Explicit candidate preview build; not for production.");
+  process.stdout.write("Explicit candidate preview build; not for production.\n");
 } else {
   execFileSync("node", ["scripts/check-content-source-truth.mjs", "--published"], {
     stdio: "inherit",

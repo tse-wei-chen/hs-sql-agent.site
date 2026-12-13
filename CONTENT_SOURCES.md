@@ -1,8 +1,8 @@
 # Content sources of truth
 
-## 3.2.0 candidate source and publication gate
+## 3.2.0 release source and publication gate
 
-Candidate product SHA: `07af0aeeea58610987a480a677d8bd8a5a23cc79`. The product tag is not yet available. The manifest is explicitly candidate-only. Verify the actual tag commit, source diff and generated API artifact before setting published and opening a separate site release PR. The full Admin OpenAPI is build-only; the Management artifact from run 49123613124 / artifact 16680351800 is preserved byte-for-byte in compressed form. It contains 37 paths and 44 operations; the browser reference excludes machine clone because runtime denies it and documents bounded delegation rather than stale exporter text. Missing response models remain unspecified.
+The published product tag v3.2.0 resolves to `2a67ddc10622eed5a0d46390a3a52e879fa7ac62`. The tag contains 11 additional commits relative to the original documentation candidate. Reviewed the changed file set (including Redis rate-limiter connection isolation, DDL decision policy, container build and dependencies). The full Admin OpenAPI is build-only; the Management artifact from release commit Tests run 49130676876 / artifact 16682449783 is byte-identical to the earlier candidate artifact (SHA-256 a1cc40d80dafe1060f165553ffd3957c30a6bcae68200e87ac1d5f258fdd433a) and is preserved byte-for-byte in compressed form. Website production promotion is a separate reviewed operation. It contains 37 paths and 44 operations; the browser reference excludes machine clone because runtime denies it and documents bounded delegation rather than stale exporter text. Missing response models remain unspecified.
 
 The seven locale overlays cover named configuration, quick start, deployment, distributed deployment, upgrade, scoped Management authority, MCP lifecycle, credential destination/TLS, mounted Hosting, browser identity/DP, temporal SQL and API reference/contracts. Product source files are pinned in the manifest. No DDL selectable grant, universal TLS proof, Redis HA, automatic legacy key conversion or publication claim is made.
 

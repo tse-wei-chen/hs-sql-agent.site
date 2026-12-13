@@ -2,8 +2,8 @@ export const productRelease = {
   repository: "tse-wei-chen/hs-sql-agent",
   version: "3.2.0",
   tag: "v3.2.0",
-  releaseStatus: "candidate",
-  sourceRef: "07af0aeeea58610987a480a677d8bd8a5a23cc79",
+  releaseStatus: "published",
+  sourceRef: "2a67ddc10622eed5a0d46390a3a52e879fa7ac62",
   historicalTags: ["v3.1.0", "v3.0.0"],
   sources: {
     compilerResources:
