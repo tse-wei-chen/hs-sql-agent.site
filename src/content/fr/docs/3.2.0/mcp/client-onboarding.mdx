@@ -1,6 +1,6 @@
 ---
 title: Connexion d’un client MCP
-description: Créez une clé MCP, copiez la configuration client générée et vérifiez Elicitation avant d’activer DML.
+description: "Émettez une clé MCP, connectez le client et vérifiez le circuit d'approbation configuré."
 sidebar:
   group: MCP
   order: 30
@@ -17,7 +17,7 @@ hs-sql-agent expose un point de terminaison MCP **Streamable HTTP** à l’adres
 <CardGrid columns={3}>
   <DocCard title="Créer la clé" icon="KEY" description="Créez une clé liée à la base cible et limitez les outils et tables selon les besoins du client." />
   <DocCard title="Copier la configuration" icon="COPY" description="La boîte Save and connect, affichée une seule fois, génère les configurations Claude Desktop, Cursor, Visual Studio Code et Generic HTTP." />
-  <DocCard title="Vérifier DML" icon="FORM" description="Une clé pouvant appeler DML exige aussi la prise en charge de l’Elicitation par formulaire par la version exacte du client MCP déployée." />
+  <DocCard title="Vérifier DML" icon="FORM" description="Testez le fournisseur d'approbation avant d'activer DML." />
 </CardGrid>
 
 ## Parcours recommandé
@@ -33,7 +33,7 @@ Après **Issue Key**, hs-sql-agent affiche immédiatement la clé en clair et le
 Sélectionnez **Claude Desktop**, **Cursor**, **Visual Studio Code** ou **Generic HTTP**, puis cliquez sur le bouton **Copy ... config** correspondant. Le JSON copié contient déjà le point de terminaison MCP et l’en-tête `X-MCP-Server-Key`.
   </Step>
   <Step title="Coller, connecter et vérifier DML si nécessaire">
-Collez le JSON dans la configuration du client MCP et connectez-le. Si la clé peut exécuter DML, testez les chemins de refus et d’acceptation de l’Elicitation par formulaire avant la production.
+Collez le JSON généré et connectez-vous. Testez refus et approbation via le fournisseur configuré avant DML.
   </Step>
 </Steps>
 
@@ -58,7 +58,7 @@ La variable d’environnement équivalente est `Mcp__PublicEndpoint`. La configu
 Avant de créer une clé de production, configurez l’URL que le client MCP peut réellement joindre, avec `/mcp`. L’interface d’administration lit cette valeur via `GET /api/runtime/client-config` et l’insère directement dans la configuration copiée.
 
 <Callout type="warning" title="Ne déduisez pas l’adresse MCP à partir de l’URL de l’interface d’administration">
-L’interface d’administration et le point de terminaison MCP peuvent utiliser des hosts, ports ou chemins de proxy inverse différents. Hors environnement Development, le serveur exige une URL HTTP ou HTTPS absolue.
+L’Admin UI et MCP peuvent avoir des hôtes, ports ou chemins proxy distincts. Utilisez l’URL MCP publique HTTPS exacte ; HTTP exige une exception loopback locale explicite.
 </Callout>
 
 ## Configurations générées par la boîte de dialogue
@@ -84,13 +84,13 @@ X-MCP-Server-Key: <MCP key>
 
 Le fait qu’un client se connecte correctement à `/mcp` **ne prouve pas qu’il sait gérer l’approbation DML**.
 
-`execute_dml_sql` et les DML Custom Tools publiés exigent l’Elicitation par formulaire. Avant d’autoriser DML en production, testez la version exacte du client installée et vérifiez les deux scénarios :
+Avec le fournisseur MCP Elicitation par défaut, `execute_dml_sql` et les outils DML publiés exigent form Elicitation. Testez les deux résultats avec le client réel :
 
 1. Refuser une demande d’Elicitation et confirmer qu’aucune modification n’est validée.
 2. Accepter une demande d’Elicitation et confirmer que seule la modification approuvée aboutit.
 
-<Callout type="danger" title="Sans Elicitation, pas de DML gouverné">
-Si un client ne déclare pas et n’implémente pas l’Elicitation par formulaire, hs-sql-agent refuse l’opération DML. Pour un client en lecture seule, retirez les outils de modification de la liste autorisée au lieu de laisser la clé unrestricted.
+<Callout type="danger" title="Le fournisseur par défaut exige Elicitation">
+Sans form Elicitation le fournisseur par défaut refuse DML. Webhook officiel utilise son circuit d'approbation externe et de rappel. Accordez explicitement les outils de lecture/requête aux clients en lecture seule.
 </Callout>
 
 ## Pour continuer

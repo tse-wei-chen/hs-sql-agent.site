@@ -1,6 +1,6 @@
 ---
 title: MCP-Client verbinden
-description: MCP-Schlüssel erstellen, die generierte Clientkonfiguration kopieren und Elicitation prüfen, bevor DML aktiviert wird.
+description: "MCP-Schlüssel ausstellen, Client verbinden und konfigurierten Genehmigungsablauf prüfen."
 sidebar:
   group: MCP
   order: 30
@@ -17,7 +17,7 @@ hs-sql-agent stellt unter `/mcp` einen **Streamable HTTP** MCP-Endpunkt bereit. 
 <CardGrid columns={3}>
   <DocCard title="Schlüssel erstellen" icon="KEY" description="Einen MCP-Schlüssel an die Zieldatenbank binden und Werkzeuge sowie Tabellen auf das nötige Minimum begrenzen." />
   <DocCard title="Clientkonfiguration kopieren" icon="COPY" description="Der einmal angezeigte Dialog Save and connect erzeugt Konfigurationen für Claude Desktop, Cursor, Visual Studio Code und Generic HTTP." />
-  <DocCard title="DML-Unterstützung prüfen" icon="FORM" description="Kann der Schlüssel DML ausführen, muss die tatsächlich eingesetzte MCP-Clientversion Elicitation per Formular unterstützen." />
+  <DocCard title="DML-Unterstützung prüfen" icon="FORM" description="Konfigurierten Genehmigungsanbieter vor DML-Aktivierung testen." />
 </CardGrid>
 
 ## Empfohlener Onboarding-Ablauf
@@ -33,7 +33,7 @@ Nach erfolgreichem **Issue Key** zeigt hs-sql-agent sofort den Klartextschlüsse
 Wählen Sie **Claude Desktop**, **Cursor**, **Visual Studio Code** oder **Generic HTTP** und klicken Sie auf den passenden Button **Copy ... config**. Das kopierte JSON enthält bereits den MCP-Endpunkt und den Header `X-MCP-Server-Key`.
   </Step>
   <Step title="Einfügen, verbinden und bei Bedarf DML prüfen">
-Fügen Sie das JSON in die MCP-Clientkonfiguration ein und stellen Sie die Verbindung her. Wenn der Schlüssel DML ausführen darf, testen Sie vor dem Produktionseinsatz sowohl Ablehnung als auch Annahme der Elicitation per Formular.
+Generiertes JSON einfügen und verbinden. Vor DML Ablehnung und Genehmigung über den konfigurierten Anbieter testen.
   </Step>
 </Steps>
 
@@ -58,7 +58,7 @@ Die entsprechende Umgebungsvariable ist `Mcp__PublicEndpoint`; die mitgelieferte
 Konfigurieren Sie **vor** dem Erstellen von Produktionsschlüsseln die URL, die der MCP-Client tatsächlich erreichen kann, einschließlich `/mcp`. Die Administrationsoberfläche liest den Wert über `GET /api/runtime/client-config` und übernimmt ihn direkt in die kopierte Konfiguration.
 
 <Callout type="warning" title="MCP-Endpunkt nicht aus der URL der Administrationsoberfläche ableiten">
-Administrationsoberfläche und MCP-Endpunkt können unterschiedliche hosts, ports oder Reverse-Proxy-Pfade verwenden. Außerhalb der Development-Umgebung ist eine absolute HTTP- oder HTTPS-URL erforderlich.
+Admin UI und MCP können unterschiedliche Hosts, Ports oder Proxy-Pfade verwenden. Exakte öffentliche HTTPS-MCP-URL verwenden; HTTP erfordert eine explizite lokale Loopback-Ausnahme.
 </Callout>
 
 ## Vom Dialog erzeugte Konfigurationen
@@ -84,13 +84,13 @@ X-MCP-Server-Key: <MCP key>
 
 Eine erfolgreiche Verbindung zu `/mcp` **beweist nicht, dass der Client DML-Freigaben unterstützt**.
 
-`execute_dml_sql` und veröffentlichte DML Custom Tools benötigen Elicitation per Formular (`form Elicitation`). Bevor Sie DML in Produktion zulassen, testen Sie die exakt installierte Clientversion und prüfen Sie beide Pfade:
+Beim standardmäßigen MCP-Elicitation-Anbieter benötigen `execute_dml_sql` und veröffentlichte DML-Tools form Elicitation. Beide Ergebnisse mit dem tatsächlichen Client testen:
 
 1. Eine Elicitation-Anfrage ablehnen und sicherstellen, dass die Datenänderung nicht per Commit übernommen wird.
 2. Eine Elicitation-Anfrage annehmen und sicherstellen, dass nur die freigegebene Datenänderung abgeschlossen wird.
 
-<Callout type="danger" title="Ohne Elicitation kein kontrolliertes DML">
-Wenn ein Client Elicitation per Formular nicht deklariert und implementiert, lehnt hs-sql-agent die DML-Operation ab. Für reine Abfrage-Clients entfernen Sie Änderungswerkzeuge aus der Allowlist, statt den Schlüssel unrestricted zu lassen.
+<Callout type="danger" title="Standardanbieter benötigt Elicitation">
+Ohne form Elicitation verweigert der Standardanbieter DML. Der offizielle Webhook nutzt externe Genehmigung und Callback. Reinen Leseclients explizite Lese-/Abfragerechte gewähren.
 </Callout>
 
 ## Nächste Schritte

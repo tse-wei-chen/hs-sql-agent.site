@@ -99,7 +99,7 @@ Dans un déploiement multi-instance, utilisez le limiteur distribué lorsque les
 
 ## DML et Elicitation
 
-Sélectionner `execute_dml_sql` ajoute une exigence de compatibilité client. Le client MCP doit prendre en charge le flux form Elicitation utilisé pour l’approbation interactive des modifications.
+Sans form Elicitation le fournisseur par défaut refuse DML. Webhook officiel utilise son circuit d'approbation externe et de rappel. Accordez explicitement les outils de lecture/requête aux clients en lecture seule.
 
 Lisez [Intégration des clients MCP](/fr/docs/mcp/client-onboarding) avant d’accorder DML à un nouveau client.
 

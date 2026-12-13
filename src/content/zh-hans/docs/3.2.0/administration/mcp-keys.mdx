@@ -99,7 +99,7 @@ Bootstrap 管理的密钥不能通过普通生命周期操作编辑、轮换或�
 
 ## DML 与 Elicitation
 
-允许 `execute_dml_sql` 会增加客户端兼容性要求。MCP 客户端必须支持用于交互式数据修改审批的 form Elicitation。
+不支持 form Elicitation 时，默认提供方拒绝 DML。官方 Webhook 提供方则使用其外部审批和回调流程。只读客户端应显式授予读取／查询工具。
 
 给新客户端开放 DML 前，请先阅读 [MCP 客户端连接](/zh-hans/docs/mcp/client-onboarding)。
 

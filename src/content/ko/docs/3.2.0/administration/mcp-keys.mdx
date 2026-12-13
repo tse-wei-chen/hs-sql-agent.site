@@ -99,7 +99,7 @@ Bootstrap 관리 키는 일반 수명 주기 메서드로 편집·교체·폐기
 
 ## DML과 Elicitation
 
-`execute_dml_sql`을 선택하면 클라이언트 호환성 요구 사항이 달라집니다. MCP 클라이언트는 interactive mutation approval에 사용되는 form Elicitation 흐름을 지원해야 합니다.
+form Elicitation이 없으면 기본 공급자는 DML을 거부합니다. 공식 Webhook은 외부 승인 및 콜백을 사용합니다. 읽기 전용 클라이언트에는 읽기·조회 권한을 명시적으로 부여합니다.
 
 새 클라이언트에 DML 권한을 주기 전에 [MCP 클라이언트 온보딩](/ko/docs/mcp/client-onboarding)을 확인하십시오.
 

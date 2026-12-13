@@ -1,6 +1,6 @@
 ---
 title: MCP Client Onboarding
-description: Issue an MCP key, copy the generated client configuration, and verify Elicitation before enabling DML.
+description: "Issue an MCP key, connect a client and verify the configured approval flow."
 sidebar:
   group: MCP
   order: 30
@@ -17,7 +17,7 @@ hs-sql-agent exposes a **Streamable HTTP** MCP endpoint at `/mcp`. For the packa
 <CardGrid columns={3}>
   <DocCard title="Issue a key" icon="KEY" description="Create a key bound to the target database and restrict its tools and tables as needed." />
   <DocCard title="Copy client config" icon="COPY" description="The one-time Save and connect dialog generates ready-to-paste config for Claude Desktop, Cursor, Visual Studio Code, and Generic HTTP." />
-  <DocCard title="Check DML support" icon="FORM" description="Keys that can invoke DML additionally require form Elicitation support from the exact MCP client version you deploy." />
+  <DocCard title="Check DML support" icon="FORM" description="Test the configured approval provider before enabling DML." />
 </CardGrid>
 
 ## Recommended onboarding flow
@@ -33,7 +33,7 @@ Immediately after **Issue Key**, hs-sql-agent shows the plaintext secret and gen
 Select **Claude Desktop**, **Cursor**, **Visual Studio Code**, or **Generic HTTP**, then click the corresponding **Copy ... config** button. The copied JSON already contains the MCP endpoint and `X-MCP-Server-Key` header.
   </Step>
   <Step title="Paste, connect, then verify DML if needed">
-Paste the copied JSON into the MCP client's configuration and connect. If the key can invoke DML, test both form Elicitation decline and accept paths before production use.
+Paste the generated JSON and connect. Before enabling DML, test rejection and approval through the configured provider.
   </Step>
 </Steps>
 
@@ -58,7 +58,7 @@ The equivalent environment variable is `Mcp__PublicEndpoint`; the provided Compo
 Set the production value to the URL the MCP client can actually reach, including `/mcp`, **before issuing production keys**. The Admin UI reads this value from `GET /api/runtime/client-config` and places it into the copied configuration.
 
 <Callout type="warning" title="Do not derive the MCP endpoint from the Admin UI URL">
-The Admin UI and MCP endpoint may use different hosts, ports, or reverse-proxy paths. In non-Development environments the server requires an absolute HTTP or HTTPS public endpoint.
+Admin UI and MCP may have different hosts, ports or proxy paths. Use the exact public HTTPS MCP URL; HTTP requires explicit local loopback opt-in.
 </Callout>
 
 ## What the dialog generates
@@ -84,13 +84,13 @@ X-MCP-Server-Key: <MCP key>
 
 A client successfully connecting to `/mcp` does **not** prove that it supports DML approval.
 
-`execute_dml_sql` and published DML Custom Tools require form Elicitation. Before allowing DML in production, test the exact installed client version and verify both paths:
+With the default MCP Elicitation provider, `execute_dml_sql` and published DML Custom Tools require form Elicitation. Test both outcomes with the actual client version:
 
 1. Decline an Elicitation request and confirm the mutation is not committed.
 2. Accept an Elicitation request and confirm the approved mutation completes.
 
-<Callout type="danger" title="No Elicitation means no governed DML">
-If a client does not declare and implement form Elicitation, hs-sql-agent refuses the DML operation. For query-only clients, use a key whose allowed-tool list excludes mutation tools instead of leaving the key unrestricted.
+<Callout type="danger" title="Elicitation is required by the default provider">
+Without form Elicitation the default provider refuses DML. The official Webhook provider instead requires its own approval and callback flow. Read-only clients should receive explicit read/query grants.
 </Callout>
 
 ## Next steps

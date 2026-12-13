@@ -99,7 +99,7 @@ For multi-instance deployments, use the distributed rate-limiter configuration w
 
 ## DML and Elicitation
 
-Selecting `execute_dml_sql` changes the client compatibility requirement. The MCP client must support the form-Elicitation flow used for interactive mutation approval.
+Without form Elicitation the default provider refuses DML. The official Webhook provider instead requires its own approval and callback flow. Read-only clients should receive explicit read/query grants.
 
 Read [MCP client onboarding](/docs/mcp/client-onboarding) before granting DML to a new client.
 

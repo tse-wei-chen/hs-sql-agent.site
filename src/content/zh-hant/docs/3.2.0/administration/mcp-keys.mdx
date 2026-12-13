@@ -99,7 +99,7 @@ MCP 金鑰用來驗證送往 `/mcp` 的請求，並攜帶 hs-sql-agent 執行階
 
 ## DML 與 Elicitation
 
-開放 `execute_dml_sql` 後，用戶端相容性要求也會提高。MCP 用戶端必須支援資料修改核准流程所使用的 form Elicitation。
+不支援 form Elicitation 時，預設提供者拒絕 DML。官方 Webhook 提供者則使用其外部核准及回呼流程。唯讀用戶端應明確授予讀取／查詢工具。
 
 授權新的用戶端使用 DML 前，請先閱讀 [MCP 用戶端連線](/zh-hant/docs/mcp/client-onboarding)。
 

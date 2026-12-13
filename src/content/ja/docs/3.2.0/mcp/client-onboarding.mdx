@@ -1,6 +1,6 @@
 ---
 title: MCP クライアントの接続
-description: MCP キー発行後に生成済みのクライアント設定をコピーし、DML を有効にする前に Elicitation 対応を確認します。
+description: "MCP キーを発行し、接続して設定済みの承認フローを確認します。"
 sidebar:
   group: MCP
   order: 30
@@ -17,7 +17,7 @@ hs-sql-agent は `/mcp` で **Streamable HTTP** の MCP エンドポイントを
 <CardGrid columns={3}>
   <DocCard title="キーを発行" icon="KEY" description="対象データベースに結び付けた MCP キーを作成し、必要に応じてツールとテーブルを絞ります。" />
   <DocCard title="クライアント設定をコピー" icon="COPY" description="一度だけ表示される Save and connect ダイアログから Claude Desktop、Cursor、Visual Studio Code、Generic HTTP 用設定をコピーできます。" />
-  <DocCard title="DML 対応を確認" icon="FORM" description="DML を呼び出せるキーでは、実際に導入する MCP クライアントが form Elicitation に対応している必要があります。" />
+  <DocCard title="DML 対応を確認" icon="FORM" description="DML を有効にする前に承認プロバイダーをテストします。" />
 </CardGrid>
 
 ## 推奨する接続手順
@@ -33,7 +33,7 @@ hs-sql-agent は `/mcp` で **Streamable HTTP** の MCP エンドポイントを
 **Claude Desktop**、**Cursor**、**Visual Studio Code**、**Generic HTTP** のいずれかを選び、対応する **Copy ... config** を押します。コピーされる JSON には MCP endpoint と `X-MCP-Server-Key` がすでに含まれています。
   </Step>
   <Step title="貼り付けて接続し、必要なら DML を確認">
-コピーした JSON を MCP クライアントの設定へ貼り付けて接続します。DML を使う場合は、本番利用前に form Elicitation の拒否・承認の両方を確認してください。
+生成された JSON を貼り付けて接続し、DML を有効にする前に承認プロバイダーで拒否と承認をテストします。
   </Step>
 </Steps>
 
@@ -58,7 +58,7 @@ hs-sql-agent は `/mcp` で **Streamable HTTP** の MCP エンドポイントを
 本番用キーを発行する**前に**、実際の MCP クライアントから到達でき、`/mcp` を含む URL を設定してください。管理画面は `GET /api/runtime/client-config` からこの値を読み取り、コピー用の設定へそのまま組み込みます。
 
 <Callout type="warning" title="管理画面の URL から MCP の接続先を推測しないでください">
-管理画面と MCP エンドポイントは、異なる host、port、リバースプロキシのパスを使用する場合があります。Development 以外では HTTP または HTTPS の絶対 URL が必要です。
+管理画面と MCP は異なるホスト、ポート、プロキシパスを使用できます。正確な公開 HTTPS MCP URL を指定します。HTTP は明示的なローカルループバック例外のみです。
 </Callout>
 
 ## ダイアログが生成する設定
@@ -84,13 +84,13 @@ X-MCP-Server-Key: <MCP key>
 
 `/mcp` へ正常に接続できても、**DML の承認に対応しているとは限りません**。
 
-`execute_dml_sql` と公開済みの DML Custom Tools では form Elicitation が必要です。本番で DML を許可する前に、実際に導入するクライアントのバージョンで次の両方を確認してください。
+既定の MCP Elicitation プロバイダーでは、`execute_dml_sql` と公開済み DML カスタムツールに form Elicitation が必要です。実際のクライアントで両方を確認します。
 
 1. Elicitation 要求を拒否し、データ変更がコミットされないことを確認する。
 2. Elicitation 要求を承認し、承認したデータ変更だけが完了することを確認する。
 
-<Callout type="danger" title="Elicitation に対応していないクライアントでは Safe DML を利用できません">
-クライアントが form Elicitation を宣言・実装していない場合、hs-sql-agent は DML を拒否します。読み取り専用クライアントでは、キーを unrestricted のままにせず、利用可能なツールからデータ変更ツールを外してください。
+<Callout type="danger" title="既定プロバイダーには Elicitation が必要">
+form Elicitation がなければ既定プロバイダーは DML を拒否します。公式 Webhook は外部承認とコールバックを使用します。読み取り専用クライアントには明示的な読み取り・クエリ権限を付与します。
 </Callout>
 
 ## 次に読むドキュメント

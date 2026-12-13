@@ -99,7 +99,7 @@ Bootstrap 管理のキーは通常のライフサイクルメソッドでは編�
 
 ## DML と Elicitation
 
-`execute_dml_sql` を許可すると、クライアント側の互換性要件が変わります。MCP クライアントは、対話的な更新承認で使用する form Elicitation フローをサポートしている必要があります。
+form Elicitation がなければ既定プロバイダーは DML を拒否します。公式 Webhook は外部承認とコールバックを使用します。読み取り専用クライアントには明示的な読み取り・クエリ権限を付与します。
 
 新しいクライアントに DML を許可する前に、[MCP クライアントの接続](/ja/docs/mcp/client-onboarding) を確認してください。
 

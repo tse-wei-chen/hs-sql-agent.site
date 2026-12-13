@@ -99,7 +99,7 @@ Bei mehreren Instanzen sollten Sie den verteilten Rate Limiter verwenden, wenn L
 
 ## DML und Elicitation
 
-Mit `execute_dml_sql` steigen die Anforderungen an den Client: Der MCP-Client muss den Form-Elicitation-Ablauf für interaktive Freigaben von Änderungen unterstützen.
+Ohne form Elicitation verweigert der Standardanbieter DML. Der offizielle Webhook nutzt externe Genehmigung und Callback. Reinen Leseclients explizite Lese-/Abfragerechte gewähren.
 
 Lesen Sie [MCP-Client einrichten](/de/docs/mcp/client-onboarding), bevor Sie einem neuen Client DML-Zugriff geben.
 
