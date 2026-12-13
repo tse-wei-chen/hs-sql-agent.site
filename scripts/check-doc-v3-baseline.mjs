@@ -30,6 +30,7 @@ let releaseOverlays = null;
 let candidateOverlays = null;
 const candidateVersion = "3.2.0";
 const expectedCandidateOverlays = [
+  "administration/overview.mdx",
   "getting-started/quick-start.mdx",
   "operations/configuration.mdx",
   "operations/deployment.mdx",

@@ -126,13 +126,14 @@ type ManagementSpec = {
   components: { schemas: Record<string, Schema> };
 };
 const managementSpec = JSON.parse(managementJson) as ManagementSpec;
-export const managementSourceCommit = "07af0aeeea58610987a480a677d8bd8a5a23cc79";
+export const managementSourceCommit =
+  "07af0aeeea58610987a480a677d8bd8a5a23cc79";
 export const managementSchemaDefinitions = managementSpec.components.schemas;
 const preferredContent = (content?: MediaContent): ApiContent => {
   const mediaType = content
-    ? ("application/json" in content
-        ? "application/json"
-        : Object.keys(content)[0])
+    ? "application/json" in content
+      ? "application/json"
+      : Object.keys(content)[0]
     : undefined;
   return mediaType ? { mediaType, schema: content?.[mediaType]?.schema } : null;
 };
@@ -142,7 +143,10 @@ export const managementApiOperations: ApiOperation[] = Object.entries(
   .flatMap(([path, methods]) =>
     Object.entries(methods)
       // The exporter still lists clone, but the runtime denies machine clone.
-      .filter(([method]) => !(method === "post" && path === "/api/runtime/mcp-keys/{id}/clone"))
+      .filter(
+        ([method]) =>
+          !(method === "post" && path === "/api/runtime/mcp-keys/{id}/clone")
+      )
       .map(([method, operation]) => ({
         tag: operation.tags?.[0] ?? "Management",
         method: method.toUpperCase(),

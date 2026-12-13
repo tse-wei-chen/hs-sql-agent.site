@@ -19,10 +19,16 @@ import {
 type Props = { locale?: string; variant?: "historical" | "management" };
 const { locale = "en", variant = "historical" } = Astro.props;
 const management = variant === "management";
-const apiOperations = management ? managementApiOperations : historicalOperations;
+const apiOperations = management
+  ? managementApiOperations
+  : historicalOperations;
 const apiGroups = management ? managementApiGroups : historicalGroups;
-const definitions = management ? managementSchemaDefinitions : schemaDefinitions;
-const sourceCommit = management ? managementSourceCommit : historicalSourceCommit;
+const definitions = management
+  ? managementSchemaDefinitions
+  : schemaDefinitions;
+const sourceCommit = management
+  ? managementSourceCommit
+  : historicalSourceCommit;
 const strings = useTranslations(locale).adminApiReference;
 
 const groups = apiGroups.map(tag => ({
@@ -190,7 +196,11 @@ const grants = (op: (typeof apiOperations)[number]) =>
                   </h4>
                   {contentSchema(response.content) ? (
                     <SchemaRows
-                      rows={modelRows(contentSchema(response.content), locale, definitions)}
+                      rows={modelRows(
+                        contentSchema(response.content),
+                        locale,
+                        definitions
+                      )}
                       strings={strings}
                     />
                   ) : status === "204" || status === "304" ? (
