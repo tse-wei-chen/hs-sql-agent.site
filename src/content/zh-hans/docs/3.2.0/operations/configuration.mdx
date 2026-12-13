@@ -1,0 +1,136 @@
+---
+title: "配置参考"
+description: "配置参考 — hs-sql-agent"
+sidebar:
+  group: Operations
+  order: 90
+---
+
+## 配置与机密
+
+普通配置放入 JSON，基础设施放入 Compose，机密通过受保护的配置来源注入。生成的 $schema 指向 deploy/appsettings.schema.json，提供编辑器补全和类型检查，但不能验证合并后的配置、引用或实际连接。
+
+在 Connections 定义连接，各能力按名称引用。具名引用不可与同一能力的旧 Provider／ConnectionString 混用。PostgreSQL／Redis 可独立注入密码或完整原生连接字符串，不得重复提供密码。SQLite 不支持独立密码字段。共享 Redis 配置不自动启用其他能力，也不保证共享连接池。
+
+```json
+{
+  "Connections": {
+    "admin": {
+      "Provider": "Postgres",
+      "ConnectionString": "Host=postgres;Port=5432;Database=hsqlagent;Username=agent;SSL Mode=VerifyFull"
+    },
+    "redis-main": {
+      "Provider": "Redis",
+      "ConnectionString": "redis:6379"
+    }
+  },
+  "AdminDatabase": {
+    "Connection": "admin"
+  },
+  "CacheConfig": {
+    "Connection": "redis-main"
+  },
+  "RateLimiter": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "SecurityPolicySync": {
+    "Connection": "redis-main"
+  },
+  "OutboundDeliverySync": {
+    "Connection": "redis-main"
+  },
+  "SqlConcurrency": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "DmlApprovalStore": {
+    "Connection": "redis-main"
+  }
+}
+```
+
+以下空值仅作字段示例，不是可用密钥。全新安装 JSON 密钥环 ID 分别为 db-1、dml-1。
+
+```dotenv
+Connections__admin__Password=
+Connections__redis-main__Password=
+```
+
+独立服务配置优先级从低到高为：基础 JSON、环境专用 JSON、开发用 User Secrets、/run/secrets 挂载文件、环境变量、命令行参数。机密文件名和环境变量采用双下划线路径。标准及模块化嵌入宿主自行管理配置来源，不自动获得独立服务的机密挂载和生命周期端点。修改后重启。
+
+
+
+## 具名 Bootstrap 资源
+
+名称即已持久化的 BootstrapId，而不是显示名称。以 ASCII 小写字母开头，包含小写字母、数字及单个连字符或下划线，最长 100 字符。MCP 密钥 ID 全局唯一。不得重命名已有 ID 或将密钥移至其他数据库。具名与索引格式混用会失败；不符合命名规则的旧 ID 保留索引格式。删除声明不会删除资源。新密钥必须显式提供机密；未指定授权时默认四个只读工具，已有密钥则保留原授权（含历史通配权限）。DML 必须显式授权。
+
+```json
+{
+  "Bootstrap": {
+    "Enabled": true,
+    "Databases": {
+      "sales": {
+        "Name": "Sales",
+        "Provider": "Postgres",
+        "Host": "postgres",
+        "Port": "5432",
+        "Database": "sales",
+        "Username": "readonly",
+        "McpKeys": {
+          "sales-reader": {
+            "Name": "Analytics",
+            "AllowedTools": [
+              "get_schemas",
+              "get_tables",
+              "get_columns",
+              "execute_query_sql"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+```dotenv
+Bootstrap__Databases__sales__Password=
+Bootstrap__Databases__sales__McpKeys__sales-reader__Key=
+```
+
+
+
+## 密钥保护
+
+数据库密码加密密钥环、DML 负载加密密钥环和指纹密钥使用三组独立的 32 字节 Base64 随机密钥。HMAC 和 JWT 签名密钥也须独立，至少 32 UTF-8 字节。切换配置格式时保留所有原密钥 ID、密钥环条目及签名密钥，不得为已有数据重新生成。仅在另行执行不兼容的历史加密升级时才需重新输入数据库密码。
+
+```dotenv
+McpKeySettings__HmacSecretKey=
+JwtSettings__SecretKey=
+SecretProtection__DatabasePasswords__Keys__db-1=
+SecretProtection__DmlPayloads__Keys__dml-1=
+SecretProtection__DmlFingerprintKey=
+```
+
+
+
+## 生产环境传输
+
+对外开放设置 `Authentication:AllowLoopbackHttp=false`，在 middleware 前配置 HTTPS 与可信代理转发。受保护的 Admin REST、MCP、宿主会话及 OIDC 回调拒绝 HTTP（403，不重定向）。localhost/127.0.0.1 显式例外须真正隔离网络。Webhook 有独立 HTTPS 策略。`AdminDatabase:RequireTls` 要求 PostgreSQL VerifyFull、不使用 Unix socket/GSS；`RequireRedisTls` 检查全部六种已启用 Redis 使用端，仍须验证实际握手。
+
+
+## 配置验证与诊断
+
+构建或获取兼容镜像后，启动前执行 config validate，复用正式 Hosting 注册，检查已选配置、Webhook 和连接语法，不连接依赖、不迁移、不初始化资源。启动后执行 config doctor，管理数据库执行 SELECT 1，每个不同 Redis 连接执行 PING。SQLite 不存在时诊断失败，不创建文件。退出码 0 通过、1 失败、2 用法错误。不代表完整 Schema、目标 SQL、审批结果、SMTP、OIDC 或外部路由验证。分布式命令沿用启动时的 Compose 参数。
+
+```bash
+docker compose run --rm --no-deps hs-sql-agent config validate
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+
+
+[部署](/zh-hans/docs/operations/deployment)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

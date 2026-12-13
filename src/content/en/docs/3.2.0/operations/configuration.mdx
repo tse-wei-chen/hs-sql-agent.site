@@ -1,0 +1,136 @@
+---
+title: "Configuration Reference"
+description: "Configuration Reference — hs-sql-agent"
+sidebar:
+  group: Operations
+  order: 90
+---
+
+## Configuration and secrets
+
+Keep ordinary settings in JSON, infrastructure in Compose and secrets in protected configuration. The generated $schema points to deploy/appsettings.schema.json for editor completion and type checking. It does not validate effective overlays, references or connection access.
+
+Define a connection once in Connections and reference it by name. Named connections reject legacy Provider/ConnectionString overrides in the same consumer. Inject a password separately for PostgreSQL/Redis or inject the complete native connection string; never supply both passwords. SQLite does not support a separate password. Referencing a shared Redis connection does not enable other capabilities or guarantee a shared connection pool.
+
+```json
+{
+  "Connections": {
+    "admin": {
+      "Provider": "Postgres",
+      "ConnectionString": "Host=postgres;Port=5432;Database=hsqlagent;Username=agent;SSL Mode=VerifyFull"
+    },
+    "redis-main": {
+      "Provider": "Redis",
+      "ConnectionString": "redis:6379"
+    }
+  },
+  "AdminDatabase": {
+    "Connection": "admin"
+  },
+  "CacheConfig": {
+    "Connection": "redis-main"
+  },
+  "RateLimiter": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "SecurityPolicySync": {
+    "Connection": "redis-main"
+  },
+  "OutboundDeliverySync": {
+    "Connection": "redis-main"
+  },
+  "SqlConcurrency": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "DmlApprovalStore": {
+    "Connection": "redis-main"
+  }
+}
+```
+
+Blank values in the following examples are placeholders, not usable credentials. Set the ring IDs in JSON to db-1 and dml-1 for fresh installations.
+
+```dotenv
+Connections__admin__Password=
+Connections__redis-main__Password=
+```
+
+Standalone configuration precedence, from lowest to highest: base JSON, environment-specific JSON, development user secrets, mounted /run/secrets files, environment variables, command-line arguments. Use double-underscore key names for secret files and env variables. Standard and modular embedded hosts own their configuration providers; they do not automatically add the standalone secret mount or lifecycle endpoints. Restart after changing configuration.
+
+
+
+## Named Bootstrap resources
+
+Names are existing persisted BootstrapId values, not display labels. They start with a lowercase ASCII letter, contain lowercase letters/digits with optional single hyphens or underscores, and are at most 100 characters. Key identifiers are globally unique. Do not rename existing IDs or move a key to a different database. Mixed named/indexed configuration fails; keep incompatible legacy IDs in the indexed form. Removing a declaration does not delete existing resources. New keys require an explicit secret; omitted grants default to the four read-only tools for new keys, but preserve stored grants (including historical wildcard) for existing keys. DML must be granted explicitly.
+
+```json
+{
+  "Bootstrap": {
+    "Enabled": true,
+    "Databases": {
+      "sales": {
+        "Name": "Sales",
+        "Provider": "Postgres",
+        "Host": "postgres",
+        "Port": "5432",
+        "Database": "sales",
+        "Username": "readonly",
+        "McpKeys": {
+          "sales-reader": {
+            "Name": "Analytics",
+            "AllowedTools": [
+              "get_schemas",
+              "get_tables",
+              "get_columns",
+              "execute_query_sql"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+```dotenv
+Bootstrap__Databases__sales__Password=
+Bootstrap__Databases__sales__McpKeys__sales-reader__Key=
+```
+
+
+
+## Protection keys
+
+Generate three separate random 32-byte Base64 keys for the database-password ring, DML-payload ring and fingerprint. HMAC and JWT signing secrets are independent and at least 32 UTF-8 bytes. Preserve every existing key ID, old ring entry and signing key when changing formats. Never replace them with fresh keys over existing data. Re-enter passwords only when required by a separate incompatible historical encryption upgrade, not for this configuration cutover.
+
+```dotenv
+McpKeySettings__HmacSecretKey=
+JwtSettings__SecretKey=
+SecretProtection__DatabasePasswords__Keys__db-1=
+SecretProtection__DmlPayloads__Keys__dml-1=
+SecretProtection__DmlFingerprintKey=
+```
+
+
+
+## Production transport
+
+For external access set `Authentication:AllowLoopbackHttp=false` and configure HTTPS/trusted forwarding before the middleware. Protected Admin REST, MCP, host-session and OIDC callback reject HTTP with 403, without redirect. The explicit localhost/127.0.0.1 exception requires actual loopback isolation. Webhook has a separate HTTPS policy. `AdminDatabase:RequireTls` requires PostgreSQL VerifyFull without Unix sockets/GSS; `RequireRedisTls` checks all six enabled Redis consumers. Actual handshakes still need verification.
+
+
+## Validation and diagnosis
+
+Run config validate after building/pulling the compatible image, before starting. It checks standard registration, selected settings, webhook options and connection syntax without opening dependencies, migrating or bootstrapping. Run config doctor after startup to check the Admin Store with SELECT 1 and PING each distinct selected Redis connection. A missing SQLite store fails doctor; the probe cannot create it. Exit codes: 0 passed, 1 failed, 2 usage error. Neither proves target SQL, full schema compatibility, approval outcomes, SMTP, OIDC or public routing. The distributed commands require the same Compose flags as startup.
+
+```bash
+docker compose run --rm --no-deps hs-sql-agent config validate
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+
+
+[Deployment](/docs/operations/deployment)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

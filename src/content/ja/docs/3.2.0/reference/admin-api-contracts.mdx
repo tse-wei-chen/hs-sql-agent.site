@@ -1,0 +1,20 @@
+---
+title: "API 呼び出し例"
+description: "API 呼び出し例 — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 143
+---
+
+import ApiStatusCodes from "@/components/docs/ApiStatusCodes.astro";
+
+HTTPS と専用 Management キーの `X-API-Key` を使用します。DB リストは明示的なリソース範囲で絞られます。一般のカスタムツール書き込みには明示的全域権限が必要で、制限付きドラフト調整は専用 GitOps plan/apply を使用します。DB 範囲キーでは人間による公開や対話テストは許可されません。操作ごとのモデルは現在の Management リファレンスを参照してください。
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+<ApiStatusCodes locale="ja" />
+
+[Management REST API リファレンス](/ja/docs/reference/api-reference)

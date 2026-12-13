@@ -1,0 +1,87 @@
+---
+title: "部署"
+description: "部署 — hs-sql-agent"
+sidebar:
+  group: Operations
+  order: 100
+---
+
+## 全新安裝
+
+單機模式使用 SQLite 與程序內的協調服務。初始化會建立 appsettings.json 及僅包含五組獨立簽署／加密金鑰的 .env（權限 600）。啟動前先編輯 JSON，開啟 http://localhost:8080 完成首次設定。預設主機連接埠僅綁定本機回送介面。
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+分散式模式使用 PostgreSQL 與單一 Redis 主節點，產生 appsettings.distributed.json 與 .env.distributed（六組機密，包含 PostgreSQL 密碼）。六種 Redis 能力均明確選用，包含 DmlApprovalStore。PostgreSQL、Redis 資料皆持久化，且不對主機公開連接埠。預設 Redis 僅位於隔離網路，未設密碼；外部或共享網路須另設驗證與 TLS。這是單主機部署範本，不代表高可用或多副本支援；勿同時執行兩種模式。
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+展示環境使用 8081、獨立管理資料庫及唯讀範例資料庫，不會自動核發 MCP 金鑰。
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+對外開放前設定 AllowedHosts、包含 /mcp 的 Mcp.PublicEndpoint、PasswordReset.BaseUrl、TLS 與可信代理／連接埠路由，避免直接暴露首次註冊。目標資料庫使用最小權限帳號。使用相容正式映像時設定 HSSQLAGENT_IMAGE 並省略建置覆寫檔。
+
+
+
+## 非 root 執行
+
+映像預設以 UID/GID 1654:1654 執行。僅準備應用程式自有資料路徑，包括 SQLite WAL/SHM、稽核及 Data Protection 金鑰環。禁止遞迴 chown 整個分散式資料樹或重新產生金鑰。保留舊宿主／root 家目錄金鑰環與 discriminator 供舊 MFA 使用。Rootless Docker、Desktop 或使用者命名空間須確認實際身分。啟動前確認設定可讀及資料可寫。
+
+
+## 正式環境傳輸
+
+對外開放設定 `Authentication:AllowLoopbackHttp=false`，在 middleware 前配置 HTTPS 與可信代理轉送。受保護的 Admin REST、MCP、宿主工作階段及 OIDC 回呼拒絕 HTTP（403，不重新導向）。localhost/127.0.0.1 明確例外須實際隔離網路。Webhook 有獨立 HTTPS 策略。`AdminDatabase:RequireTls` 要求 PostgreSQL VerifyFull、不使用 Unix socket/GSS；`RequireRedisTls` 檢查全部六種已啟用 Redis 使用端，仍須驗證實際交握。
+
+
+## 設定驗證與診斷
+
+建置或取得相容映像後，啟動前執行 config validate：沿用正式 Hosting 註冊，檢查選用設定、Webhook 與連線語法，不開啟依賴連線、不執行遷移或佈建。啟動後執行 config doctor，對管理資料庫執行 SELECT 1，並對各相異 Redis 連線執行 PING。SQLite 不存在時診斷失敗，且不建立檔案。結束碼 0 通過、1 失敗、2 用法錯誤。這不等同完整 Schema、目標 SQL、核准結果、SMTP、OIDC 或對外路由驗證。分散式指令須沿用啟動時的 Compose 參數。
+
+```bash
+docker compose run --rm --no-deps hs-sql-agent config validate
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+
+
+## 生命週期與 Kubernetes
+
+GET /health/live 在 HTTP 可用時回傳 200，不依賴資料庫狀態。GET /health/ready 在已初始化的管理資料庫及選用 Redis 檢查通過後回傳 200，否則（包括結果過期、停止中）回傳 503。背景每 10 秒檢查，結果 25 秒後失效，不為每次探針建立新連線。Readiness 不證明目標資料庫可用。宿主停機預算為 45 秒，Compose／Kubernetes 允許 60 秒；維護前停止新工作、處理待核准與結果不明的執行。優雅停機不保證所有 DML、工作階段或指標均完成。
+
+Kubernetes 範本採單副本、Recreate、PVC、ConfigMap、唯讀 Secret 掛載、UID/GID 1654、唯讀根檔案系統及原生探針。確認 CSI 權限、TLS／入口路由、RBAC 與 Secret 加密。鎖定相容的專案 GHCR 映像（建議摘要）；Registry 驗證不等於映像簽章驗證。全新資料庫才可執行初始化。AllowedHosts 保留 localhost 供探針使用。未驗證遷移與工作階段路由前，勿擴副本或改用滾動升級。設定變更後重啟，PVC 與金鑰一併備份。CI 驗證範本渲染與等效受限 Docker 環境，並非真實叢集測試。
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+套用前先將 deploy/kubernetes/deployment.yaml 的映像佔位值改成相容的官方映像。
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+
+
+[設定參考](/zh-hant/docs/operations/configuration) · [分散式部署](/zh-hant/docs/operations/distributed-deployment) · [升級指南](/zh-hant/docs/reference/upgrade-guide)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

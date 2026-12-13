@@ -1,0 +1,22 @@
+---
+title: "Management API 密钥"
+description: "Management API 密钥 — hs-sql-agent"
+sidebar:
+  group: Integration
+  order: 89
+---
+
+## 资源范围与操作边界
+
+在 Runtime → Management API Keys 签发密钥，设置经审查的有限期限、明确全局权限或非空已有数据库 ID 列表，以及最小必要 canonical permissions。通过 HTTPS 发送 `X-API-Key`，不要附 Bearer。旧权限数组密钥将拒绝访问，须重新签发。机器请求须同时符合操作显式允许和权限。交互 SQL／连接测试、Runtime Doctor、身份流程、保留期限及投递诊断仍限人工。数据库范围密钥仅能读取授权数据库／语义数据及明确允许的自定义工具草稿 GitOps plan/apply；普通写入、历史／导出、发布及汇总审计不是范围权限。
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+## 有界 MCP 凭据委派
+
+签发具有数据库范围及 `mcpDelegation: { tools, tables, permitLimit, windowSeconds }` 的父密钥。子密钥只能明确选择已授权读取／查询工具、非空字面表列表（最多 100 项），UTC 到期不晚于父密钥，Custom 限流窗口相同且次数不超过上限。签发、更新与立即轮换检查现有来源和新目标。拒绝机器克隆、重新绑定、宽限轮换及 DML／DDL／自定义工具委派。撤销父密钥仅阻止后续委派，已有子密钥须分别撤销。限流为每把子密钥而非总量；授权 `get_schemas` 时可能显示 schema 名称。
+
+[MCP 密钥](/zh-hans/docs/administration/mcp-keys) · [API Reference](/zh-hans/docs/reference/api-reference)

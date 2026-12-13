@@ -1,0 +1,20 @@
+---
+title: "API call examples"
+description: "API call examples — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 143
+---
+
+import ApiStatusCodes from "@/components/docs/ApiStatusCodes.astro";
+
+Use the dedicated Management key and `X-API-Key` header over HTTPS. The database list is filtered by explicit resource scope. Generic Custom Tool writes require explicit global access, and bounded draft reconciliation uses the dedicated GitOps plan/apply endpoints. Human publication and interactive testing are not granted by a database-scoped key. Check the current Management reference for operation-specific request and response models.
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+<ApiStatusCodes locale="en" />
+
+[Management REST API Reference](/docs/reference/api-reference)

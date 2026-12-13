@@ -1,0 +1,20 @@
+---
+title: "Exemples d'appel API"
+description: "Exemples d'appel API — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 143
+---
+
+import ApiStatusCodes from "@/components/docs/ApiStatusCodes.astro";
+
+Utilisez HTTPS et `X-API-Key` avec une clé Management dédiée. La liste des bases est filtrée par périmètre explicite. Les écritures génériques d'outils personnalisés exigent l'autorité globale ; la réconciliation bornée de brouillons passe par GitOps plan/apply. Publication humaine et tests interactifs ne sont pas accordés par une clé bornée aux bases. Consultez la référence Management pour les modèles de chaque opération.
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+<ApiStatusCodes locale="fr" />
+
+[Référence REST Management](/fr/docs/reference/api-reference)

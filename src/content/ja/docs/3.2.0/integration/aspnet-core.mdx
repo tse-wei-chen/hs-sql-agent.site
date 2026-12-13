@@ -1,0 +1,36 @@
+---
+title: "ASP.NET Core 統合"
+description: "ASP.NET Core 統合 — HsSqlAgent.Hosting / HsSqlAgent.Server"
+sidebar:
+  group: Integration
+  order: 80
+---
+
+## 製品全体のマウント
+
+標準の独立／組み込み構成には `HsSqlAgent.Hosting`、明示的なモジュール選択には `HsSqlAgent.Server` を使用します。独立した署名・保護鍵、永続管理ストア、`Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp` を保護設定で構成します。外部 PathBase とマウントは固定です。ルーティング・認証前に PathBase と信頼済み転送を設定します。ホストがミドルウェア、エンドポイント、テレメトリ、例外処理を所有します。
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+app.Run();
+```
+
+## ホスト所有の ID
+
+既存認証を使用する場合は `hostAuthorizationPolicy: "SqlAgentAdmin"` を渡し、`HsSqlAgentPermissionResource.Permissions` をホストの実際の canonical grants に照らして評価します。ログインだけでは認可されません。組み込み ID は登録せず MCP は独立認可です。モジュール構成では `AddHsSqlAgentCore()` と選択した機能登録、`WithMountPath`／`WithExternalPathBase` を使い、未選択の機能は存在しません。
+
+## 公開エンドポイント
+
+UI は `/gateway/sql-agent/`、API は `/gateway/sql-agent/api`、MCP は `/gateway/sql-agent/mcp`。OIDC コールバックは `/gateway/sql-agent/api/auth/oidc/signin`、フロントは `/gateway/sql-agent/sso-callback`。マウント後の reset-password と Webhook `/gateway/sql-agent/webhooks/approvals` を設定し、正確な公開 HTTPS とパスを確認します。Webhook は HMAC、時刻、本文、承認を検証し、ブラウザ資格情報を使いません。独立サービスはルートパスを維持します。HTTP は明示的なループバック例外のみです。
+
+[HsSqlAgent.Hosting README](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/backend/src/Modules/HsSqlAgent.Hosting/README.md) · [HsSqlAgent.Server README](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/backend/src/Modules/HsSqlAgent.Server/README.md)

@@ -33,7 +33,7 @@ This site's maintained documentation history starts at **3.0.0**. The old v2 cha
 src/content/<locale>/docs/3.0.0/
 ```
 
-Subsequent versions are deltas, not full copies. `src/data/docsVersions.ts` tracks the parent release, removed slugs, and redirects. `3.1.0` currently inherits unchanged `3.0.0` pages.
+Subsequent versions are deltas, not full copies. `src/data/docsVersions.ts` tracks the parent release, removed slugs, and redirects. `3.1.0` inherits unchanged `3.0.0` pages and overrides verified changes; `3.2.0` inherits `3.1.0` and adds its own release overlays.
 
 Public `/docs/*` URLs resolve to the current version; only v3 onward uses versioned documentation URLs. Retired v2 URLs 301-redirect to their current slug via the Cloudflare static-assets `public/_redirects` file.
 

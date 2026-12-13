@@ -1,0 +1,54 @@
+---
+title: "クイックスタート"
+description: "クイックスタート — hs-sql-agent"
+sidebar:
+  group: Getting Started
+  order: 20
+---
+
+## 新規インストール
+
+単体構成は SQLite とプロセス内の調整機能を使用します。初期化では appsettings.json と、独立した署名・暗号鍵 5 個を含む .env（権限 600）が作成されます。起動前に JSON を編集し、http://localhost:8080 で初回設定を完了してください。既定のポート公開先はループバックのみです。
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+分散構成は PostgreSQL と単一の Redis プライマリを使います。appsettings.distributed.json と .env.distributed（PostgreSQL パスワードを含む秘密情報 6 個）が生成されます。DmlApprovalStore を含む六つの Redis 機能を明示的に選択します。PostgreSQL と Redis のデータは永続化され、ホストにポートを公開しません。隔離ネットワーク内の Redis は既定でパスワードなしです。外部・共有ネットワークでは認証と TLS を設定してください。単一ホストの参考構成であり、HA や複数レプリカの保証ではありません。両構成を同時に起動しないでください。
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+デモは 8081 を使用し、独立した管理データベースと読み取り専用サンプル DB を備えます。MCP キーは自動発行されません。
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+外部公開前に AllowedHosts、/mcp を含む Mcp.PublicEndpoint、PasswordReset.BaseUrl、TLS と信頼できるプロキシ・ポート経路を設定し、初回登録を直接公開しないでください。対象 DB は最小権限のアカウントを使用します。互換性のある公開イメージでは HSSQLAGENT_IMAGE を設定し、ビルド用オーバーレイを省略します。
+
+
+
+## 非 root 実行
+
+イメージは UID/GID 1654:1654 で動作します。SQLite WAL/SHM、監査、Data Protection 鍵リングなどアプリ所有のパスだけを準備し、分散データ全体の再帰的 chown や鍵の再生成は禁止です。旧 MFA 用にホスト/root ホームの鍵リングと discriminator を保持します。Rootless Docker、Desktop、ユーザー名前空間では実際の ID を確認し、起動前に設定の読み取りとデータの書き込みを検証します。
+
+
+## 本番のトランスポート
+
+外部公開時は `Authentication:AllowLoopbackHttp=false` とし、ミドルウェアの前に HTTPS と信頼済み転送を構成します。保護対象の Admin REST、MCP、ホストセッション、OIDC コールバックは HTTP をリダイレクトせず 403 で拒否します。localhost/127.0.0.1 の例外には実際のループバック隔離が必要です。Webhook には別の HTTPS ポリシーがあります。`AdminDatabase:RequireTls` は PostgreSQL VerifyFull、Unix ソケット/GSS なしを要求し、`RequireRedisTls` は有効な 6 種の Redis 利用機能を検査します。実際の接続も検証してください。
+
+
+[設定リファレンス](/ja/docs/operations/configuration) · [アップグレードガイド](/ja/docs/reference/upgrade-guide) · [ASP.NET Core](/ja/docs/integration/aspnet-core)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

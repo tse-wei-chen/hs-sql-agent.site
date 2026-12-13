@@ -1,0 +1,136 @@
+---
+title: "설정 참조"
+description: "설정 참조 — hs-sql-agent"
+sidebar:
+  group: Operations
+  order: 90
+---
+
+## 설정과 비밀 정보
+
+일반 설정은 JSON, 인프라는 Compose, 비밀 정보는 보호된 설정 공급자로 관리합니다. 생성된 $schema는 deploy/appsettings.schema.json을 참조하여 편집기 자동 완성과 타입 검사를 돕지만 병합된 설정, 참조 해석 또는 실제 연결을 검증하지는 않습니다.
+
+Connections에 연결을 한 번 정의하고 이름으로 참조합니다. 같은 기능에서 기존 Provider/ConnectionString과 이름 참조를 함께 사용할 수 없습니다. PostgreSQL/Redis 암호를 별도 주입하거나 전체 기본 드라이버 연결 문자열을 주입하되 두 곳에 암호를 지정하지 마세요. SQLite는 별도 암호를 지원하지 않습니다. Redis 연결 설정을 공유한다고 다른 기능이나 연결 풀이 자동으로 공유되지는 않습니다.
+
+```json
+{
+  "Connections": {
+    "admin": {
+      "Provider": "Postgres",
+      "ConnectionString": "Host=postgres;Port=5432;Database=hsqlagent;Username=agent;SSL Mode=VerifyFull"
+    },
+    "redis-main": {
+      "Provider": "Redis",
+      "ConnectionString": "redis:6379"
+    }
+  },
+  "AdminDatabase": {
+    "Connection": "admin"
+  },
+  "CacheConfig": {
+    "Connection": "redis-main"
+  },
+  "RateLimiter": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "SecurityPolicySync": {
+    "Connection": "redis-main"
+  },
+  "OutboundDeliverySync": {
+    "Connection": "redis-main"
+  },
+  "SqlConcurrency": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "DmlApprovalStore": {
+    "Connection": "redis-main"
+  }
+}
+```
+
+아래 빈 값은 항목 예시이며 사용 가능한 키가 아닙니다. 신규 설치의 JSON 키 링 ID는 db-1, dml-1입니다.
+
+```dotenv
+Connections__admin__Password=
+Connections__redis-main__Password=
+```
+
+독립 서비스의 설정 우선순위는 기본 JSON, 환경별 JSON, 개발 User Secrets, /run/secrets 마운트 파일, 환경 변수, 명령줄 인수 순으로 높아집니다. 파일 이름과 환경 변수에는 이중 밑줄 경로를 사용하세요. 임베디드 호스트는 설정 공급자를 직접 관리하며 독립 서비스의 비밀 파일과 수명주기 엔드포인트를 자동 등록하지 않습니다. 설정 변경 후 재시작하세요.
+
+
+
+## 이름 기반 Bootstrap 리소스
+
+이름은 표시 이름이 아니라 저장된 BootstrapId입니다. ASCII 소문자로 시작하고 소문자, 숫자, 단일 하이픈 또는 밑줄로 구성하며 최대 100자입니다. MCP 키 ID는 전체 DB에서 유일해야 합니다. 기존 ID를 바꾸거나 다른 DB로 키를 옮기지 마세요. 이름과 인덱스 형식을 혼용하면 실패하며 규칙에 맞지 않는 이전 ID는 인덱스 형식을 유지합니다. 선언 제거는 기존 리소스를 삭제하지 않습니다. 신규 키에는 명시적 비밀값이 필요합니다. 권한을 생략하면 신규 키에는 네 가지 읽기 전용 도구가 적용되고 기존 키는 이전 와일드카드까지 기존 권한을 유지합니다. DML은 명시적 허용이 필요합니다.
+
+```json
+{
+  "Bootstrap": {
+    "Enabled": true,
+    "Databases": {
+      "sales": {
+        "Name": "Sales",
+        "Provider": "Postgres",
+        "Host": "postgres",
+        "Port": "5432",
+        "Database": "sales",
+        "Username": "readonly",
+        "McpKeys": {
+          "sales-reader": {
+            "Name": "Analytics",
+            "AllowedTools": [
+              "get_schemas",
+              "get_tables",
+              "get_columns",
+              "execute_query_sql"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+```dotenv
+Bootstrap__Databases__sales__Password=
+Bootstrap__Databases__sales__McpKeys__sales-reader__Key=
+```
+
+
+
+## 키 보호
+
+DB 암호 키 링, DML 페이로드 키 링, 지문 키에 각각 독립적인 32바이트 Base64 무작위 키를 생성하세요. HMAC과 JWT 서명 키도 독립적이며 최소 32 UTF-8 바이트여야 합니다. 설정 형식을 바꿀 때 기존 키 ID, 이전 링 항목, 서명 키를 모두 보존하세요. 기존 데이터에 새 키를 생성하지 마세요. DB 암호 재입력은 별도로 호환되지 않는 이전 암호화 방식에서 업그레이드하는 경우에만 필요합니다.
+
+```dotenv
+McpKeySettings__HmacSecretKey=
+JwtSettings__SecretKey=
+SecretProtection__DatabasePasswords__Keys__db-1=
+SecretProtection__DmlPayloads__Keys__dml-1=
+SecretProtection__DmlFingerprintKey=
+```
+
+
+
+## 운영 전송 보안
+
+외부 공개 시 `Authentication:AllowLoopbackHttp=false`로 설정하고 미들웨어 전에 HTTPS 및 신뢰된 전달을 구성합니다. 보호되는 Admin REST, MCP, 호스트 세션, OIDC 콜백은 HTTP를 리디렉션 없이 403으로 거부합니다. localhost/127.0.0.1 예외에는 실제 루프백 격리가 필요합니다. Webhook은 별도 HTTPS 정책을 사용합니다. `AdminDatabase:RequireTls`는 PostgreSQL VerifyFull과 Unix 소켓/GSS 미사용을 요구하며 `RequireRedisTls`는 활성화된 6개 Redis 기능을 검사합니다. 실제 연결도 검증하십시오.
+
+
+## 설정 검증 및 진단
+
+호환 이미지를 준비하고 시작 전에 config validate를 실행하세요. 정식 Hosting 등록으로 선택된 설정, Webhook, 연결 문자열 문법을 검사하며 외부 연결, 마이그레이션, 리소스 생성을 하지 않습니다. 시작 후 config doctor는 관리 DB의 SELECT 1과 각 고유 Redis 연결의 PING을 확인합니다. SQLite 파일이 없으면 실패하며 파일을 생성하지 않습니다. 종료 코드 0은 성공, 1은 실패, 2는 잘못된 사용법입니다. 전체 스키마, 대상 SQL, 승인 결과, SMTP, OIDC 또는 외부 경로는 보증하지 않습니다. 분산 구성에는 시작 시와 같은 Compose 옵션을 사용하세요.
+
+```bash
+docker compose run --rm --no-deps hs-sql-agent config validate
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+
+
+[배포](/ko/docs/operations/deployment)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

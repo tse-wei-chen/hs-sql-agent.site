@@ -1,0 +1,82 @@
+---
+title: Admin Panel Overview
+description: The operator control plane for database access, MCP credentials, identity, authorization, audit, security policy, and runtime operations.
+sidebar:
+  group: Administration
+  order: 70
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+The Admin Panel is the **operator control plane** for hs-sql-agent. Operators define what an MCP client can reach and how SQL is governed; MCP clients then use the separately authenticated `/mcp` endpoint.
+
+<CardGrid columns={2}>
+  <DocCard title="Database Management" icon="DB" href="/docs/administration/database-management" description="Register provider connections, test connectivity, and control which database an MCP key can bind to." />
+  <DocCard title="MCP Keys" icon="KEY" href="/docs/administration/mcp-keys" description="Issue, rotate, revoke, scope, and generate client configuration for MCP credentials." />
+  <DocCard title="Semantic Metadata" icon="AI" href="/docs/administration/semantic-metadata" description="Add human-readable names, descriptions, synonyms, relationships, and metrics to schema discovery." />
+  <DocCard title="Custom Tools" icon="SQL" href="/docs/administration/custom-tools" description="Publish governed SQL operations as named MCP tools without bypassing runtime policy." />
+  <DocCard title="Security" icon="SEC" href="/docs/security/overview" description="Understand authentication, authorization, table/tool scope, fail-closed SQL policy, and audit boundaries." />
+  <DocCard title="Operations" icon="OPS" href="/docs/operations/configuration" description="Configure deployment, shared state, observability, retention, limits, and production runtime behavior." />
+</CardGrid>
+
+## Identity, governance, and operations
+
+<CardGrid columns={3}>
+  <DocCard title="Members & Roles" icon="USR" href="/docs/administration/members-roles" description="Create Admin members, assign roles, revoke sessions, and manage role lifecycle safely." />
+  <DocCard title="Permissions" icon="RBAC" href="/docs/administration/permissions" description="Understand the permission-path plus action model enforced by Admin controllers." />
+  <DocCard title="Audit" icon="AUD" href="/docs/administration/audit" description="Search, summarize, export, and apply retention to runtime and security audit records." />
+  <DocCard title="Security Policies" icon="POL" href="/docs/administration/security-policies" description="Manage query, DML, per-key rate-limit, and SQL concurrency enforcement." />
+  <DocCard title="Operability" icon="P95" href="/docs/administration/operability" description="Inspect execution metrics, DB health, key usage, and outbound delivery state." />
+  <DocCard title="Admin HTTP API" icon="API" href="/docs/reference/api-reference" description="Source-backed hs-sql-agent controller routes and authorization surface used by the bundled UI." />
+</CardGrid>
+
+## Recommended operator flow
+
+<Flow items={["Register database", "Issue MCP key", "Set tool/table scope", "Enrich metadata", "Connect client", "Observe & audit"]} />
+
+1. Register and verify the database connection that the agent should expose.
+2. Issue an MCP key bound to that database and give it only the tools/tables the client needs.
+3. Add semantic metadata when raw schema names are not enough for reliable agent discovery.
+4. Generate the client configuration and connect through the public Streamable HTTP `/mcp` endpoint.
+5. Use audit and operability surfaces to inspect runtime behavior and tighten policy where needed.
+
+<Callout type="info" title="Admin authentication and MCP authentication are separate">
+Admin accounts operate the control plane. MCP clients authenticate with MCP keys. Giving a user Admin access does not automatically create an MCP credential, and an MCP key does not grant access to the Admin UI.
+</Callout>
+
+## MCP key lifecycle
+
+When a key is issued, rotated, or duplicated, the UI can generate direct Streamable HTTP configuration for supported client formats. The plaintext secret is shown only in that lifecycle dialog and is not retained for later display.
+
+Copy the generated configuration before closing the dialog.
+
+## Embedded UI and built-in identity are optional
+
+An ASP.NET Core host can expose the HsSqlAgent Admin API without serving the packaged Admin UI. In the modular integration path, use `UseHsSqlAgentAdminApi()` and let the host call `MapControllers()`; add `UseHsSqlAgentAdminUi()` only when the packaged UI is wanted.
+
+The host can also use `AddHsSqlAgentHostAuthorization(...)` to keep its existing login and permission system instead of installing HsSqlAgent members, roles, JWT, SMTP, or OIDC. MCP is selected and mapped independently with `AddHsSqlAgentMcp(...)` / `UseHsSqlAgentMcp()`.
+
+See [ASP.NET Core integration](/docs/integration/aspnet-core) for the complete hs-sql-agent composition model.
+
+## Workspace, Governance and Administration
+
+Task-oriented navigation preserves canonical permissions and routes. Start in the database workspace to inspect connectivity, physical schema and contextual shortcuts. A visible shortcut is not authorization.
+
+## Custom Tool Studio
+
+Browse schema and parameter diagnostics, explicitly import missing parameters, save the draft before testing and preserve decimal text, explicit NULL and empty strings. Query tests show bounded rows and raw JSON; DML tests are preview-only. Review publication impact. Scoped Management keys can use permitted draft GitOps plan/apply after draft, manifest and published revision database checks; publication remains a separate human action.
+
+## SQL Inspector
+
+Choose database, scope and verified runtime profile. Review exact submitted SQL/result identity, diagnostic source excerpts (DML batch offsets remain raw), source/target capabilities, policy and assurance. Compilation is not execution authorization, row-count proof or approval.
+
+## MCP Playground
+
+Paste a scoped MCP key into the same-origin Playground; it is held in memory, not browser storage. The client negotiates Streamable HTTP, discovers paginated tools and sends explicit JSON tool calls using real MCP transport. It reports HTTP/RPC/tool errors and elapsed time, honors origin, table, tool and rate policies, and is not an Admin-token proxy. It does not implement Elicitation or server requests, so use read/query tools for the trial.
+
+## Safe DML result review
+
+Separate preview and committed counts; require explicit commit confirmation. Unknown commit/rollback cannot be retried. Custom Tool Studio shows per-statement preview samples and raw JSON without mutation. Correlate uncertain approvals with the exact reconciliation request and verify witness evidence independently; inspection errors are not attestation.
