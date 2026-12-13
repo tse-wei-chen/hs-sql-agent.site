@@ -1,0 +1,20 @@
+---
+title: "API 呼叫範例"
+description: "API 呼叫範例 — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 143
+---
+
+import ApiStatusCodes from "@/components/docs/ApiStatusCodes.astro";
+
+透過 HTTPS 傳送專用 Management 金鑰及 `X-API-Key`。資料庫清單依明確資源範圍過濾。一般自訂工具寫入需要明確全域權限，有界草稿調解使用專用 GitOps plan/apply 端點。資料庫範圍金鑰不包含人工發布及互動測試權限。各操作請求及回應型別以當前 Management 參考為準。
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+<ApiStatusCodes locale="zh-hant" />
+
+[Management REST API 參考](/zh-hant/docs/reference/api-reference)

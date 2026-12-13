@@ -1,5 +1,7 @@
 import { useTranslations } from "@/i18n";
 import { gunzipSync } from "node:zlib";
+import { createHash } from "node:crypto";
+import packedManagement from "@/data/admin-api/openapi-3.2.0-management.b64?raw";
 import packedSpec from "@/data/admin-api/openapi-2.0.6-preview.b64?raw";
 import packedDelta from "@/data/admin-api/openapi-2.0.6-update.b64?raw";
 
@@ -98,6 +100,83 @@ export const apiGroups = Array.from(
   new Set(apiOperations.map(operation => operation.tag))
 );
 
+// Keep the generated Management-only artifact separate from the historical
+// Admin preview. The full Admin artifact is build-only.
+const managementJson = gunzipSync(
+  Buffer.from(packedManagement.trim(), "base64")
+).toString("utf8");
+if (
+  createHash("sha256").update(managementJson).digest("hex") !==
+  "a1cc40d80dafe1060f165553ffd3957c30a6bcae68200e87ac1d5f258fdd433a"
+) {
+  throw new Error("Management OpenAPI artifact digest mismatch.");
+}
+
+type MediaContent = Record<string, { schema?: Schema }>;
+type ManagementOperation = {
+  tags?: string[];
+  description?: string;
+  security?: Record<string, unknown[]>[];
+  parameters?: ApiParameter[];
+  requestBody?: { required?: boolean; content?: MediaContent };
+  responses: Record<string, { description: string; content?: MediaContent }>;
+};
+type ManagementSpec = {
+  paths: Record<string, Record<string, ManagementOperation>>;
+  components: { schemas: Record<string, Schema> };
+};
+const managementSpec = JSON.parse(managementJson) as ManagementSpec;
+export const managementSourceCommit = "07af0aeeea58610987a480a677d8bd8a5a23cc79";
+export const managementSchemaDefinitions = managementSpec.components.schemas;
+const preferredContent = (content?: MediaContent): ApiContent => {
+  const mediaType = content
+    ? ("application/json" in content
+        ? "application/json"
+        : Object.keys(content)[0])
+    : undefined;
+  return mediaType ? { mediaType, schema: content?.[mediaType]?.schema } : null;
+};
+export const managementApiOperations: ApiOperation[] = Object.entries(
+  managementSpec.paths
+)
+  .flatMap(([path, methods]) =>
+    Object.entries(methods)
+      // The exporter still lists clone, but the runtime denies machine clone.
+      .filter(([method]) => !(method === "post" && path === "/api/runtime/mcp-keys/{id}/clone"))
+      .map(([method, operation]) => ({
+        tag: operation.tags?.[0] ?? "Management",
+        method: method.toUpperCase(),
+        path,
+        description: operation.description,
+        security: operation.security,
+        parameters: operation.parameters,
+        requestBody: operation.requestBody
+          ? {
+              required: operation.requestBody.required ?? false,
+              content: preferredContent(operation.requestBody.content),
+            }
+          : undefined,
+        responses: Object.fromEntries(
+          Object.entries(operation.responses).map(([status, response]) => [
+            status,
+            {
+              description: response.description,
+              content: preferredContent(response.content),
+            },
+          ])
+        ),
+      }))
+  )
+  .sort(
+    (a, b) =>
+      a.tag.localeCompare(b.tag) ||
+      a.path.localeCompare(b.path) ||
+      a.method.localeCompare(b.method)
+  );
+export const managementApiGroups = Array.from(
+  new Set(managementApiOperations.map(operation => operation.tag))
+);
+
 export type PropertyRow = {
   name: string;
   type: string;
@@ -174,7 +253,11 @@ function constraints(schema: Schema, locale: string): string {
 /** Expand $refs and array items into fully qualified property paths.
  * A cyclic reference is displayed by name without recursive expansion.
  */
-export function modelRows(source?: Schema, locale = "en"): PropertyRow[] {
+export function modelRows(
+  source?: Schema,
+  locale = "en",
+  definitions = schemaDefinitions
+): PropertyRow[] {
   if (!source) return [];
   const rows: PropertyRow[] = [];
   const walk = (
@@ -188,8 +271,8 @@ export function modelRows(source?: Schema, locale = "en"): PropertyRow[] {
     let currentRefs = refs;
     if (schema.$ref) {
       const name = refName(schema.$ref);
-      if (refs.has(name) || !schemaDefinitions[name]) return;
-      current = schemaDefinitions[name];
+      if (refs.has(name) || !definitions[name]) return;
+      current = definitions[name];
       currentRefs = new Set([...refs, name]);
     }
     if (current.allOf?.length) {

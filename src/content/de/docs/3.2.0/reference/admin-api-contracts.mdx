@@ -1,0 +1,20 @@
+---
+title: "API-Aufrufbeispiele"
+description: "API-Aufrufbeispiele — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 143
+---
+
+import ApiStatusCodes from "@/components/docs/ApiStatusCodes.astro";
+
+HTTPS und `X-API-Key` mit dediziertem Management-Schlüssel verwenden. Die DB-Liste wird nach explizitem Ressourcenbereich gefiltert. Generische Custom-Tool-Schreibzugriffe benötigen globale Autorität; begrenzter Entwurfsabgleich nutzt GitOps plan/apply. Menschliche Veröffentlichung und interaktive Tests sind keine Rechte eines DB-begrenzten Schlüssels. Operationsmodelle siehe aktuelle Management-Referenz.
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+<ApiStatusCodes locale="de" />
+
+[Management-REST-API-Referenz](/de/docs/reference/api-reference)

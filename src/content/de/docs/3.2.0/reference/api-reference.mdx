@@ -1,0 +1,15 @@
+---
+title: "Management-REST-API-Referenz"
+description: "Management-REST-API-Referenz — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 142
+---
+
+import ApiReference from "@/components/docs/ApiReference.astro";
+
+Vom Management-only-OpenAPI-Exporter des Produkts erzeugte Anfrage-/Antwortschemata, getrennt von der alten Admin-Vorschau. Das Artefakt enthält 37 Pfade und 44 Operationen; Maschinenklonen wird zur Laufzeit verweigert und hier ausgeschlossen. Ausstellung, Bearbeitung und sofortige Rotation erfordern unabhängig von älteren Exporterbeschreibungen die begrenzte Delegation aus dem Management-Schlüsselleitfaden. Jede Operation prüft Rechte und Ressourcenbereich; ein Schema autorisiert nichts. Das vollständige Admin-Artefakt bleibt Build-intern. Fehlende Antwortschemata werden nicht erfunden.
+
+[Management API keys](/de/docs/integration/management-api-keys) · [OpenAPI CI artifact](https://github.com/tse-wei-chen/hs-sql-agent/actions/runs/49123613124/artifacts/16680351800)
+
+<ApiReference locale="de" variant="management" />
