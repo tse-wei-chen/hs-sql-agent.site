@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro check && astro build && pagefind --site dist && node scripts/copy-pagefind.mjs && node scripts/check-seo-output.mjs && node scripts/check-search-intent-pages.mjs",
+    "build": "node scripts/check-doc-build-publication.mjs && astro check && astro build && pagefind --site dist && node scripts/copy-pagefind.mjs && node scripts/check-seo-output.mjs && node scripts/check-search-intent-pages.mjs",
     "deploy": "pnpm run content:release && pnpm run build && wrangler deploy",
     "preview": "astro preview",
     "preview:cloudflare": "pnpm run build && wrangler dev",

@@ -113,6 +113,18 @@ if (
 }
 
 const errors = [];
+if (version === "3.2.0") {
+  const apiSource = await readFile(
+    join(root, "src/utils/adminApiReference.ts"),
+    "utf8"
+  );
+  const apiCommit = apiSource.match(
+    /managementSourceCommit\s*=\s*"([a-f0-9]{40})"/
+  )?.[1];
+  if (apiCommit !== sourceRef) {
+    errors.push("Management OpenAPI provenance must match the pinned release commit.");
+  }
+}
 let currentDocsCount = 0;
 
 function staleVersionsIn(text) {

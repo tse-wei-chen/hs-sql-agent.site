@@ -13,15 +13,15 @@ pnpm install
 pnpm dev
 ```
 
-Validation and production build:
+Validation and candidate preview build:
 
 ```bash
 pnpm run content:check
 pnpm run lint
-pnpm run build
+HSSQLAGENT_DOCS_PREVIEW=1 pnpm run build
 ```
 
-The production build runs `astro check`, generates the static site, and builds the Pagefind search index. `content:check` independently verifies current content against the pinned product release manifest.
+The normal build requires the published manifest and matching release tag; candidate builds require the explicit `HSSQLAGENT_DOCS_PREVIEW=1` opt-in. Never configure this preview variable for Cloudflare production. Both builds run `astro check`, generate the static site, and build the Pagefind search index. `content:check` independently verifies current content against the pinned product release manifest.
 
 ## Branch and release workflow
 

@@ -146,4 +146,6 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Build static site
+        env:
+          HSSQLAGENT_DOCS_PREVIEW: ${{ github.base_ref != 'main' && github.ref != 'refs/heads/main' && '1' || '0' }}
         run: pnpm run build
