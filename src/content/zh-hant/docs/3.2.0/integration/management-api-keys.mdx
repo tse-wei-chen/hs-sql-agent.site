@@ -1,0 +1,22 @@
+---
+title: "Management API 金鑰"
+description: "Management API 金鑰 — hs-sql-agent"
+sidebar:
+  group: Integration
+  order: 89
+---
+
+## 資源範圍與操作邊界
+
+在 Runtime → Management API Keys 核發金鑰，設定經審查的有限有效期限、明確全域權限或非空的既有資料庫 ID 清單，以及最小必要 canonical permissions。透過 HTTPS 傳送 `X-API-Key`，不要附 Bearer。舊權限陣列金鑰將拒絕存取，須重新核發。機器請求須同時符合操作明確允許與權限。互動式 SQL／連線測試、Runtime Doctor、身分作業、保留期限及投遞診斷仍限人工。資料庫範圍金鑰僅能讀取獲授權資料庫／語意資料及明確允許的自訂工具草稿 GitOps plan/apply；一般寫入、歷史／匯出、發布及彙總稽核並非範圍內權限。
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+## 有界 MCP 憑證委派
+
+核發具有資料庫範圍及 `mcpDelegation: { tools, tables, permitLimit, windowSeconds }` 的母金鑰。子金鑰只能明確選取已授權讀取／查詢工具、非空字面資料表清單（最多 100 筆），UTC 到期時間不得晚於母金鑰，Custom 限流視窗須相同且次數不超過上限。核發、更新及立即輪替檢查既有來源與新目標。拒絕機器複製、重新綁定、寬限輪替及 DML／DDL／自訂工具委派。撤銷母金鑰僅阻止後續委派，既有子金鑰須個別撤銷。限流是每把子金鑰而非總量；授權 `get_schemas` 時可能顯示 schema 名稱。
+
+[MCP 金鑰](/zh-hant/docs/administration/mcp-keys) · [API Reference](/zh-hant/docs/reference/api-reference)

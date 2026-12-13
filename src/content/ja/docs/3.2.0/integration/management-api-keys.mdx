@@ -1,0 +1,22 @@
+---
+title: "Management API キー"
+description: "Management API キー — hs-sql-agent"
+sidebar:
+  group: Integration
+  order: 89
+---
+
+## リソース範囲と操作境界
+
+Runtime → Management API Keys で期限、明示的な全域権限または空でない既存 DB ID リスト、最小限の canonical permissions を指定します。HTTPS で `X-API-Key` を送り、Bearer を併用しません。従来の権限配列キーは拒否されるため再発行します。機械操作には明示的な操作許可と権限の両方が必要です。対話型 SQL／接続テスト、Runtime Doctor、ID 管理、保持期間、配信診断は人間専用です。DB 範囲キーは許可された DB／セマンティック情報の読み取りと明示的なカスタムツールドラフトの GitOps plan/apply に限定されます。一般の書き込み、履歴／エクスポート、公開、集約監査は範囲権限ではありません。
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+## 制限付き MCP 資格情報委任
+
+DB 範囲付き親キーに `mcpDelegation: { tools, tables, permitLimit, windowSeconds }` を指定します。子キーは許可された読み取り・クエリツール、空でないリテラルテーブル名（最大 100）、親より後でない UTC 期限、同じウィンドウかつ上限以下の Custom レートを明示します。発行・更新・即時ローテーションで保存済み元と新しい対象を検査します。機械による複製、DB 再バインド、猶予ローテーション、DML/DDL/カスタム委任は禁止です。親の失効は将来の委任を止めるだけで、発行済み子は個別に失効させます。上限は子ごとで集計枠ではなく、`get_schemas` でスキーマ名が見える場合があります。
+
+[MCP キー](/ja/docs/administration/mcp-keys) · [API Reference](/ja/docs/reference/api-reference)

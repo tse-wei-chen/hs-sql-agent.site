@@ -1,0 +1,22 @@
+---
+title: "Management API keys"
+description: "Management API keys — hs-sql-agent"
+sidebar:
+  group: Integration
+  order: 89
+---
+
+## Resource scope and operation boundary
+
+Issue keys in Runtime → Management API Keys with finite reviewed expiry, explicit global authority or a nonempty list of existing database IDs, and only required canonical permissions. Send `X-API-Key` over HTTPS without a Bearer header. Legacy permission-array keys are rejected; reissue them. Machine access requires both an opted-in operation and its permission. Interactive SQL/connection tests, Runtime Doctor, identity workflows, retention and delivery diagnostics remain human-only. Database-scoped keys see only authorized database/semantic reads and explicitly permitted Custom Tool draft GitOps plan/apply; generic writes, history/export, publication and aggregate audit are not scoped privileges.
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+## Bounded MCP credential delegation
+
+Issue a database-scoped parent with `mcpDelegation: { tools, tables, permitLimit, windowSeconds }`. The child must select only explicitly granted read/query built-ins, nonempty literal table names (at most 100), a finite UTC expiry no later than its parent, and Custom rate mode with the same window and no more permits. Issue, update and immediate rotation check both persisted source and proposed target. Machine clone, rebind, grace rotation and DML/DDL/custom delegation are denied. Revoking a parent blocks future delegation but does not revoke issued children; revoke them individually. Limits are per child, not aggregate; schema names may be visible with `get_schemas`.
+
+[MCP Keys](/docs/administration/mcp-keys) · [API Reference](/docs/reference/api-reference)
