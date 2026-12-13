@@ -195,7 +195,33 @@ hs.AddHsSqlAgentBuiltInAuth(options =>
 | Admin API prefix | `/api` |
 | Admin UI | `/` |
 
-在路由、前端 base path/靜態資產、callback 與安全邊界能一起移動以前，不宣告支援任意搬移這些路徑。
+上表是已發布版本的獨立服務路徑。下列嵌入式掛載功能僅適用於尚未發布的 `develop`，目前發布的套件尚不支援。
+
+### 掛載至既有應用程式（尚未發布的 develop）
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+await app.RunAsync();
+```
+
+宿主保有中介軟體順序、路由、遙測與例外處理的控制權。請設定獨立的管理資料庫、前述保護金鑰，以及 `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp`。外部 PathBase 必須在路由與身分驗證之前還原；掛載路徑為明確的固定前綴，不是每個請求任意指定的路徑。
+
+管理介面位於 `/gateway/sql-agent/`，管理 API 位於 `/gateway/sql-agent/api`，MCP 位於 `/gateway/sql-agent/mcp`。內建身分驗證需設定 JWT 簽章金鑰；若要沿用宿主身分，請傳入 `hostAuthorizationPolicy: "SqlAgentAdmin"`，由授權原則根據 `HsSqlAgentPermissionResource` 檢查實際權限，不能只確認已登入。宿主身分模式不註冊內建身分端點；MCP 金鑰與瀏覽器身分驗證仍相互獨立。
+
+內建 OIDC 的公開重新導向 URI 為 `https://example.com/gateway/sql-agent/api/auth/oidc/signin`，前端回呼預設為 `/gateway/sql-agent/sso-callback`。使用 SMTP 密碼重設時，請設定掛載後的 `/reset-password` URL。Webhook 核准回呼應使用 `https://example.com/gateway/sql-agent/webhooks/approvals`，而非獨立服務的回呼路徑。正式部署須使用 HTTPS、可信任的反向代理設定與持久化金鑰；預設仍為 MCP Elicitation。
+
+[可執行範例與安全設定方式](https://github.com/tse-wei-chen/hs-sql-agent/tree/develop/backend/samples/EmbeddedHost)（develop；.NET 10 本機內建身分範例及宿主授權原則範例）。
 
 ## 舊版相容 API
 

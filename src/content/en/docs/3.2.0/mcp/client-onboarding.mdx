@@ -1,0 +1,105 @@
+---
+title: MCP Client Onboarding
+description: "Issue an MCP key, connect a client and verify the configured approval flow."
+sidebar:
+  group: MCP
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent exposes a **Streamable HTTP** MCP endpoint at `/mcp`. For the packaged Admin experience, the normal onboarding path is to let hs-sql-agent generate the client configuration for you.
+
+<CardGrid columns={3}>
+  <DocCard title="Issue a key" icon="KEY" description="Create a key bound to the target database and restrict its tools and tables as needed." />
+  <DocCard title="Copy client config" icon="COPY" description="The one-time Save and connect dialog generates ready-to-paste config for Claude Desktop, Cursor, Visual Studio Code, and Generic HTTP." />
+  <DocCard title="Check DML support" icon="FORM" description="Test the configured approval provider before enabling DML." />
+</CardGrid>
+
+## Recommended onboarding flow
+
+<Steps>
+  <Step title="Issue the MCP key">
+Open **Runtime → MCP Keys**, create a key for the target database, and select the minimum tools and tables the client needs.
+  </Step>
+  <Step title="Use the one-time Save and connect dialog">
+Immediately after **Issue Key**, hs-sql-agent shows the plaintext secret and generated client configurations. This is the only time that plaintext value is available from the Admin UI.
+  </Step>
+  <Step title="Choose the client and copy its config">
+Select **Claude Desktop**, **Cursor**, **Visual Studio Code**, or **Generic HTTP**, then click the corresponding **Copy ... config** button. The copied JSON already contains the MCP endpoint and `X-MCP-Server-Key` header.
+  </Step>
+  <Step title="Paste, connect, then verify DML if needed">
+Paste the generated JSON and connect. Before enabling DML, test rejection and approval through the configured provider.
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Save the generated configuration before closing the dialog">
+The server does not store the plaintext MCP key. Closing **Save and connect** removes that value from the Admin UI, so the same generated configuration cannot be reconstructed later from the stored key record. **Rotate** or **Duplicate** creates a new plaintext secret and opens the same onboarding dialog again; **Edit** does not reveal the existing secret.
+</Callout>
+
+## Public endpoint used by generated configuration
+
+The client configuration is generated from the server's public endpoint setting:
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+The equivalent environment variable is `Mcp__PublicEndpoint`; the provided Compose configuration maps `MCP_PUBLIC_ENDPOINT` to it.
+
+Set the production value to the URL the MCP client can actually reach, including `/mcp`, **before issuing production keys**. The Admin UI reads this value from `GET /api/runtime/client-config` and places it into the copied configuration.
+
+<Callout type="warning" title="Do not derive the MCP endpoint from the Admin UI URL">
+Admin UI and MCP may have different hosts, ports or proxy paths. Use the exact public HTTPS MCP URL; HTTP requires explicit local loopback opt-in.
+</Callout>
+
+## What the dialog generates
+
+The current Admin UI provides four configuration tabs after Issue, Rotate, or Duplicate:
+
+- **Claude Desktop** — a direct HTTP `mcpServers` entry;
+- **Cursor** — an HTTP `mcpServers` entry;
+- **Visual Studio Code** — a `servers` entry;
+- **Generic HTTP** — a Streamable HTTP connection object.
+
+All generated variants include the configured endpoint and the one-time MCP key header. You normally do not need to manually assemble this JSON.
+
+## Manual / generic authentication reference
+
+For a client that needs a different surrounding configuration shape, use the Generic HTTP output as the reference. At the protocol level, authentication is:
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+
+## DML compatibility is a separate check
+
+A client successfully connecting to `/mcp` does **not** prove that it supports DML approval.
+
+With the default MCP Elicitation provider, `execute_dml_sql` and published DML Custom Tools require form Elicitation. Test both outcomes with the actual client version:
+
+1. Decline an Elicitation request and confirm the mutation is not committed.
+2. Accept an Elicitation request and confirm the approved mutation completes.
+
+<Callout type="danger" title="Elicitation is required by the default provider">
+Without form Elicitation the default provider refuses DML. The official Webhook provider instead requires its own approval and callback flow. Read-only clients should receive explicit read/query grants.
+</Callout>
+
+## Next steps
+
+<CardGrid columns={2}>
+  <DocCard title="MCP Tools Reference" icon="REF" href="/docs/mcp/tools-reference" description="Review the built-in discovery, query, and DML tool contracts." />
+  <DocCard title="Safe DML" icon="DML" href="/docs/sql-compiler/safe-dml" description="Understand preview, approval binding, row-set revalidation, and commit." />
+</CardGrid>
+
+## MCP Playground and transport
+
+For the same-origin Playground, paste a dedicated read/query MCP key; it stays only in memory. The Playground negotiates the actual Streamable HTTP transport, discovers tools and executes explicit JSON calls. Elicitation/server requests are not supported, so test mutations only with a client/provider that supports the required approval flow. DML with the official Webhook adapter does not require client Elicitation. Production endpoints require HTTPS from the first request; configure the exact mounted public URL and trusted forwarding. Local HTTP is allowed only with explicit loopback opt-in and actual network isolation.

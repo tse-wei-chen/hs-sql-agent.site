@@ -1,0 +1,136 @@
+---
+title: "設定リファレンス"
+description: "設定リファレンス — hs-sql-agent"
+sidebar:
+  group: Operations
+  order: 90
+---
+
+## 設定と秘密情報
+
+通常の設定は JSON、インフラは Compose、秘密情報は保護された設定プロバイダーで管理します。生成される $schema は deploy/appsettings.schema.json を参照し、補完と型チェックを支援しますが、統合済み設定、参照解決、接続の可否は検証しません。
+
+Connections に接続を定義し、各機能から名前で参照します。同じ機能に旧 Provider／ConnectionString と名前付き参照を混在させると失敗します。PostgreSQL／Redis はパスワードを別途注入するか、完全な接続文字列を注入してください。両方にパスワードを指定してはいけません。SQLite は個別パスワードをサポートしません。共有 Redis 設定は他機能の自動有効化や接続プールの共有を意味しません。
+
+```json
+{
+  "Connections": {
+    "admin": {
+      "Provider": "Postgres",
+      "ConnectionString": "Host=postgres;Port=5432;Database=hsqlagent;Username=agent;SSL Mode=VerifyFull"
+    },
+    "redis-main": {
+      "Provider": "Redis",
+      "ConnectionString": "redis:6379"
+    }
+  },
+  "AdminDatabase": {
+    "Connection": "admin"
+  },
+  "CacheConfig": {
+    "Connection": "redis-main"
+  },
+  "RateLimiter": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "SecurityPolicySync": {
+    "Connection": "redis-main"
+  },
+  "OutboundDeliverySync": {
+    "Connection": "redis-main"
+  },
+  "SqlConcurrency": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "DmlApprovalStore": {
+    "Connection": "redis-main"
+  }
+}
+```
+
+以下の空欄は項目の例で、利用可能な鍵ではありません。新規インストール時の JSON の鍵リング ID は db-1 と dml-1 です。
+
+```dotenv
+Connections__admin__Password=
+Connections__redis-main__Password=
+```
+
+単体サービスの設定優先順位は低い順に基本 JSON、環境別 JSON、開発用 User Secrets、/run/secrets のファイル、環境変数、コマンドライン引数です。ファイル名・環境変数には二重アンダースコアのパスを使用します。組み込みホストは設定プロバイダーを自ら管理し、単体サービスの秘密ファイルやライフサイクル端点を自動登録しません。変更後は再起動してください。
+
+
+
+## 名前付き Bootstrap リソース
+
+リソース名は保存済み BootstrapId であり、表示名ではありません。ASCII 小文字から始め、小文字・数字と単一のハイフンまたはアンダースコアを使い、最大 100 文字です。MCP キー ID は全 DB で一意にします。既存 ID を改名したり、別 DB にキーを移動したりしないでください。名前付きと添字付きの混在は拒否されます。不適合な旧 ID は添字形式を維持します。宣言の削除は既存リソースを削除しません。新規キーには明示的な秘密情報が必要です。権限省略時、新規キーは四つの読み取り専用ツール、既存キーは保存済み権限（旧ワイルドカードを含む）を維持します。DML は明示的な許可が必要です。
+
+```json
+{
+  "Bootstrap": {
+    "Enabled": true,
+    "Databases": {
+      "sales": {
+        "Name": "Sales",
+        "Provider": "Postgres",
+        "Host": "postgres",
+        "Port": "5432",
+        "Database": "sales",
+        "Username": "readonly",
+        "McpKeys": {
+          "sales-reader": {
+            "Name": "Analytics",
+            "AllowedTools": [
+              "get_schemas",
+              "get_tables",
+              "get_columns",
+              "execute_query_sql"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+```dotenv
+Bootstrap__Databases__sales__Password=
+Bootstrap__Databases__sales__McpKeys__sales-reader__Key=
+```
+
+
+
+## 鍵の保護
+
+DB パスワード用と DML ペイロード用の鍵リング、およびフィンガープリントに独立した 32 バイトの Base64 ランダム鍵を用意します。HMAC と JWT の署名鍵も独立させ、32 UTF-8 バイト以上とします。設定形式の変更では既存の鍵 ID、旧リングの全項目、署名鍵を維持してください。既存データに新しい鍵を生成しないでください。DB パスワードの再入力は、別途互換性のない旧暗号方式から移行する場合に限ります。
+
+```dotenv
+McpKeySettings__HmacSecretKey=
+JwtSettings__SecretKey=
+SecretProtection__DatabasePasswords__Keys__db-1=
+SecretProtection__DmlPayloads__Keys__dml-1=
+SecretProtection__DmlFingerprintKey=
+```
+
+
+
+## 本番のトランスポート
+
+外部公開時は `Authentication:AllowLoopbackHttp=false` とし、ミドルウェアの前に HTTPS と信頼済み転送を構成します。保護対象の Admin REST、MCP、ホストセッション、OIDC コールバックは HTTP をリダイレクトせず 403 で拒否します。localhost/127.0.0.1 の例外には実際のループバック隔離が必要です。Webhook には別の HTTPS ポリシーがあります。`AdminDatabase:RequireTls` は PostgreSQL VerifyFull、Unix ソケット/GSS なしを要求し、`RequireRedisTls` は有効な 6 種の Redis 利用機能を検査します。実際の接続も検証してください。
+
+
+## 設定検証と診断
+
+対応イメージを用意し、起動前に config validate を実行します。正式な Hosting 登録、選択済み設定、Webhook、接続文字列を検証し、依存先への接続、移行、リソース作成は行いません。起動後の config doctor は管理 DB に SELECT 1、異なる Redis 接続ごとに PING を実行します。SQLite ファイルが存在しなければ失敗し、作成はしません。終了コードは 0 が成功、1 が失敗、2 が使用法の誤りです。完全なスキーマ、対象 SQL、承認結果、SMTP、OIDC、外部経路は保証しません。分散構成では起動時と同じ Compose オプションを指定します。
+
+```bash
+docker compose run --rm --no-deps hs-sql-agent config validate
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+
+
+[デプロイ](/ja/docs/operations/deployment)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

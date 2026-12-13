@@ -1,0 +1,54 @@
+---
+title: "빠른 시작"
+description: "빠른 시작 — hs-sql-agent"
+sidebar:
+  group: Getting Started
+  order: 20
+---
+
+## 새로 설치하기
+
+단일 인스턴스 구성은 SQLite와 프로세스 내부 조정 기능을 사용합니다. 초기화하면 appsettings.json과 독립적인 서명·암호화 키 5개가 들어 있는 .env(권한 600)가 생성됩니다. 시작 전에 JSON을 편집하고 http://localhost:8080 에서 최초 설정을 완료하세요. 기본 포트는 루프백에만 바인딩됩니다.
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+분산 구성은 PostgreSQL과 단일 Redis 기본 노드를 사용하며 appsettings.distributed.json과 .env.distributed(PostgreSQL 암호를 포함한 비밀값 6개)를 생성합니다. DmlApprovalStore를 포함한 여섯 Redis 기능을 명시적으로 선택합니다. PostgreSQL과 Redis 데이터는 영속화하며 호스트에 포트를 공개하지 않습니다. 격리된 네트워크의 Redis에는 기본 암호가 없으므로 외부·공유 네트워크에서는 인증과 TLS를 설정하세요. 단일 호스트 참조 구성일 뿐 고가용성이나 다중 복제본을 보장하지 않습니다. 두 구성을 동시에 실행하지 마세요.
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+데모는 8081에서 독립 관리 DB와 읽기 전용 예제 DB를 사용하며 MCP 키를 자동 발급하지 않습니다.
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+외부 공개 전에 AllowedHosts, /mcp를 포함한 Mcp.PublicEndpoint, PasswordReset.BaseUrl, TLS와 신뢰할 수 있는 프록시 및 포트 라우팅을 설정하고 최초 가입을 노출하지 마세요. 대상 DB는 최소 권한 계정을 사용하세요. 호환 출시 이미지를 사용하려면 HSSQLAGENT_IMAGE를 설정하고 빌드 오버레이를 생략하세요.
+
+
+
+## 비 root 실행
+
+이미지는 UID/GID 1654:1654로 실행됩니다. SQLite WAL/SHM, 감사, Data Protection 키 링 등 앱 소유 경로만 준비하고 분산 데이터 전체의 재귀 chown이나 키 재생성을 금지합니다. 기존 MFA를 위해 호스트/root 홈 키 링과 discriminator를 보존하십시오. Rootless Docker, Desktop, 사용자 네임스페이스에서는 실제 ID를 확인하고 시작 전에 설정 읽기 및 데이터 쓰기 권한을 검증합니다.
+
+
+## 운영 전송 보안
+
+외부 공개 시 `Authentication:AllowLoopbackHttp=false`로 설정하고 미들웨어 전에 HTTPS 및 신뢰된 전달을 구성합니다. 보호되는 Admin REST, MCP, 호스트 세션, OIDC 콜백은 HTTP를 리디렉션 없이 403으로 거부합니다. localhost/127.0.0.1 예외에는 실제 루프백 격리가 필요합니다. Webhook은 별도 HTTPS 정책을 사용합니다. `AdminDatabase:RequireTls`는 PostgreSQL VerifyFull과 Unix 소켓/GSS 미사용을 요구하며 `RequireRedisTls`는 활성화된 6개 Redis 기능을 검사합니다. 실제 연결도 검증하십시오.
+
+
+[설정 참조](/ko/docs/operations/configuration) · [업그레이드 가이드](/ko/docs/reference/upgrade-guide) · [ASP.NET Core](/ko/docs/integration/aspnet-core)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

@@ -1,0 +1,75 @@
+---
+title: OIDC SSO 與 TOTP MFA
+description: 設定企業 OIDC 身分、claim mapping、角色佈建、MFA 政策與持久化的 data-protection keys。
+sidebar:
+  group: 安全
+  order: 115
+---
+
+hs-sql-agent 可以使用外部 OpenID Connect provider 處理管理端身分，同時讓本機執行階段授權與 MCP 存取政策繼續由伺服器控制。
+
+## OIDC 連線
+
+伺服器選項包含：
+
+```text
+OidcEnabled
+Authority
+ClientId
+ClientSecret
+RequireHttpsMetadata
+```
+
+正式環境應維持 HTTPS metadata validation；只有在明確使用可信任的本機 identity provider，而且確實需要 HTTP 時才應關閉。
+
+預設 OIDC scopes 為 `openid`、`profile`、`email`。
+
+## Claim mapping 與使用者佈建
+
+身分設定可以對外部登入傳入的 email、display name、role 與 email verification claims 做 mapping。服務也可以要求已驗證 email、把外部角色映射到本機角色名稱，並在啟用時自動建立使用者。
+
+重要設定包括：
+
+- email / name claim 的選擇；
+- role claim 與角色映射；
+- 已驗證 email 的強制要求；
+- 預設本機角色與自動佈建；
+- 登入流程使用的前端 callback path。
+
+角色映射屬於授權設定，不只是顯示用的身分中繼資料。
+
+## MFA 政策
+
+TOTP 是可使用的第二驗證因素。伺服器可以設定 TOTP issuer 名稱，以及必須使用 MFA 的角色清單，因此可對高權限管理角色提高驗證強度，同時繼續讓 identity provider 處理主要登入流程。
+
+## 持久化 data-protection keys
+
+受保護的 MFA 密鑰與登入狀態依賴 ASP.NET Core data-protection keys。部署設定提供 data-protection key 路徑；這個目錄必須跨重新啟動持久保存，否則原本受保護的狀態可能無法再次解密。
+
+## MCP 金鑰是另一條安全邊界
+
+管理端 SSO / MFA 保護的是管理平面；MCP 用戶端使用 MCP server key 驗證，並各自受到資料庫、資料表、工具與執行階段政策範圍限制。不要把管理端 SSO 當成 MCP 金鑰治理的替代品。
+
+## 瀏覽器工作階段與持久金鑰
+
+內建 Admin UI 使用掛載範圍的 HttpOnly、Secure、SameSite=Strict Cookie 及記憶體身分，不再儲存 JWT。`Authentication:BrowserSessionIdleMinutes` 預設 30、`BrowserSessionAbsoluteHours` 12、`BrowserRememberMeDays` 30。絕對期限受 refresh 有效期限制；記住我不會略過閒置到期。有效驗證請求更新管理資料庫狀態，不等於人員活動。Bearer API 預設獨立相容，可選 `JwtSettings:BearerSessionNotBeforeUtc` 截止時間須協同部署。清除瀏覽器儲存不等於撤銷。JWT 採 HS256，並行重設密碼、外部登入及復原碼兌換會拒絕過期狀態。
+
+## 隔離 Data Protection 與安全傳輸
+
+設定 `EnterpriseIdentity:DataProtectionKeyPath` 及同一部署穩定的 `DataProtectionApplicationName`，不同部署隔離。配置受限制的 RSA 私鑰 PFX（`DataProtectionCertificate:Path`、受保護的 `Password`），輪替時保留 `DataProtectionPreviousCertificates` 中舊 PFX。僅新金鑰檔加密，歷史 XML 不自動重新加密。備份金鑰環與憑證。保留舊宿主環供舊 MFA；有效 TOTP／註冊確認才會升級舊密文，僅復原碼不會。完成遷移或重註冊才停用 `AllowLegacyMfaProtection`。OIDC metadata 與 backchannel 要求 HTTPS，安全策略拒絕重新導向；SMTP 重設預設 STARTTLS 與無 query 的 HTTPS URL。使用原生憑證驗證，不繞過。
+
+```json
+{
+  "EnterpriseIdentity": {
+    "DataProtectionKeyPath": "/app/data/data-protection-keys",
+    "DataProtectionApplicationName": "HsSqlAgent",
+    "DataProtectionCertificate": { "Path": "/run/secrets/dp.pfx" },
+    "DataProtectionPreviousCertificates": [],
+    "AllowLegacyMfaProtection": true
+  }
+}
+```
+
+`EnterpriseIdentity__DataProtectionCertificate__Password`
+
+[ASP.NET Core 整合](/zh-hant/docs/integration/aspnet-core)

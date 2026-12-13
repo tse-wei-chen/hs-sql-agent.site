@@ -195,7 +195,33 @@ hs.AddHsSqlAgentBuiltInAuth(options =>
 | Admin API prefix | `/api` |
 | Admin UI | `/` |
 
-라우팅, 프런트엔드 base path/정적 자산, callback과 보안 경계를 함께 이동할 수 있기 전에는 임의 경로 이동을 지원한다고 안내하지 않습니다.
+위 표는 출시된 독립 실행형 버전의 경로입니다. 아래 내장 기능은 아직 출시되지 않은 `develop`에 해당하며, 공개된 패키지에는 포함되지 않습니다.
+
+### 기존 애플리케이션에 내장하기 (미출시 develop)
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+await app.RunAsync();
+```
+
+미들웨어 순서, 라우팅, 원격 측정 및 예외 처리는 호스트가 관리합니다. 별도의 관리 데이터베이스와 앞서 설명한 보호 키, `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp`를 설정하세요. 외부 PathBase는 라우팅과 인증 전에 복원하며, 마운트 경로는 고정 접두사로 지정합니다.
+
+관리 화면은 `/gateway/sql-agent/`, 관리 API는 `/gateway/sql-agent/api`, MCP는 `/gateway/sql-agent/mcp`입니다. 내장 인증에는 JWT 서명 키가 필요합니다. 호스트 인증을 사용할 때는 `hostAuthorizationPolicy: "SqlAgentAdmin"`을 지정하고 `HsSqlAgentPermissionResource`에 따라 실제 권한을 검사하세요. 로그인 여부만 확인해서는 안 됩니다. 호스트 인증 모드에서는 내장 인증 엔드포인트를 등록하지 않으며 MCP 키는 브라우저 인증과 독립적입니다.
+
+내장 OIDC의 공개 리디렉션 URI는 `https://example.com/gateway/sql-agent/api/auth/oidc/signin`, 프런트엔드 콜백의 기본값은 `/gateway/sql-agent/sso-callback`입니다. SMTP 비밀번호 재설정에는 마운트된 `/reset-password` URL을 설정하세요. Webhook 승인 콜백은 `https://example.com/gateway/sql-agent/webhooks/approvals`입니다. 운영 환경에서는 HTTPS, 신뢰할 수 있는 프록시 설정, 지속적으로 보관되는 키를 사용하세요. 기본 승인 방식은 MCP Elicitation입니다.
+
+[실행 가능한 예제와 안전한 설정](https://github.com/tse-wei-chen/hs-sql-agent/tree/develop/backend/samples/EmbeddedHost) (develop, .NET 10 로컬 내장 인증 및 호스트 권한 정책 예제).
 
 ## 호환 API
 

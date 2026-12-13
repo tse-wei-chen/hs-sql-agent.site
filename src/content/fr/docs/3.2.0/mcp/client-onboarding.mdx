@@ -1,0 +1,105 @@
+---
+title: Connexion d’un client MCP
+description: "Émettez une clé MCP, connectez le client et vérifiez le circuit d'approbation configuré."
+sidebar:
+  group: MCP
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent expose un point de terminaison MCP **Streamable HTTP** à l’adresse `/mcp`. Avec l’interface d’administration intégrée, le parcours normal ne consiste pas à reconstruire manuellement l’endpoint et l’en-tête : hs-sql-agent génère la configuration à copier juste après la création de la clé.
+
+<CardGrid columns={3}>
+  <DocCard title="Créer la clé" icon="KEY" description="Créez une clé liée à la base cible et limitez les outils et tables selon les besoins du client." />
+  <DocCard title="Copier la configuration" icon="COPY" description="La boîte Save and connect, affichée une seule fois, génère les configurations Claude Desktop, Cursor, Visual Studio Code et Generic HTTP." />
+  <DocCard title="Vérifier DML" icon="FORM" description="Testez le fournisseur d'approbation avant d'activer DML." />
+</CardGrid>
+
+## Parcours recommandé
+
+<Steps>
+  <Step title="Créer la clé MCP">
+Ouvrez **Runtime → MCP Keys**, créez une clé pour la base de données cible et n’autorisez que les outils et tables nécessaires au client.
+  </Step>
+  <Step title="Utiliser la boîte Save and connect affichée une seule fois">
+Après **Issue Key**, hs-sql-agent affiche immédiatement la clé en clair et les configurations client générées. C’est le seul moment où l’interface d’administration peut fournir cette valeur en clair.
+  </Step>
+  <Step title="Choisir le client et copier sa configuration">
+Sélectionnez **Claude Desktop**, **Cursor**, **Visual Studio Code** ou **Generic HTTP**, puis cliquez sur le bouton **Copy ... config** correspondant. Le JSON copié contient déjà le point de terminaison MCP et l’en-tête `X-MCP-Server-Key`.
+  </Step>
+  <Step title="Coller, connecter et vérifier DML si nécessaire">
+Collez le JSON généré et connectez-vous. Testez refus et approbation via le fournisseur configuré avant DML.
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Enregistrez la configuration avant de fermer la boîte de dialogue">
+Le serveur ne conserve pas la clé MCP en clair. Après fermeture de **Save and connect**, la clé stockée ne permet plus de reconstruire la même valeur secrète ni la même configuration. **Rotate** et **Duplicate** créent une nouvelle clé en clair et rouvrent le même parcours d’onboarding ; **Edit** ne réaffiche pas le secret existant.
+</Callout>
+
+## Point de terminaison public utilisé dans la configuration générée
+
+L’URL intégrée à la configuration client provient du paramètre serveur suivant :
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+La variable d’environnement équivalente est `Mcp__PublicEndpoint`. La configuration Compose fournie transmet `MCP_PUBLIC_ENDPOINT` vers ce paramètre.
+
+Avant de créer une clé de production, configurez l’URL que le client MCP peut réellement joindre, avec `/mcp`. L’interface d’administration lit cette valeur via `GET /api/runtime/client-config` et l’insère directement dans la configuration copiée.
+
+<Callout type="warning" title="Ne déduisez pas l’adresse MCP à partir de l’URL de l’interface d’administration">
+L’Admin UI et MCP peuvent avoir des hôtes, ports ou chemins proxy distincts. Utilisez l’URL MCP publique HTTPS exacte ; HTTP exige une exception loopback locale explicite.
+</Callout>
+
+## Configurations générées par la boîte de dialogue
+
+Après Issue, Rotate ou Duplicate, l’interface actuelle propose quatre formats :
+
+- **Claude Desktop** — entrée `mcpServers` en HTTP direct ;
+- **Cursor** — entrée HTTP `mcpServers` ;
+- **Visual Studio Code** — entrée `servers` ;
+- **Generic HTTP** — objet de connexion Streamable HTTP.
+
+Chaque format contient le point de terminaison configuré et la nouvelle clé MCP. Dans le parcours normal, il n’est pas nécessaire de reconstruire ce JSON manuellement.
+
+## Référence Generic / authentification manuelle
+
+Si un client exige une enveloppe de configuration différente, utilisez la sortie Generic HTTP comme référence. Au niveau du protocole, l’authentification utilise :
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+
+## La compatibilité DML doit être vérifiée séparément
+
+Le fait qu’un client se connecte correctement à `/mcp` **ne prouve pas qu’il sait gérer l’approbation DML**.
+
+Avec le fournisseur MCP Elicitation par défaut, `execute_dml_sql` et les outils DML publiés exigent form Elicitation. Testez les deux résultats avec le client réel :
+
+1. Refuser une demande d’Elicitation et confirmer qu’aucune modification n’est validée.
+2. Accepter une demande d’Elicitation et confirmer que seule la modification approuvée aboutit.
+
+<Callout type="danger" title="Le fournisseur par défaut exige Elicitation">
+Sans form Elicitation le fournisseur par défaut refuse DML. Webhook officiel utilise son circuit d'approbation externe et de rappel. Accordez explicitement les outils de lecture/requête aux clients en lecture seule.
+</Callout>
+
+## Pour continuer
+
+<CardGrid columns={2}>
+  <DocCard title="Référence des outils MCP" icon="REF" href="/fr/docs/mcp/tools-reference" description="Consultez les contrats des outils intégrés de découverte, de requête et de DML." />
+  <DocCard title="Safe DML" icon="DML" href="/fr/docs/sql-compiler/safe-dml" description="Comprenez la prévisualisation, la liaison de l’approbation, la revérification de l’ensemble de lignes et la validation de la transaction." />
+</CardGrid>
+
+## MCP Playground et transport
+
+Collez une clé MCP dédiée lecture/requête dans Playground de même origine ; elle reste en mémoire. Le client négocie Streamable HTTP réel, découvre les outils et envoie des appels JSON explicites. Elicitation/requêtes serveur non pris en charge : utilisez un client ou fournisseur compatible avec l'approbation requise pour les mutations. Le Webhook officiel n'exige pas Elicitation côté client. En production HTTPS dès la première requête, URL publique montée exacte et transferts de confiance. HTTP seulement avec exception loopback explicite et isolation réelle.

@@ -1,0 +1,15 @@
+---
+title: "Management REST API 參考"
+description: "Management REST API 參考 — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 142
+---
+
+import ApiReference from "@/components/docs/ApiReference.astro";
+
+依產品 Management-only OpenAPI 匯出器產生的請求及回應 Schema，並非舊 Admin 預覽。產物包含 37 條路徑、44 個操作；Runtime 拒絕機器複製金鑰，因此本瀏覽參考刻意排除該操作。核發、更新與立即輪替須符合 Management 金鑰指南的有界委派授權，不以舊匯出器描述為準。每個實際操作仍須通過權限及資源範圍檢查，Schema 不代表授權。完整 Admin 產物僅供建置使用，缺少回應 Schema 的欄位不猜測。
+
+[Management API keys](/zh-hant/docs/integration/management-api-keys) · [OpenAPI CI artifact](https://github.com/tse-wei-chen/hs-sql-agent/actions/runs/49130676876/artifacts/16682449783)
+
+<ApiReference locale="zh-hant" variant="management" />

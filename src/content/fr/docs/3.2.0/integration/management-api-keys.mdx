@@ -1,0 +1,22 @@
+---
+title: "Clés API Management"
+description: "Clés API Management — hs-sql-agent"
+sidebar:
+  group: Integration
+  order: 89
+---
+
+## Périmètre des ressources et opérations
+
+Dans Runtime → Management API Keys, définissez une expiration finie contrôlée, l'autorité globale explicite ou une liste non vide d'ID de bases existantes, et les permissions canoniques minimales. Envoyez `X-API-Key` via HTTPS sans Bearer. Les anciennes clés à tableau de permissions sont refusées et doivent être réémises. Une opération machine exige autorisation explicite et permission. Tests SQL/connexion interactifs, Runtime Doctor, identité, rétention et diagnostic de livraison restent humains. Les clés bornées à des bases autorisent les lectures DB/sémantiques et GitOps plan/apply de brouillons explicitement permis ; écritures génériques, historique/export, publication et audit agrégé ne sont pas des droits bornés.
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+## Délégation MCP bornée
+
+Émettez une clé parente à périmètre DB avec `mcpDelegation: { tools, tables, permitLimit, windowSeconds }`. L'enfant choisit explicitement les outils de lecture/requête accordés, des noms littéraux de tables non vides (100 maximum), une expiration UTC au plus tard celle du parent et un débit Custom avec même fenêtre et nombre inférieur ou égal. Émission, modification et rotation immédiate vérifient source persistée et cible proposée. Clonage machine, changement de DB, rotation avec grâce et délégation DML/DDL/outils personnalisés sont refusés. Révoquer le parent bloque les délégations futures, pas les enfants déjà émis ; révoquez-les séparément. Le débit est par enfant, pas un quota global ; `get_schemas` peut montrer les noms de schémas.
+
+[Clés MCP](/fr/docs/administration/mcp-keys) · [API Reference](/fr/docs/reference/api-reference)

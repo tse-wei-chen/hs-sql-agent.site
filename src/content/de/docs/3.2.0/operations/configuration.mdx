@@ -1,0 +1,136 @@
+---
+title: "Konfigurationsreferenz"
+description: "Konfigurationsreferenz — hs-sql-agent"
+sidebar:
+  group: Operations
+  order: 90
+---
+
+## Einstellungen und Geheimnisse
+
+Normale Einstellungen gehören in JSON, Infrastruktur in Compose und Geheimnisse in geschützte Konfigurationsanbieter. Das erzeugte $schema verweist auf deploy/appsettings.schema.json für Editor-Vervollständigung und Typprüfung. Es prüft weder die zusammengeführte Konfiguration noch Referenzen oder tatsächlichen Verbindungszugriff.
+
+Definieren Sie eine Verbindung unter Connections und referenzieren Sie ihren Namen. Benannte Referenzen dürfen nicht mit alten Provider-/ConnectionString-Einstellungen derselben Funktion gemischt werden. Für PostgreSQL/Redis verwenden Sie ein separates Passwort oder die vollständige native Verbindungszeichenfolge, nicht beide Passwortquellen. SQLite unterstützt kein separates Passwort. Eine gemeinsame Redis-Definition aktiviert keine weiteren Funktionen und garantiert keinen gemeinsamen Verbindungspool.
+
+```json
+{
+  "Connections": {
+    "admin": {
+      "Provider": "Postgres",
+      "ConnectionString": "Host=postgres;Port=5432;Database=hsqlagent;Username=agent;SSL Mode=VerifyFull"
+    },
+    "redis-main": {
+      "Provider": "Redis",
+      "ConnectionString": "redis:6379"
+    }
+  },
+  "AdminDatabase": {
+    "Connection": "admin"
+  },
+  "CacheConfig": {
+    "Connection": "redis-main"
+  },
+  "RateLimiter": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "SecurityPolicySync": {
+    "Connection": "redis-main"
+  },
+  "OutboundDeliverySync": {
+    "Connection": "redis-main"
+  },
+  "SqlConcurrency": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "DmlApprovalStore": {
+    "Connection": "redis-main"
+  }
+}
+```
+
+Leere Werte unten zeigen nur die Feldnamen und sind keine verwendbaren Schlüssel. Die JSON-Schlüsselring-IDs einer Neuinstallation sind db-1 und dml-1.
+
+```dotenv
+Connections__admin__Password=
+Connections__redis-main__Password=
+```
+
+Aufsteigende Priorität des eigenständigen Dienstes: Basis-JSON, umgebungsspezifisches JSON, Entwicklungs-User-Secrets, Dateien unter /run/secrets, Umgebungsvariablen, Befehlszeilenargumente. Verwenden Sie doppelte Unterstriche in Schlüsselnamen für Geheimnisdateien und Umgebungsvariablen. Eingebettete Hosts verwalten ihre Konfigurationsanbieter selbst und erhalten weder die Geheimnisdateien noch die Lebenszyklus-Endpunkte automatisch. Starten Sie nach Änderungen neu.
+
+
+
+## Benannte Bootstrap-Ressourcen
+
+Der Ressourcenname ist die gespeicherte BootstrapId, nicht der Anzeigename. Er beginnt mit einem ASCII-Kleinbuchstaben, enthält Kleinbuchstaben, Ziffern und optional einzelne Binde- oder Unterstriche und ist maximal 100 Zeichen lang. MCP-Schlüssel-IDs sind global eindeutig. Benennen Sie bestehende IDs nicht um und verschieben Sie keine Schlüssel zwischen Datenbanken. Gemischte benannte und indizierte Formate werden abgelehnt; inkompatible alte IDs bleiben indiziert. Das Entfernen einer Deklaration löscht keine vorhandene Ressource. Neue Schlüssel benötigen ein explizites Geheimnis. Ohne Rechteangabe erhalten neue Schlüssel vier Nur-Lese-Werkzeuge; bestehende Schlüssel behalten ihre Rechte einschließlich alter Wildcards. DML muss ausdrücklich freigegeben werden.
+
+```json
+{
+  "Bootstrap": {
+    "Enabled": true,
+    "Databases": {
+      "sales": {
+        "Name": "Sales",
+        "Provider": "Postgres",
+        "Host": "postgres",
+        "Port": "5432",
+        "Database": "sales",
+        "Username": "readonly",
+        "McpKeys": {
+          "sales-reader": {
+            "Name": "Analytics",
+            "AllowedTools": [
+              "get_schemas",
+              "get_tables",
+              "get_columns",
+              "execute_query_sql"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+```dotenv
+Bootstrap__Databases__sales__Password=
+Bootstrap__Databases__sales__McpKeys__sales-reader__Key=
+```
+
+
+
+## Schlüsselschutz
+
+Erzeugen Sie drei unabhängige zufällige Base64-Schlüssel mit je 32 Byte für Datenbankpasswörter, DML-Nutzdaten und Fingerabdrücke. HMAC- und JWT-Signaturschlüssel müssen ebenfalls unabhängig sein und mindestens 32 UTF-8-Byte umfassen. Bewahren Sie beim Formatwechsel alle bisherigen Schlüssel-IDs, alten Schlüsselringeinträge und Signaturschlüssel. Erzeugen Sie keine neuen Schlüssel über vorhandenen Daten. Datenbankpasswörter müssen nur bei einer separaten inkompatiblen historischen Verschlüsselungsmigration neu eingegeben werden.
+
+```dotenv
+McpKeySettings__HmacSecretKey=
+JwtSettings__SecretKey=
+SecretProtection__DatabasePasswords__Keys__db-1=
+SecretProtection__DmlPayloads__Keys__dml-1=
+SecretProtection__DmlFingerprintKey=
+```
+
+
+
+## Transport im Produktivbetrieb
+
+Für externe Nutzung `Authentication:AllowLoopbackHttp=false` setzen und HTTPS/vertrauenswürdige Weiterleitung vor der Middleware konfigurieren. Geschützte Admin REST-, MCP-, Host-Sitzungs- und OIDC-Callback-Routen lehnen HTTP mit 403 ohne Umleitung ab. Die localhost/127.0.0.1-Ausnahme erfordert tatsächliche Loopback-Isolation. Webhook hat eine eigene HTTPS-Richtlinie. `AdminDatabase:RequireTls` verlangt PostgreSQL VerifyFull ohne Unix-Socket/GSS; `RequireRedisTls` prüft alle sechs aktivierten Redis-Verbraucher. Reale Handshakes gesondert prüfen.
+
+
+## Konfigurationsprüfung und Diagnose
+
+Führen Sie config validate vor dem Start mit dem kompatiblen Image aus. Die normale Hosting-Registrierung prüft ausgewählte Einstellungen, Webhook-Optionen und Verbindungssyntax, ohne Abhängigkeiten zu kontaktieren, Migrationen oder Provisionierung auszuführen. Nach dem Start prüft config doctor SELECT 1 im Verwaltungsspeicher und PING je unterschiedlicher Redis-Verbindung. Fehlt die SQLite-Datei, schlägt die Diagnose fehl und legt sie nicht an. Exitcodes: 0 erfolgreich, 1 fehlgeschlagen, 2 falscher Aufruf. Die Prüfungen garantieren weder vollständige Schemakompatibilität noch Ziel-SQL, Freigabeergebnisse, SMTP, OIDC oder öffentliche Routen. Verwenden Sie verteilt dieselben Compose-Optionen wie beim Start.
+
+```bash
+docker compose run --rm --no-deps hs-sql-agent config validate
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+
+
+[Bereitstellung](/de/docs/operations/deployment)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

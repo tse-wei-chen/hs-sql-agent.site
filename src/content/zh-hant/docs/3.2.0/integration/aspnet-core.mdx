@@ -1,0 +1,36 @@
+---
+title: "ASP.NET Core 整合"
+description: "ASP.NET Core 整合 — HsSqlAgent.Hosting / HsSqlAgent.Server"
+sidebar:
+  group: Integration
+  order: 80
+---
+
+## 掛載完整產品
+
+使用 `HsSqlAgent.Hosting` 取得標準獨立／嵌入式組合，或用 `HsSqlAgent.Server` 明確選擇模組。透過受保護的設定來源提供獨立簽署／保護金鑰、持久管理資料庫及 `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp`。外部 PathBase 與掛載路徑固定。路由及驗證前還原 PathBase 並設定可信代理轉送。宿主負責 middleware、端點映射、遙測及例外處理。
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+app.Run();
+```
+
+## 宿主身分整合
+
+沿用既有驗證時，傳入 `hostAuthorizationPolicy: "SqlAgentAdmin"`，依宿主實際 canonical grants 評估 `HsSqlAgentPermissionResource.Permissions`。登入不等於授權。此模式不註冊內建身分；MCP 仍獨立授權。模組化方式使用 `AddHsSqlAgentCore()`、選定的能力註冊及 `WithMountPath`／`WithExternalPathBase`，未選能力不會自動存在。
+
+## 公開端點
+
+UI 為 `/gateway/sql-agent/`，API 為 `/gateway/sql-agent/api`，MCP 為 `/gateway/sql-agent/mcp`。內建 OIDC 回呼為 `/gateway/sql-agent/api/auth/oidc/signin`、前端回呼 `/gateway/sql-agent/sso-callback`。設定掛載後的 reset-password 與 Webhook 回呼 `/gateway/sql-agent/webhooks/approvals`，驗證完整公開 HTTPS 與路徑。Webhook 使用 HMAC、時間戳／本文及核准檢查，不使用瀏覽器憑證。獨立服務仍使用根路徑。HTTP 本機例外須明確啟用並隔離。
+
+[HsSqlAgent.Hosting README](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/backend/src/Modules/HsSqlAgent.Hosting/README.md) · [HsSqlAgent.Server README](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/backend/src/Modules/HsSqlAgent.Server/README.md)

@@ -1,0 +1,105 @@
+---
+title: MCP-Client verbinden
+description: "MCP-Schlüssel ausstellen, Client verbinden und konfigurierten Genehmigungsablauf prüfen."
+sidebar:
+  group: MCP
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent stellt unter `/mcp` einen **Streamable HTTP** MCP-Endpunkt bereit. Mit der integrierten Administrationsoberfläche besteht der normale Onboarding-Weg nicht darin, Endpunkt und Header manuell zusammenzubauen. Direkt nach der Schlüsselerstellung erzeugt hs-sql-agent eine Clientkonfiguration zum Kopieren.
+
+<CardGrid columns={3}>
+  <DocCard title="Schlüssel erstellen" icon="KEY" description="Einen MCP-Schlüssel an die Zieldatenbank binden und Werkzeuge sowie Tabellen auf das nötige Minimum begrenzen." />
+  <DocCard title="Clientkonfiguration kopieren" icon="COPY" description="Der einmal angezeigte Dialog Save and connect erzeugt Konfigurationen für Claude Desktop, Cursor, Visual Studio Code und Generic HTTP." />
+  <DocCard title="DML-Unterstützung prüfen" icon="FORM" description="Konfigurierten Genehmigungsanbieter vor DML-Aktivierung testen." />
+</CardGrid>
+
+## Empfohlener Onboarding-Ablauf
+
+<Steps>
+  <Step title="MCP-Schlüssel erstellen">
+Öffnen Sie **Runtime → MCP Keys**, erstellen Sie einen Schlüssel für die Zieldatenbank und erlauben Sie nur die Werkzeuge und Tabellen, die der Client tatsächlich benötigt.
+  </Step>
+  <Step title="Den einmaligen Dialog Save and connect verwenden">
+Nach erfolgreichem **Issue Key** zeigt hs-sql-agent sofort den Klartextschlüssel und die generierten Clientkonfigurationen an. Nur in diesem Moment kann die Administrationsoberfläche den Klartextwert bereitstellen.
+  </Step>
+  <Step title="Client auswählen und Konfiguration kopieren">
+Wählen Sie **Claude Desktop**, **Cursor**, **Visual Studio Code** oder **Generic HTTP** und klicken Sie auf den passenden Button **Copy ... config**. Das kopierte JSON enthält bereits den MCP-Endpunkt und den Header `X-MCP-Server-Key`.
+  </Step>
+  <Step title="Einfügen, verbinden und bei Bedarf DML prüfen">
+Generiertes JSON einfügen und verbinden. Vor DML Ablehnung und Genehmigung über den konfigurierten Anbieter testen.
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Konfiguration vor dem Schließen des Dialogs speichern">
+Der Server speichert den MCP-Schlüssel nicht im Klartext. Nach dem Schließen von **Save and connect** lassen sich derselbe Klartextschlüssel und dieselbe Konfiguration nicht aus dem gespeicherten Schlüsselobjekt rekonstruieren. **Rotate** und **Duplicate** erzeugen einen neuen Klartextschlüssel und öffnen denselben Onboarding-Dialog erneut; **Edit** zeigt das bestehende Secret nicht wieder an.
+</Callout>
+
+## Öffentlicher Endpunkt für die generierte Konfiguration
+
+Die URL in der Clientkonfiguration stammt aus dieser Servereinstellung:
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+Die entsprechende Umgebungsvariable ist `Mcp__PublicEndpoint`; die mitgelieferte Compose-Konfiguration ordnet `MCP_PUBLIC_ENDPOINT` dieser Einstellung zu.
+
+Konfigurieren Sie **vor** dem Erstellen von Produktionsschlüsseln die URL, die der MCP-Client tatsächlich erreichen kann, einschließlich `/mcp`. Die Administrationsoberfläche liest den Wert über `GET /api/runtime/client-config` und übernimmt ihn direkt in die kopierte Konfiguration.
+
+<Callout type="warning" title="MCP-Endpunkt nicht aus der URL der Administrationsoberfläche ableiten">
+Admin UI und MCP können unterschiedliche Hosts, Ports oder Proxy-Pfade verwenden. Exakte öffentliche HTTPS-MCP-URL verwenden; HTTP erfordert eine explizite lokale Loopback-Ausnahme.
+</Callout>
+
+## Vom Dialog erzeugte Konfigurationen
+
+Nach Issue, Rotate oder Duplicate bietet die aktuelle Administrationsoberfläche vier Formate:
+
+- **Claude Desktop** — direkter HTTP-`mcpServers`-Eintrag;
+- **Cursor** — HTTP-`mcpServers`-Eintrag;
+- **Visual Studio Code** — `servers`-Eintrag;
+- **Generic HTTP** — Streamable-HTTP-Verbindungsobjekt.
+
+Alle Varianten enthalten den konfigurierten Endpunkt und den neu erzeugten MCP-Schlüssel. Im normalen Ablauf muss dieses JSON nicht manuell nachgebaut werden.
+
+## Generic / manuelle Authentifizierungsreferenz
+
+Wenn ein Client eine andere äußere Konfigurationsform benötigt, verwenden Sie die Ausgabe unter Generic HTTP als Referenz. Auf Protokollebene erfolgt die Authentifizierung über:
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+
+## DML-Kompatibilität separat prüfen
+
+Eine erfolgreiche Verbindung zu `/mcp` **beweist nicht, dass der Client DML-Freigaben unterstützt**.
+
+Beim standardmäßigen MCP-Elicitation-Anbieter benötigen `execute_dml_sql` und veröffentlichte DML-Tools form Elicitation. Beide Ergebnisse mit dem tatsächlichen Client testen:
+
+1. Eine Elicitation-Anfrage ablehnen und sicherstellen, dass die Datenänderung nicht per Commit übernommen wird.
+2. Eine Elicitation-Anfrage annehmen und sicherstellen, dass nur die freigegebene Datenänderung abgeschlossen wird.
+
+<Callout type="danger" title="Standardanbieter benötigt Elicitation">
+Ohne form Elicitation verweigert der Standardanbieter DML. Der offizielle Webhook nutzt externe Genehmigung und Callback. Reinen Leseclients explizite Lese-/Abfragerechte gewähren.
+</Callout>
+
+## Nächste Schritte
+
+<CardGrid columns={2}>
+  <DocCard title="MCP-Werkzeugreferenz" icon="REF" href="/de/docs/mcp/tools-reference" description="Die Verträge der integrierten Werkzeuge für Erkennung, Abfragen und DML nachlesen." />
+  <DocCard title="Safe DML" icon="DML" href="/de/docs/sql-compiler/safe-dml" description="Vorschau, Bindung der Freigabe, erneute Prüfung der Zeilenmenge und Commit verstehen." />
+</CardGrid>
+
+## MCP Playground und Transport
+
+Dedizierten Lese-/Abfrageschlüssel im Same-Origin Playground einfügen; er bleibt nur im Speicher. Der Client handelt echten Streamable HTTP aus, entdeckt Tools und sendet explizite JSON-Aufrufe. Elicitation/Serveranfragen werden nicht unterstützt; für Mutationen einen Client/Anbieter mit benötigtem Genehmigungsablauf verwenden. Offizieller Webhook benötigt keine Client-Elicitation. Produktion über HTTPS ab erster Anfrage, exakte öffentliche gemountete URL und vertrauenswürdige Weiterleitung. HTTP nur bei expliziter Loopback-Ausnahme und tatsächlicher Isolation.

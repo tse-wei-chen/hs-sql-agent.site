@@ -1,14 +1,20 @@
 export const productRelease = {
   repository: "tse-wei-chen/hs-sql-agent",
-  version: "3.1.0",
-  tag: "v3.1.0",
-  sourceRef: "c077f5703f2c0c8e6446a6e6017f3d375523976b",
-  historicalTags: ["v3.0.0"],
+  version: "3.2.0",
+  tag: "v3.2.0",
+  releaseStatus: "published",
+  sourceRef: "2a67ddc10622eed5a0d46390a3a52e879fa7ac62",
+  historicalTags: ["v3.1.0", "v3.0.0"],
   sources: {
     compilerResources:
       "backend/src/Modules/HsSqlAgent.SqlCore/RewriteResourceBudget.fs",
     version: "backend/Directory.Build.props",
     overview: "README.md",
+    changelog: "CHANGELOG.md",
+    deployment: "deploy/README.md",
+    configurationSchema: "deploy/appsettings.schema.json",
+    container: "Dockerfile",
+    migration: "scripts/migrate-deployment.mjs",
     serverEmbedding: "backend/src/Modules/HsSqlAgent.Server/README.md",
     standardHosting: "backend/src/Modules/HsSqlAgent.Hosting/README.md",
     approvalContracts:

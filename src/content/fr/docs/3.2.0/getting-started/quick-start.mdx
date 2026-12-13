@@ -1,0 +1,54 @@
+---
+title: "Démarrage rapide"
+description: "Démarrage rapide — hs-sql-agent"
+sidebar:
+  group: Getting Started
+  order: 20
+---
+
+## Nouvelle installation
+
+Le mode autonome utilise SQLite et des services de coordination locaux au processus. L’initialisation crée appsettings.json et .env (permissions 600), qui contient cinq secrets indépendants de signature et de protection. Modifiez le JSON avant de démarrer, puis terminez la configuration initiale sur http://localhost:8080. Le port hôte est limité à la boucle locale.
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Le mode distribué utilise PostgreSQL et un seul primaire Redis. Il crée appsettings.distributed.json et .env.distributed (six secrets, dont le mot de passe PostgreSQL). Les six fonctions Redis, y compris DmlApprovalStore, sont sélectionnées explicitement. PostgreSQL et Redis disposent d’un stockage persistant sans port publié sur l’hôte. Redis n’a pas de mot de passe par défaut sur son réseau isolé ; configurez l’authentification et TLS sur les réseaux externes ou partagés. Il s’agit d’un exemple sur un seul hôte, sans garantie de haute disponibilité ni de plusieurs répliques. Ne lancez pas les deux modes simultanément.
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+La démonstration utilise le port 8081, une base d’administration distincte et une base d’exemple en lecture seule. Elle ne génère pas automatiquement de clé MCP.
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+Avant l’accès externe, configurez AllowedHosts, Mcp.PublicEndpoint (avec /mcp), PasswordReset.BaseUrl, TLS et le proxy/routage de confiance ; n’exposez pas l’inscription initiale. Utilisez un compte cible à privilèges minimaux. Pour une image publiée compatible, définissez HSSQLAGENT_IMAGE et omettez le fichier de construction supplémentaire.
+
+
+
+## Exécution non-root
+
+L'image utilise UID/GID 1654:1654. Préparez uniquement les chemins applicatifs, dont SQLite WAL/SHM, audit et trousseaux Data Protection. Ne changez pas récursivement les propriétaires de toutes les données distribuées et ne régénérez pas les clés. Préservez le trousseau hôte/root et le discriminateur pour le MFA historique. Vérifiez l'identité effective avec Docker rootless, Desktop ou espaces de noms utilisateur, puis la lecture de la configuration et l'écriture des données avant le démarrage.
+
+
+## Transport en production
+
+Pour une exposition externe, définissez `Authentication:AllowLoopbackHttp=false` et configurez HTTPS et les transferts de confiance avant le middleware. Admin REST, MCP, session hôte et rappel OIDC protégés refusent HTTP en 403 sans redirection. L'exception localhost/127.0.0.1 exige une isolation loopback réelle. Webhook a sa propre politique HTTPS. `AdminDatabase:RequireTls` exige PostgreSQL VerifyFull sans socket Unix/GSS ; `RequireRedisTls` vérifie les six consommateurs Redis activés. Vérifiez aussi les négociations réelles.
+
+
+[Référence de configuration](/fr/docs/operations/configuration) · [Guide de mise à niveau](/fr/docs/reference/upgrade-guide) · [ASP.NET Core](/fr/docs/integration/aspnet-core)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

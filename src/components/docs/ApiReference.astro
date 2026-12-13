@@ -2,17 +2,33 @@
 import SchemaRows from "./SchemaRows.astro";
 import { useTranslations } from "@/i18n";
 import {
-  apiOperations,
-  apiGroups,
+  apiOperations as historicalOperations,
+  apiGroups as historicalGroups,
+  schemaDefinitions,
+  managementApiOperations,
+  managementApiGroups,
+  managementSchemaDefinitions,
+  managementSourceCommit,
   contentSchema,
   describeType,
   modelRows,
-  sourceCommit,
+  sourceCommit as historicalSourceCommit,
   successfulResponseHasSchema,
 } from "@/utils/adminApiReference";
 
-type Props = { locale?: string };
-const { locale = "en" } = Astro.props;
+type Props = { locale?: string; variant?: "historical" | "management" };
+const { locale = "en", variant = "historical" } = Astro.props;
+const management = variant === "management";
+const apiOperations = management
+  ? managementApiOperations
+  : historicalOperations;
+const apiGroups = management ? managementApiGroups : historicalGroups;
+const definitions = management
+  ? managementSchemaDefinitions
+  : schemaDefinitions;
+const sourceCommit = management
+  ? managementSourceCommit
+  : historicalSourceCommit;
 const strings = useTranslations(locale).adminApiReference;
 
 const groups = apiGroups.map(tag => ({
@@ -59,7 +75,7 @@ const grants = (op: (typeof apiOperations)[number]) =>
     {apiOperations.length}
     {strings.operations} · {covered}
     {strings.responseCoverage}
-    · <code>v2.0.6</code>
+    · <code>{management ? "v3.2.0 Management" : "v2.0.6"}</code>
     <code>{sourceCommit.slice(0, 12)}</code>
   </p>
   <label class="api-ref-search-label" for={`api-ref-search-${locale}`}
@@ -162,7 +178,8 @@ const grants = (op: (typeof apiOperations)[number]) =>
                   <SchemaRows
                     rows={modelRows(
                       contentSchema(op.requestBody.content),
-                      locale
+                      locale,
+                      definitions
                     )}
                     strings={strings}
                   />
@@ -179,7 +196,11 @@ const grants = (op: (typeof apiOperations)[number]) =>
                   </h4>
                   {contentSchema(response.content) ? (
                     <SchemaRows
-                      rows={modelRows(contentSchema(response.content), locale)}
+                      rows={modelRows(
+                        contentSchema(response.content),
+                        locale,
+                        definitions
+                      )}
                       strings={strings}
                     />
                   ) : status === "204" || status === "304" ? (

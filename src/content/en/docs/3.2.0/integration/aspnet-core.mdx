@@ -1,0 +1,36 @@
+---
+title: "ASP.NET Core Integration"
+description: "ASP.NET Core Integration — HsSqlAgent.Hosting / HsSqlAgent.Server"
+sidebar:
+  group: Integration
+  order: 80
+---
+
+## Mount the complete product
+
+Use `HsSqlAgent.Hosting` for the standard standalone/embedded composition or `HsSqlAgent.Server` for explicit modular capabilities. Configure independent signing/protection keys, a durable Admin Store and `Mcp:PublicEndpoint=https://example.com/gateway/sql-agent/mcp` using protected configuration. The external PathBase and mount are fixed. Restore PathBase and trusted forwarding before routing and authentication. The host owns middleware, endpoint mapping, telemetry and exception handling.
+
+```csharp
+using HsSqlAgent.Hosting;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.AddHsSqlAgentEmbeddedHost("/sql-agent", externalPathBase: "/gateway");
+var app = builder.Build();
+app.UsePathBase("/gateway");
+app.UseRouting();
+app.UseAuthentication();
+app.UseAuthorization();
+app.UseHsSqlAgentEmbeddedHost();
+app.MapControllers();
+app.Run();
+```
+
+## Host-owned identity
+
+To use the host's existing authentication, pass `hostAuthorizationPolicy: "SqlAgentAdmin"` and evaluate `HsSqlAgentPermissionResource.Permissions` using the host's actual canonical grants. A successful login alone is not authorization. Built-in identity is not registered in this mode; MCP remains separately scoped. The modular path uses `AddHsSqlAgentCore()` plus selected capability registration and `WithMountPath` / `WithExternalPathBase`. Do not assume unselected capabilities exist.
+
+## Public endpoints
+
+The UI is `/gateway/sql-agent/`, API `/gateway/sql-agent/api`, MCP `/gateway/sql-agent/mcp`. Built-in OIDC callback is `/gateway/sql-agent/api/auth/oidc/signin`, frontend callback `/gateway/sql-agent/sso-callback`. Configure the mounted reset-password URL and Webhook callback `/gateway/sql-agent/webhooks/approvals`; verify exact public HTTPS scheme and path. Webhook uses HMAC, timestamp/body and approval checks, not browser credentials. Standalone root paths remain valid for standalone. Local HTTP requires an explicit loopback-only exception.
+
+[HsSqlAgent.Hosting README](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/backend/src/Modules/HsSqlAgent.Hosting/README.md) · [HsSqlAgent.Server README](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/backend/src/Modules/HsSqlAgent.Server/README.md)

@@ -1,0 +1,22 @@
+---
+title: "Management-API-Schlüssel"
+description: "Management-API-Schlüssel — hs-sql-agent"
+sidebar:
+  group: Integration
+  order: 89
+---
+
+## Ressourcenbereich und Operationsgrenze
+
+Unter Runtime → Management API Keys endliche geprüfte Gültigkeit, explizite globale Autorität oder eine nichtleere Liste vorhandener DB-IDs und minimale kanonische Rechte wählen. `X-API-Key` per HTTPS ohne Bearer senden. Alte Schlüssel mit Berechtigungsarrays werden abgewiesen und müssen neu ausgestellt werden. Maschinenzugriff benötigt ausdrückliche Operationsfreigabe und Berechtigung. Interaktive SQL-/Verbindungstests, Runtime Doctor, Identitätsaktionen, Retention und Zustelldiagnosen bleiben menschlichen Nutzern vorbehalten. DB-begrenzte Schlüssel erlauben autorisierte DB-/Semantik-Lesezugriffe und explizite Custom-Tool-Entwurfs-GitOps-plan/apply; generisches Schreiben, Verlauf/Export, Publikation und aggregiertes Audit sind keine Bereichsrechte.
+
+```bash
+curl -X GET "https://agent.example.com/api/DbManagement" \
+  -H "X-API-Key: ${HS_MANAGEMENT_API_KEY}"
+```
+
+## Begrenzte MCP-Zugangsdaten-Delegation
+
+Einen DB-begrenzten Elternschlüssel mit `mcpDelegation: { tools, tables, permitLimit, windowSeconds }` ausstellen. Kindschlüssel müssen explizit gewährte Lese-/Abfragetools, nichtleere literale Tabellennamen (maximal 100), endliche UTC-Gültigkeit höchstens bis zum Elternablauf und Custom-Rate mit identischem Fenster und höchstens der Obergrenze erhalten. Ausstellung, Änderung und sofortige Rotation prüfen gespeicherte Quelle und vorgeschlagenes Ziel. Maschinenklon, DB-Neubindung, Rotation mit Übergangsfrist und DML/DDL/Custom-Delegation werden abgewiesen. Elternwiderruf stoppt künftige Delegation, nicht vorhandene Kinder; diese einzeln widerrufen. Raten gelten pro Kind, nicht aggregiert; `get_schemas` kann Schemanamen zeigen.
+
+[MCP-Schlüssel](/de/docs/administration/mcp-keys) · [API Reference](/de/docs/reference/api-reference)

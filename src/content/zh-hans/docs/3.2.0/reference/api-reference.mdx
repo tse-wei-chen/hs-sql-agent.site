@@ -1,0 +1,15 @@
+---
+title: "Management REST API 参考"
+description: "Management REST API 参考 — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 142
+---
+
+import ApiReference from "@/components/docs/ApiReference.astro";
+
+由产品 Management-only OpenAPI 导出器生成的请求及响应 Schema，并非旧 Admin 预览。产物包含 37 条路径、44 个操作；Runtime 拒绝机器克隆密钥，因此本浏览参考刻意排除该操作。签发、更新与立即轮换须符合 Management 密钥指南的有界委派授权，不以旧导出器描述为准。每个实际操作仍须通过权限与资源范围检查，Schema 不代表授权。完整 Admin 产物仅供构建使用，缺少响应 Schema 的字段不猜测。
+
+[Management API keys](/zh-hans/docs/integration/management-api-keys) · [OpenAPI CI artifact](https://github.com/tse-wei-chen/hs-sql-agent/actions/runs/49130676876/artifacts/16682449783)
+
+<ApiReference locale="zh-hans" variant="management" />

@@ -1,0 +1,75 @@
+---
+title: OIDC SSO와 TOTP MFA
+description: enterprise OIDC identity, claim mapping, role provisioning, MFA policy, persistent data-protection key를 구성합니다.
+sidebar:
+  group: 보안
+  order: 115
+---
+
+hs-sql-agent는 외부 OpenID Connect provider를 Admin identity에 사용할 수 있으며, 로컬 런타임 authorization과 MCP access policy는 계속 서버가 제어합니다.
+
+## OIDC 연결
+
+서버 option에는 다음이 포함됩니다.
+
+```text
+OidcEnabled
+Authority
+ClientId
+ClientSecret
+RequireHttpsMetadata
+```
+
+운영 환경에서는 의도적으로 신뢰하는 로컬 identity provider를 HTTP로 사용하는 경우가 아니라면 HTTPS metadata validation을 켜 두십시오.
+
+기본 OIDC scope는 `openid`, `profile`, `email`입니다.
+
+## Claim mapping과 provisioning
+
+Identity option을 통해 들어오는 email, display-name, role, email-verification claim을 매핑할 수 있습니다. 서비스는 verified email을 요구할 수 있고 외부 role을 로컬 role name에 매핑할 수 있으며, 활성화된 경우 사용자를 자동 provision할 수 있습니다.
+
+중요한 개념은 다음과 같습니다.
+
+- email/name claim 선택
+- role claim 선택과 role mapping
+- verified-email 강제
+- default local role / auto provisioning
+- login flow가 사용하는 frontend callback path
+
+Role mapping은 단순 identity metadata가 아니라 authorization configuration으로 취급하십시오.
+
+## MFA 정책
+
+두 번째 인증 요소로 TOTP를 사용할 수 있습니다. Server option에는 TOTP issuer name과 MFA를 요구할 role 목록이 있습니다. 이를 통해 주 인증은 identity provider가 담당하면서도 권한이 높은 Admin role에는 더 강한 인증을 요구할 수 있습니다.
+
+## Data-protection key 영속화
+
+보호된 MFA secret과 login state는 ASP.NET Core data-protection key에 의존합니다. 배포 설정에는 data-protection key path가 있습니다. 이 디렉터리를 재시작 이후에도 유지하십시오. Key가 바뀌면 이전에 보호된 상태를 읽을 수 없게 될 수 있습니다.
+
+## MCP 키는 별도의 경계입니다
+
+Admin SSO/MFA는 관리 평면을 보호합니다. MCP 클라이언트는 MCP server key로 인증되며 자체 database, table, tool, runtime-policy scope가 적용됩니다. Admin SSO를 MCP key governance의 대체 수단으로 사용하면 안 됩니다.
+
+## 브라우저 세션과 영구 키
+
+내장 Admin UI는 마운트 범위 HttpOnly, Secure, SameSite=Strict 쿠키와 메모리 ID를 사용하고 JWT를 저장하지 않습니다. `Authentication:BrowserSessionIdleMinutes` 기본 30, `BrowserSessionAbsoluteHours` 12, `BrowserRememberMeDays` 30입니다. 절대 수명은 refresh 유효기간으로 제한되며 로그인 유지도 유휴 만료를 우회하지 않습니다. 유효 인증 요청이 관리 저장소 상태를 갱신하며 사람의 활동을 뜻하지 않습니다. Bearer API는 기본 별도 호환이고 선택적 `JwtSettings:BearerSessionNotBeforeUtc`는 조정 배포가 필요합니다. 브라우저 저장소 삭제만으로 폐기되지 않습니다. JWT는 HS256이며 비밀번호 재설정, 외부 로그인 및 복구 코드 경합은 오래된 상태를 거부합니다.
+
+## 격리 Data Protection 및 안전 전송
+
+`EnterpriseIdentity:DataProtectionKeyPath` 및 배포별 안정적인 `DataProtectionApplicationName`을 설정하고 다른 배포와 격리합니다. 제한된 RSA 개인 키 PFX(`DataProtectionCertificate:Path`, 보호된 `Password`)를 구성하고 회전 시 `DataProtectionPreviousCertificates`에 이전 PFX를 유지합니다. 새 키 파일만 암호화되고 기존 XML은 자동 재암호화되지 않습니다. 키 링과 인증서를 백업합니다. 기존 MFA에는 이전 호스트 링이 필요하고 유효 TOTP/등록 확인만 기존 암호문을 업그레이드합니다. 복구 코드만으로는 마이그레이션되지 않습니다. 마이그레이션/재등록 후에만 `AllowLegacyMfaProtection`을 끕니다. OIDC metadata/backchannel은 HTTPS를 요구하며 보안 정책은 리디렉션을 거부합니다. SMTP 재설정은 기본 STARTTLS 및 query 없는 HTTPS URL을 사용합니다. 인증서 검증을 우회하지 않습니다.
+
+```json
+{
+  "EnterpriseIdentity": {
+    "DataProtectionKeyPath": "/app/data/data-protection-keys",
+    "DataProtectionApplicationName": "HsSqlAgent",
+    "DataProtectionCertificate": { "Path": "/run/secrets/dp.pfx" },
+    "DataProtectionPreviousCertificates": [],
+    "AllowLegacyMfaProtection": true
+  }
+}
+```
+
+`EnterpriseIdentity__DataProtectionCertificate__Password`
+
+[ASP.NET Core 통합](/ko/docs/integration/aspnet-core)
