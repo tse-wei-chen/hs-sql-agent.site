@@ -1,0 +1,54 @@
+---
+title: "Quick Start"
+description: "Quick Start — hs-sql-agent"
+sidebar:
+  group: Getting Started
+  order: 20
+---
+
+## Fresh installations
+
+Standalone uses SQLite and process-local providers. The initializer creates appsettings.json and five independent signing/protection secrets in .env (mode 600). Edit the JSON before starting; open http://localhost:8080 to finish first-run setup. The default host port is bound to loopback.
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Distributed uses PostgreSQL and a single Redis primary. The initializer creates appsettings.distributed.json and .env.distributed (six secrets, including the PostgreSQL password). All six Redis capabilities are explicit, including DmlApprovalStore. PostgreSQL and Redis have persistent storage and no published host ports. The example has no Redis password on its isolated network; configure authentication and TLS for external/shared networks. It is a single-host reference, not an HA or multi-replica guarantee. Do not run both profiles together.
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+The isolated demo listens on 8081, uses a separate Admin Store and read-only sample database, and does not issue an MCP key automatically.
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+For external access, configure AllowedHosts, Mcp.PublicEndpoint (including /mcp), PasswordReset.BaseUrl, TLS and trusted proxy/port routing before publishing first-run signup. Use a least-privileged target DB account. For a compatible published image, set HSSQLAGENT_IMAGE and omit the build overlay.
+
+
+
+## Non-root runtime
+
+The image uses UID/GID 1654:1654. Prepare only application-owned data paths, including SQLite WAL/SHM, audit and Data Protection rings. Never recursively chown the entire distributed tree or regenerate keys. Preserve the old host/root-home ring and discriminator for legacy MFA. For rootless Docker, Desktop or user namespaces verify the effective identity. Before startup verify readable config and writable data.
+
+
+## Production transport
+
+For external access set `Authentication:AllowLoopbackHttp=false` and configure HTTPS/trusted forwarding before the middleware. Protected Admin REST, MCP, host-session and OIDC callback reject HTTP with 403, without redirect. The explicit localhost/127.0.0.1 exception requires actual loopback isolation. Webhook has a separate HTTPS policy. `AdminDatabase:RequireTls` requires PostgreSQL VerifyFull without Unix sockets/GSS; `RequireRedisTls` checks all six enabled Redis consumers. Actual handshakes still need verification.
+
+
+[Configuration Reference](/docs/operations/configuration) · [Upgrade Guide](/docs/reference/upgrade-guide) · [ASP.NET Core](/docs/integration/aspnet-core)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

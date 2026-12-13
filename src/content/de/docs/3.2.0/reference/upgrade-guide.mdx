@@ -1,0 +1,93 @@
+---
+title: "Upgrade-Leitfaden"
+description: "Upgrade-Leitfaden — hs-sql-agent"
+sidebar:
+  group: Reference
+  order: 144
+---
+
+## 3.1.0 → 3.2.0
+
+### Upgrade-Checkliste
+
+Genehmigungen entleeren und ungewisse Ergebnisse abgleichen, Daten und Schlüssel sichern, alle MCP-Authentifizierungsreplikate gemeinsam aktualisieren. Alte Management-Schlüssel mit Berechtigungsarrays mit geprüftem explizitem Ressourcenbereich neu ausstellen; historische Vorgängerschlüssel in der Übergangsfrist widerrufen/neu ausstellen. Browser-Anmeldung erneut durchführen. Alte/neue Data-Protection-Ringe erhalten; ohne geprüfte Wiederherstellung keine alten Binärdateien auf migrierte MFA- oder Rotationsmarker-Daten anwenden.
+
+## Non-root-Laufzeit
+
+Das Image läuft mit UID/GID 1654:1654. Nur Anwendungspfade wie SQLite WAL/SHM, Audit und Data-Protection-Ringe vorbereiten. Nicht den gesamten verteilten Datenbaum rekursiv umbesitzen oder Schlüssel neu erzeugen. Alten Host-/Root-Home-Ring und Diskriminator für historisches MFA erhalten. Bei Rootless Docker, Desktop oder User-Namespaces effektive Identität prüfen, vor Start Lesbarkeit der Konfiguration und Schreibbarkeit der Daten testen.
+
+
+## Bestehende Bereitstellungen migrieren
+
+Node.js 22 und Docker Compose sind erforderlich. Ursprüngliche env-Datei und Datenverzeichnis müssen vorhanden sein; verwenden Sie dieselben Variablensubstitutionen wie zuvor. Das Werkzeug nutzt die von Compose aufgelöste Konfiguration und schreibt ein privates .migration/ (Verzeichnis 700, Dateien 600). Vollständige native Verbindungszeichenfolgen und Geheimnisbytes bleiben erhalten. Ungültige Schlüssel und Überschreiben werden verweigert; keine Container oder Datenbankschreibvorgänge werden gestartet. Für eine alte verteilte Konfiguration verwenden Sie distributed.
+
+```bash
+node scripts/migrate-deployment.mjs standalone /path/to/old-deployment /path/to/old-deployment/.env hs-sql-agent:local
+```
+
+Stoppen Sie vor der Umschaltung alte Worker, klären Sie offene Freigaben und ungewisse Ergebnisse, sichern Sie Daten und sämtliche Schlüssel und vergleichen Sie die tatsächliche Konfiguration vertraulich. Neues Compose bindet nur Loopback und veröffentlicht keine PostgreSQL-/Redis-Ports; überprüfen Sie externe Routen und Metriken. Alter Redis-Arbeitsspeicherzustand wird nicht übertragen, der Freigabespeicher nicht automatisch gewechselt. Bewahren Sie PostgreSQL-Datenbank, Benutzer, Passwort und Mount-Pfad. Bestehende Bootstrap-Deklarationen können verwaltete Schlüssel erneut aktivieren; prüfen Sie diese. Betreiben Sie nie alte und neue Schreibprozesse gleichzeitig und löschen Sie keine Originaldaten.
+
+Vor der vorbereiteten Migration nur der Anwendungsgruppe Lesezugriff auf Konfiguration und Secrets geben. PostgreSQL-Passwort und Daten, Redis-Daten und privates Elternverzeichnis erhalten. Zuerst Symlinks und Besitzer prüfen.
+
+```bash
+sudo chgrp 1654 .migration/appsettings.json .migration/secrets .migration/secrets/*
+chmod 640 .migration/appsettings.json .migration/secrets/*
+chmod 750 .migration/secrets
+```
+
+```bash
+cd /path/to/old-deployment
+docker compose -f .migration/compose.json run --rm --no-deps hs-sql-agent config validate
+docker compose -f .migration/compose.json up -d --wait
+docker compose -f .migration/compose.json exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+Das Werkzeug deckt mitgelieferte alte Compose-Zuordnungen ab, keine benutzerdefinierten Dateien, Laufzeitüberschreibungen, weiteren Schlüsselringeinträge oder externen Geheimnisanbieter. CI prüft den Konfigurationswechsel mit demselben kompatiblen Image und persistentem Speicher, nicht beliebige historische Versions- oder Schema-Upgrades. Befolgen Sie die releasespezifische Upgrade-Anleitung und prüfen Sie Zugriffe vor Wiederaufnahme des Verkehrs.
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)
+
+---
+
+## 2.0.6 → 3.0.0
+
+Diese Hauptversion ändert Geheimnisschutz, Genehmigungsspeicher und Commit-Nachweise. Aktualisieren Sie alle DML-Worker gemeinsam. Ein Mischbetrieb alter und neuer Versionen ist unsicher.
+
+## Vor der Bereitstellung
+
+1. Sichern Sie Admin Store und Betriebsgeheimnisse. Stoppen Sie neue DML-Vorschauen, erledigen oder verwerfen Sie Pending-Anfragen und klären Sie Executing-Anfragen nach dem bestehenden Betriebsverfahren. Markieren Sie ungewisse Ausführungen niemals nur für die Migration als abgeschlossen.
+2. Schließen Sie historische Witness-Prüfungen ab. Alte verschlüsselte Fortsetzungsdaten werden auch in abgeschlossenen Datensätzen unlesbar. Bewahren Sie Sicherung und alte Anwendung für ausschließlich lesende Untersuchungen auf.
+3. Führen Sie `openssl rand -base64 32` dreimal separat aus. Setzen Sie die unabhängigen Werte in `DB_ENCRYPTION_KEY`, `DML_ENCRYPTION_KEY` und `DML_FINGERPRINT_KEY`. Behalten Sie `HMAC_KEY` für bestehende MCP-Schlüssel bei und trennen Sie Schutzschlüssel von HMAC-/JWT-Signaturgeheimnissen.
+4. Stoppen Sie alle alten DML-Worker, wenden Sie SQLite- oder PostgreSQL-Migrationen an und stellen Sie alle Knoten mit denselben Schlüsselringen und demselben Fingerprint-Schlüssel bereit. Fehlende, ungültige oder wiederverwendete Schlüssel verhindern den Start.
+5. Geben Sie bestehende DB-Passwörter über Verwaltungs-UI/API oder Bootstrap erneut ein. Alte Entschlüsselung und automatische Konvertierung sind nicht verfügbar. Leere Passwörter bleiben bei entsprechenden Providern unterstützt.
+6. Geben Sie `Bootstrap:Databases:*:McpKeys:*:Key` ausdrücklich an. Startvorgänge erzeugen und protokollieren keine Schlüssel mehr. Widerrufen Sie über Logs offengelegte Schlüssel.
+7. Prüfen Sie Verbindung, Doctor, MCP-Abfragen und neu angezeigtes sowie genehmigtes DML, bevor Sie den Verkehr wieder freigeben.
+
+## Inkompatible Änderungen an Genehmigungen und Admin Store
+
+Beide Provider verweigern die Migration bei dauerhaften Pending-/Executing-Genehmigungen. `AdmissionProtocolVersion` erhält den Standardwert 0; eine DB-CHECK-Bedingung erlaubt Pending/Executing nur ab Protokoll 1. Historische Endzustandsnachweise bleiben erhalten. Dies schließt den alten Zulassungspfad im Admin Store, entzieht aber keine direkten Rechte auf der Ziel-DB.
+
+Eigene `IDmlApprovalChallengeStore`-Implementierungen müssen `TryPromoteAsync` atomar und vollständig oder gar nicht ausführen. Einzelanweisungen und Stapel nutzen die Aggregat-Promotion. Aufeinanderfolgendes Löschen und Hinzufügen ist unsicher.
+
+Redis verwendet `{dml-approval}:` und eine `hs-sql-agent.dml-challenge`-Hülle (`SchemaVersion=1`), inkompatibel mit alten Schlüsseln. Dauerhafte Fortsetzung nutzt die verschlüsselte Hülle `hs-sql-agent.dml-resume` (`SchemaVersion=1`). Ein expliziter Version-0-Leser erhält alte Flags, ohne Zustimmung zu erfinden oder alte Geheimtexte entschlüsselbar zu machen. Unbekannte oder beschädigte Versionen werden vor Ziel-SQL abgewiesen. Fehlendes `ApprovalPlanBinding` erfordert neue Vorschau und Zustimmung. Verbrauchte Nonces dürfen nicht erneut verwendet werden.
+
+## Ausführung und Compiler
+
+- Bei gefordertem selektivem Filter lehnen `UPDATE`/`DELETE` immer wahre Prädikate wie `WHERE 1=1` ab. Verwenden Sie einen tatsächlichen Filter oder eine ausdrückliche Volltabellenberechtigung.
+- Eingaben sind auf 4,194,304 UTF-16-Einheiten und 131,072 Token ohne End begrenzt. Typisierte Ressourcenfehler begrenzen außerdem AST, Tiefe, Ausgabe, Arbeit, Fristen und Allokationen. Iterative Verarbeitung verspricht keine unbegrenzte Tiefe oder neue Dialekte.
+- Optionale unveränderliche Schemasnapshots prüfen Namen und nachweisbare Typfamilien und binden ihren Digest an den Plan. Schemagestütztes DML erfordert eine aktuelle Frischeprüfung. Standardmäßig wird kein Snapshot erfasst.
+- `dml.commit_outcome_unknown` und `dml.rollback_outcome_unknown` sind getrennte, nicht wiederholbare Ergebnisse. Bewahren Sie Nachweise auf und klären Sie sie unabhängig. Fehlende Redis-Schlüssel oder Witnesses beweisen keinen Rollback.
+- Die fünf eingebauten MCP-Tools, vier standardmäßigen Lesetools, optionales DML, menschliche Genehmigung und erneute Prüfung vor Commit bleiben erhalten.
+
+## Optionale Ausführungssperre auf dem Ziel
+
+`AddHsSqlAgentNativeDmlSchemaFreshness()` und `AddHsSqlAgentTargetExecutionFence()` müssen ausdrücklich aktiviert werden. Stellen Sie Tabellen und Rechte bereit und beweisen Sie, dass alte Zugangsdaten und Sitzungen keine Änderungen mehr zulassen. SQLite erfordert Isolation durch Betriebssystem oder Prozesse.
+
+Jeder eingebundene Commit führt auf der tatsächlichen Verbindung zwei zusätzliche, zurückgerollte Bereitschaftstransaktionen aus und liest danach Admission und Witness unabhängig. Nur Oracles Witness-Eindeutigkeitsdiagnose nutzt READ COMMITTED; alle anderen Phasen verwenden SERIALIZABLE. Fehlende oder widersprüchliche Beweise bedeuten ein ungewisses Ergebnis, keine Wiederholungserlaubnis. Das Verfahren garantiert weder die Einbindung aller Worker noch die automatische Klärung eines noch aktiven Executing-Workers.
+
+## Rückkehr zu einer älteren Version
+
+Zulassungs- und Geheimnisschutzmigrationen sind einseitig. Kehren Sie sie nicht mit `dotnet ef database update` um. Stoppen Sie DML-Worker, klären Sie offene Genehmigungen und stellen Sie gemeinsam eine kompatible Sicherung vor dem Upgrade, alte Binärdateien und Geheimnisse wieder her.
+
+- [Migration](https://github.com/tse-wei-chen/hs-sql-agent/blob/v3.0.0/docs/v3-migration.md)
+- [Geheimnisschutz und Schlüsselwechsel](https://github.com/tse-wei-chen/hs-sql-agent/blob/v3.0.0/docs/secret-protection-upgrade.md)
+- [Umstellung der Zielsperre](https://github.com/tse-wei-chen/hs-sql-agent/blob/v3.0.0/docs/v3-target-fence-cutover.md)

@@ -1,0 +1,142 @@
+---
+title: "分散デプロイ"
+description: "分散デプロイ — hs-sql-agent"
+sidebar:
+  group: Operations
+  order: 110
+---
+
+## 新規インストール
+
+単体構成は SQLite とプロセス内の調整機能を使用します。初期化では appsettings.json と、独立した署名・暗号鍵 5 個を含む .env（権限 600）が作成されます。起動前に JSON を編集し、http://localhost:8080 で初回設定を完了してください。既定のポート公開先はループバックのみです。
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+分散構成は PostgreSQL と単一の Redis プライマリを使います。appsettings.distributed.json と .env.distributed（PostgreSQL パスワードを含む秘密情報 6 個）が生成されます。DmlApprovalStore を含む六つの Redis 機能を明示的に選択します。PostgreSQL と Redis のデータは永続化され、ホストにポートを公開しません。隔離ネットワーク内の Redis は既定でパスワードなしです。外部・共有ネットワークでは認証と TLS を設定してください。単一ホストの参考構成であり、HA や複数レプリカの保証ではありません。両構成を同時に起動しないでください。
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+デモは 8081 を使用し、独立した管理データベースと読み取り専用サンプル DB を備えます。MCP キーは自動発行されません。
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+外部公開前に AllowedHosts、/mcp を含む Mcp.PublicEndpoint、PasswordReset.BaseUrl、TLS と信頼できるプロキシ・ポート経路を設定し、初回登録を直接公開しないでください。対象 DB は最小権限のアカウントを使用します。互換性のある公開イメージでは HSSQLAGENT_IMAGE を設定し、ビルド用オーバーレイを省略します。
+
+
+
+## 設定と秘密情報
+
+通常の設定は JSON、インフラは Compose、秘密情報は保護された設定プロバイダーで管理します。生成される $schema は deploy/appsettings.schema.json を参照し、補完と型チェックを支援しますが、統合済み設定、参照解決、接続の可否は検証しません。
+
+Connections に接続を定義し、各機能から名前で参照します。同じ機能に旧 Provider／ConnectionString と名前付き参照を混在させると失敗します。PostgreSQL／Redis はパスワードを別途注入するか、完全な接続文字列を注入してください。両方にパスワードを指定してはいけません。SQLite は個別パスワードをサポートしません。共有 Redis 設定は他機能の自動有効化や接続プールの共有を意味しません。
+
+```json
+{
+  "Connections": {
+    "admin": {
+      "Provider": "Postgres",
+      "ConnectionString": "Host=postgres;Port=5432;Database=hsqlagent;Username=agent;SSL Mode=VerifyFull"
+    },
+    "redis-main": {
+      "Provider": "Redis",
+      "ConnectionString": "redis:6379"
+    }
+  },
+  "AdminDatabase": {
+    "Connection": "admin"
+  },
+  "CacheConfig": {
+    "Connection": "redis-main"
+  },
+  "RateLimiter": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "SecurityPolicySync": {
+    "Connection": "redis-main"
+  },
+  "OutboundDeliverySync": {
+    "Connection": "redis-main"
+  },
+  "SqlConcurrency": {
+    "Connection": "redis-main",
+    "FailureMode": "FailClosed"
+  },
+  "DmlApprovalStore": {
+    "Connection": "redis-main"
+  }
+}
+```
+
+以下の空欄は項目の例で、利用可能な鍵ではありません。新規インストール時の JSON の鍵リング ID は db-1 と dml-1 です。
+
+```dotenv
+Connections__admin__Password=
+Connections__redis-main__Password=
+```
+
+単体サービスの設定優先順位は低い順に基本 JSON、環境別 JSON、開発用 User Secrets、/run/secrets のファイル、環境変数、コマンドライン引数です。ファイル名・環境変数には二重アンダースコアのパスを使用します。組み込みホストは設定プロバイダーを自ら管理し、単体サービスの秘密ファイルやライフサイクル端点を自動登録しません。変更後は再起動してください。
+
+
+
+## 本番のトランスポート
+
+外部公開時は `Authentication:AllowLoopbackHttp=false` とし、ミドルウェアの前に HTTPS と信頼済み転送を構成します。保護対象の Admin REST、MCP、ホストセッション、OIDC コールバックは HTTP をリダイレクトせず 403 で拒否します。localhost/127.0.0.1 の例外には実際のループバック隔離が必要です。Webhook には別の HTTPS ポリシーがあります。`AdminDatabase:RequireTls` は PostgreSQL VerifyFull、Unix ソケット/GSS なしを要求し、`RequireRedisTls` は有効な 6 種の Redis 利用機能を検査します。実際の接続も検証してください。
+
+
+## 非 root 実行
+
+イメージは UID/GID 1654:1654 で動作します。SQLite WAL/SHM、監査、Data Protection 鍵リングなどアプリ所有のパスだけを準備し、分散データ全体の再帰的 chown や鍵の再生成は禁止です。旧 MFA 用にホスト/root ホームの鍵リングと discriminator を保持します。Rootless Docker、Desktop、ユーザー名前空間では実際の ID を確認し、起動前に設定の読み取りとデータの書き込みを検証します。
+
+
+## 設定検証と診断
+
+対応イメージを用意し、起動前に config validate を実行します。正式な Hosting 登録、選択済み設定、Webhook、接続文字列を検証し、依存先への接続、移行、リソース作成は行いません。起動後の config doctor は管理 DB に SELECT 1、異なる Redis 接続ごとに PING を実行します。SQLite ファイルが存在しなければ失敗し、作成はしません。終了コードは 0 が成功、1 が失敗、2 が使用法の誤りです。完全なスキーマ、対象 SQL、承認結果、SMTP、OIDC、外部経路は保証しません。分散構成では起動時と同じ Compose オプションを指定します。
+
+```bash
+docker compose run --rm --no-deps hs-sql-agent config validate
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+
+
+## ライフサイクルと Kubernetes
+
+GET /health/live は HTTP が応答可能なら依存先に関係なく 200 を返します。GET /health/ready は初期化済み管理 DB と選択された Redis の確認成功後に 200、それ以外（期限切れ・停止中を含む）は 503 です。バックグラウンド確認は 10 秒ごと、25 秒で失効し、プローブごとに接続を作りません。対象 DB の可用性までは保証しません。ホストの停止猶予は 45 秒、Compose／Kubernetes は 60 秒です。保守前に新規作業を止め、承認を解決し、不確定な実行結果を照合してください。全 DML、セッション、メトリクスの完了を保証するものではありません。
+
+Kubernetes の参考構成は単一レプリカ、Recreate、PVC、ConfigMap、読み取り専用 Secret、UID/GID 1654、読み取り専用ルートとネイティブプローブを使用します。CSI の権限、TLS／Ingress、RBAC、Secret 暗号化を確認し、対応する公式 GHCR イメージを固定（ダイジェスト推奨）してください。レジストリ検証は署名検証ではありません。新規 DB のみ初期化し、プローブ用に AllowedHosts に localhost を残します。移行とセッション経路を別途検証するまでスケールやローリング更新を行わないでください。設定変更後は再起動し、PVC と鍵を共に保全します。CI はマニフェストと同等の制限付き Docker 実行を検証し、実 Kubernetes クラスターの検証ではありません。
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+適用する前に deploy/kubernetes/deployment.yaml のイメージのプレースホルダーを互換性のある公式イメージに置き換えてください。
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+
+
+[アップグレードガイド](/ja/docs/reference/upgrade-guide)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

@@ -1,0 +1,54 @@
+---
+title: "快速開始"
+description: "快速開始 — hs-sql-agent"
+sidebar:
+  group: Getting Started
+  order: 20
+---
+
+## 全新安裝
+
+單機模式使用 SQLite 與程序內的協調服務。初始化會建立 appsettings.json 及僅包含五組獨立簽署／加密金鑰的 .env（權限 600）。啟動前先編輯 JSON，開啟 http://localhost:8080 完成首次設定。預設主機連接埠僅綁定本機回送介面。
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+分散式模式使用 PostgreSQL 與單一 Redis 主節點，產生 appsettings.distributed.json 與 .env.distributed（六組機密，包含 PostgreSQL 密碼）。六種 Redis 能力均明確選用，包含 DmlApprovalStore。PostgreSQL、Redis 資料皆持久化，且不對主機公開連接埠。預設 Redis 僅位於隔離網路，未設密碼；外部或共享網路須另設驗證與 TLS。這是單主機部署範本，不代表高可用或多副本支援；勿同時執行兩種模式。
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+展示環境使用 8081、獨立管理資料庫及唯讀範例資料庫，不會自動核發 MCP 金鑰。
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+對外開放前設定 AllowedHosts、包含 /mcp 的 Mcp.PublicEndpoint、PasswordReset.BaseUrl、TLS 與可信代理／連接埠路由，避免直接暴露首次註冊。目標資料庫使用最小權限帳號。使用相容正式映像時設定 HSSQLAGENT_IMAGE 並省略建置覆寫檔。
+
+
+
+## 非 root 執行
+
+映像預設以 UID/GID 1654:1654 執行。僅準備應用程式自有資料路徑，包括 SQLite WAL/SHM、稽核及 Data Protection 金鑰環。禁止遞迴 chown 整個分散式資料樹或重新產生金鑰。保留舊宿主／root 家目錄金鑰環與 discriminator 供舊 MFA 使用。Rootless Docker、Desktop 或使用者命名空間須確認實際身分。啟動前確認設定可讀及資料可寫。
+
+
+## 正式環境傳輸
+
+對外開放設定 `Authentication:AllowLoopbackHttp=false`，在 middleware 前配置 HTTPS 與可信代理轉送。受保護的 Admin REST、MCP、宿主工作階段及 OIDC 回呼拒絕 HTTP（403，不重新導向）。localhost/127.0.0.1 明確例外須實際隔離網路。Webhook 有獨立 HTTPS 策略。`AdminDatabase:RequireTls` 要求 PostgreSQL VerifyFull、不使用 Unix socket/GSS；`RequireRedisTls` 檢查全部六種已啟用 Redis 使用端，仍須驗證實際交握。
+
+
+[設定參考](/zh-hant/docs/operations/configuration) · [升級指南](/zh-hant/docs/reference/upgrade-guide) · [ASP.NET Core](/zh-hant/docs/integration/aspnet-core)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)

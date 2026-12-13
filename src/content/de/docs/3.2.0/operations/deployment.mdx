@@ -1,0 +1,87 @@
+---
+title: "Bereitstellung"
+description: "Bereitstellung — hs-sql-agent"
+sidebar:
+  group: Operations
+  order: 100
+---
+
+## Neuinstallation
+
+Die Einzelinstanz verwendet SQLite und prozesslokale Koordination. Die Initialisierung erstellt appsettings.json und .env (Berechtigung 600) mit fünf unabhängigen Signatur- und Schutzschlüsseln. Bearbeiten Sie JSON vor dem Start und schließen Sie die Ersteinrichtung unter http://localhost:8080 ab. Der Host-Port ist standardmäßig nur an die Loopback-Schnittstelle gebunden.
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Die verteilte Konfiguration nutzt PostgreSQL und einen einzelnen Redis-Primärknoten. Sie erzeugt appsettings.distributed.json und .env.distributed (sechs Geheimnisse einschließlich PostgreSQL-Passwort). Alle sechs Redis-Funktionen einschließlich DmlApprovalStore werden ausdrücklich ausgewählt. PostgreSQL und Redis speichern Daten persistent und veröffentlichen keine Host-Ports. Redis hat im isolierten Netzwerk standardmäßig kein Passwort; konfigurieren Sie Authentifizierung und TLS für externe oder gemeinsame Netzwerke. Dies ist eine Einzelhost-Referenz, keine Hochverfügbarkeits- oder Mehrreplikatgarantie. Starten Sie beide Varianten nicht gleichzeitig.
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+Die isolierte Demo nutzt Port 8081, eine eigene Verwaltungsdatenbank und eine schreibgeschützte Beispieldatenbank. Sie stellt keine MCP-Schlüssel automatisch aus.
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+Konfigurieren Sie vor externem Zugriff AllowedHosts, Mcp.PublicEndpoint (mit /mcp), PasswordReset.BaseUrl, TLS und vertrauenswürdiges Proxy-/Port-Routing; veröffentlichen Sie nicht die Erstregistrierung. Verwenden Sie ein minimal berechtigtes Ziel-DB-Konto. Für ein kompatibles veröffentlichtes Image setzen Sie HSSQLAGENT_IMAGE und lassen die Build-Overlay-Datei weg.
+
+
+
+## Non-root-Laufzeit
+
+Das Image läuft mit UID/GID 1654:1654. Nur Anwendungspfade wie SQLite WAL/SHM, Audit und Data-Protection-Ringe vorbereiten. Nicht den gesamten verteilten Datenbaum rekursiv umbesitzen oder Schlüssel neu erzeugen. Alten Host-/Root-Home-Ring und Diskriminator für historisches MFA erhalten. Bei Rootless Docker, Desktop oder User-Namespaces effektive Identität prüfen, vor Start Lesbarkeit der Konfiguration und Schreibbarkeit der Daten testen.
+
+
+## Transport im Produktivbetrieb
+
+Für externe Nutzung `Authentication:AllowLoopbackHttp=false` setzen und HTTPS/vertrauenswürdige Weiterleitung vor der Middleware konfigurieren. Geschützte Admin REST-, MCP-, Host-Sitzungs- und OIDC-Callback-Routen lehnen HTTP mit 403 ohne Umleitung ab. Die localhost/127.0.0.1-Ausnahme erfordert tatsächliche Loopback-Isolation. Webhook hat eine eigene HTTPS-Richtlinie. `AdminDatabase:RequireTls` verlangt PostgreSQL VerifyFull ohne Unix-Socket/GSS; `RequireRedisTls` prüft alle sechs aktivierten Redis-Verbraucher. Reale Handshakes gesondert prüfen.
+
+
+## Konfigurationsprüfung und Diagnose
+
+Führen Sie config validate vor dem Start mit dem kompatiblen Image aus. Die normale Hosting-Registrierung prüft ausgewählte Einstellungen, Webhook-Optionen und Verbindungssyntax, ohne Abhängigkeiten zu kontaktieren, Migrationen oder Provisionierung auszuführen. Nach dem Start prüft config doctor SELECT 1 im Verwaltungsspeicher und PING je unterschiedlicher Redis-Verbindung. Fehlt die SQLite-Datei, schlägt die Diagnose fehl und legt sie nicht an. Exitcodes: 0 erfolgreich, 1 fehlgeschlagen, 2 falscher Aufruf. Die Prüfungen garantieren weder vollständige Schemakompatibilität noch Ziel-SQL, Freigabeergebnisse, SMTP, OIDC oder öffentliche Routen. Verwenden Sie verteilt dieselben Compose-Optionen wie beim Start.
+
+```bash
+docker compose run --rm --no-deps hs-sql-agent config validate
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+
+
+## Lebenszyklus und Kubernetes
+
+GET /health/live liefert 200, solange HTTP antwortet, unabhängig von Abhängigkeiten. GET /health/ready liefert 200 nach erfolgreicher Prüfung des initialisierten Verwaltungsspeichers und ausgewählter Redis-Verbindungen, sonst 503, auch bei abgelaufener Prüfung und beim Herunterfahren. Prüfungen laufen alle 10 Sekunden im Hintergrund und verfallen nach 25 Sekunden; HTTP-Anfragen öffnen keine eigenen Verbindungen. Zugriff auf Zieldatenbanken wird nicht garantiert. Der Host hat 45 Sekunden zum Herunterfahren, Compose/Kubernetes 60 Sekunden. Stoppen Sie neue Arbeit vor Wartung, klären Sie offene Freigaben und ungewisse Ausführungsergebnisse. Ein kontrollierter Stopp garantiert nicht den Abschluss aller DML-Vorgänge, Sitzungen oder Metriken.
+
+Die Kubernetes-Referenz nutzt eine Replik, Recreate, PVC, ConfigMap, schreibgeschützt eingehängte Secrets, UID/GID 1654, schreibgeschütztes Root-Dateisystem und native Probes. Prüfen Sie CSI-Berechtigungen, TLS/Ingress, RBAC und Secret-Verschlüsselung. Fixieren Sie ein kompatibles offizielles GHCR-Image (Digest bevorzugt); Registry-Prüfung ist keine Image-Signaturprüfung. Initialisieren Sie nur neue Datenbanken und behalten Sie localhost in AllowedHosts für die Probes. Ohne separat geprüfte Migration und Sitzungsweiterleitung dürfen Sie nicht skalieren oder rollierend aktualisieren. Nach Änderungen neu starten; PVC und Schlüssel gemeinsam sichern. CI prüft Manifest-Rendering und äquivalent eingeschränkte Docker-Ausführung, keinen echten Kubernetes-Cluster.
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+Ersetzen Sie den Image-Platzhalter in deploy/kubernetes/deployment.yaml vor dem Anwenden durch das kompatible offizielle Image.
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+
+
+[Konfigurationsreferenz](/de/docs/operations/configuration) · [Verteilte Bereitstellung](/de/docs/operations/distributed-deployment) · [Upgrade-Leitfaden](/de/docs/reference/upgrade-guide)
+
+[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md)
