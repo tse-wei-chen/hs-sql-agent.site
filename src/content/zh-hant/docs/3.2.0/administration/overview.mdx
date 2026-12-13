@@ -1,0 +1,82 @@
+---
+title: 管理介面概覽
+description: 了解如何管理資料庫存取、MCP 憑證、身分驗證、授權、稽核、安全政策與執行環境。
+sidebar:
+  group: 管理
+  order: 70
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+管理介面是 hs-sql-agent 的操作控制中心。管理者在這裡決定 MCP 用戶端可連到哪些資料庫、可使用哪些工具與資料表，以及 SQL 要套用哪些安全政策；MCP 用戶端則使用另一套身分驗證機制，透過 `/mcp` 端點連線。
+
+<CardGrid columns={2}>
+  <DocCard title="Database Management" icon="DB" href="/zh-hant/docs/administration/database-management" description="註冊資料庫連線、測試連線狀態，並決定 MCP 金鑰可綁定哪些資料庫。" />
+  <DocCard title="MCP Keys" icon="KEY" href="/zh-hant/docs/administration/mcp-keys" description="簽發、輪替與撤銷 MCP 金鑰，設定權限範圍，並產生用戶端設定。" />
+  <DocCard title="Semantic Metadata" icon="AI" href="/zh-hant/docs/administration/semantic-metadata" description="替結構探索補上易讀名稱、說明、同義詞、關聯與指標，讓 Agent 更穩定地理解資料。" />
+  <DocCard title="Custom Tools" icon="SQL" href="/zh-hant/docs/administration/custom-tools" description="將受治理的 SQL 操作發布成具名 MCP 工具，同時保留執行階段的政策限制。" />
+  <DocCard title="Security" icon="SEC" href="/zh-hant/docs/security/overview" description="了解身分驗證、授權、資料表與工具範圍、失敗即拒絕的 SQL 政策，以及稽核邊界。" />
+  <DocCard title="Operations" icon="OPS" href="/zh-hant/docs/operations/configuration" description="設定部署、共用狀態、可觀測性、資料保留、限制與正式環境的執行行為。" />
+</CardGrid>
+
+## 身分、治理與維運
+
+<CardGrid columns={3}>
+  <DocCard title="成員與角色" icon="USR" href="/zh-hant/docs/administration/members-roles" description="建立管理端成員、指派角色、撤銷工作階段，並安全管理角色生命週期。" />
+  <DocCard title="權限" icon="RBAC" href="/zh-hant/docs/administration/permissions" description="了解管理端控制器實際採用的「權限路徑 + 動作」授權模型。" />
+  <DocCard title="稽核" icon="AUD" href="/zh-hant/docs/administration/audit" description="搜尋、彙總與匯出稽核紀錄，並管理執行階段與安全事件的保留政策。" />
+  <DocCard title="安全政策" icon="POL" href="/zh-hant/docs/administration/security-policies" description="管理查詢、DML、每把金鑰的速率限制，以及 SQL 並行執行限制。" />
+  <DocCard title="運作狀態" icon="P95" href="/zh-hant/docs/administration/operability" description="檢視執行指標、資料庫健康狀態、金鑰使用情形與外送結果。" />
+  <DocCard title="Admin HTTP API" icon="API" href="/zh-hant/docs/reference/api-reference" description="查看內建管理介面所使用的 hs-sql-agent 控制器路由與授權邊界。" />
+</CardGrid>
+
+## 建議的管理流程
+
+<Flow items={["註冊資料庫", "簽發 MCP 金鑰", "設定工具/資料表範圍", "補充語意中繼資料", "連接用戶端", "監看與稽核"]} />
+
+1. 註冊並驗證 Agent 要存取的資料庫連線。
+2. 簽發一把綁定該資料庫的 MCP 金鑰，只允許用戶端實際需要的工具與資料表。
+3. 當原始結構名稱不足以讓 Agent 穩定理解資料時，再補充語意中繼資料。
+4. 產生用戶端設定，透過公開的 Streamable HTTP `/mcp` 端點連線。
+5. 使用稽核與運作狀態頁面觀察執行情形，必要時再收緊政策。
+
+<Callout type="info" title="管理介面驗證與 MCP 驗證是兩個獨立邊界">
+管理員帳號用來操作管理介面；MCP 用戶端則使用 MCP 金鑰。授予某個使用者管理員權限，不會自動替他建立 MCP 憑證；MCP 金鑰也不能拿來登入管理介面。
+</Callout>
+
+## MCP 金鑰生命週期
+
+MCP 金鑰在簽發、輪替或複製時，介面可以產生支援格式的 Streamable HTTP 用戶端設定。明文密鑰只會在該次操作的對話框中顯示一次，之後無法再次查看。
+
+關閉對話框前，請先複製需要的設定與密鑰。
+
+## 內嵌 UI 與內建身分系統皆為選配
+
+ASP.NET Core host 可以只掛載 HsSqlAgent Admin API，而不提供隨套件附帶的管理 UI。模組化整合使用 `UseHsSqlAgentAdminApi()`，並由 host 自行呼叫 `MapControllers()`；只有需要內建管理介面時才加入 `UseHsSqlAgentAdminUi()`。
+
+Host 也可以透過 `AddHsSqlAgentHostAuthorization(...)` 沿用既有的登入與權限系統，不必安裝 HsSqlAgent 內建的成員、角色、JWT、SMTP 或 OIDC。MCP 則可使用 `AddHsSqlAgentMcp(...)` / `UseHsSqlAgentMcp()` 獨立選擇與掛載。
+
+完整的 hs-sql-agent 元件組裝方式請參考 [ASP.NET Core 整合](/zh-hant/docs/integration/aspnet-core)。
+
+## 工作區、治理與系統管理
+
+依任務導覽並保留既有 canonical permissions 與路由。從資料庫工作區檢查連線、實體 Schema 與情境捷徑；捷徑可見不等於授權。
+
+## 自訂工具工作室
+
+瀏覽 Schema 與參數診斷，明確匯入缺少參數，儲存草稿後測試，保留 decimal 文字、明確 NULL 與空字串。查詢測試顯示有界資料列與原始 JSON，DML 測試僅預覽。發布前審查影響。受限 Management 金鑰通過草稿、manifest 與已發布修訂的資料庫檢查後可執行允許的 GitOps plan/apply；人工發布仍為獨立作業。
+
+## SQL Inspector
+
+選擇資料庫、範圍與已驗證 runtime profile，檢查提交 SQL 與結果的精確識別、診斷來源片段（DML 批次偏移保留原始值）、來源／目標能力、策略及證據。編譯不等於執行授權、影響資料列數證明或核准。
+
+## MCP Playground
+
+在同源 Playground 貼入有範圍的 MCP 金鑰，僅保留於記憶體，不寫入瀏覽器儲存。協商 Streamable HTTP、分頁探索工具、明確送出 JSON 呼叫，使用真實 MCP 傳輸。顯示 HTTP／RPC／工具錯誤及耗時，遵守來源、資料表、工具與限流策略，不透過 Admin token 代理。不支援 Elicitation 或伺服器請求，因此試用請選讀取／查詢工具。
+
+## Safe DML 結果審查
+
+分開查看預覽及已提交筆數，必須有明確提交確認。未知 commit／rollback 不可重試。自訂工具工作室顯示逐句預覽樣本與原始 JSON，不寫入資料。依精確調解請求關聯未確定核准並獨立驗證見證證據；檢查錯誤不等於人工證明。
