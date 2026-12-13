@@ -8,6 +8,8 @@ const releaseVersion = "3.1.0";
 const expectedReleaseOverlays = [
   "sql-compiler/safe-dml.mdx",
   "sql-compiler/sql-support.mdx",
+  "administration/mcp-keys.mdx",
+  "security/overview.mdx",
 ];
 
 async function listDocs(dir) {
@@ -56,7 +58,7 @@ for (const locale of locales) {
     .map(path => relative(join(docsRoot, releaseVersion), path).split(sep).join("/"))
     .sort();
   if (expectedReleaseOverlays.some(slug => !overlays.includes(slug))) {
-    throw new Error(`${locale}: missing a verified ${releaseVersion} SQL Compiler override`);
+    throw new Error(`${locale}: missing a verified ${releaseVersion} release-specific override`);
   }
   if (releaseOverlays && JSON.stringify(overlays) !== JSON.stringify(releaseOverlays)) {
     throw new Error(`${locale}: ${releaseVersion} overlay slugs differ from the English release set`);
@@ -64,4 +66,4 @@ for (const locale of locales) {
   if (locale === "en") releaseOverlays = overlays;
 }
 
-process.stdout.write("Standalone v3 baseline verified: 7 locales × 31 pages; matching v3.1.0 SQL Compiler overlays; no v2 content trees.\n");
+process.stdout.write("Standalone v3 baseline verified: 7 locales × 31 pages; matching v3.1.0 release overlays; no v2 content trees.\n");
