@@ -1,0 +1,105 @@
+---
+title: MCP クライアントの接続
+description: MCP キー発行後に生成済みのクライアント設定をコピーし、DML を有効にする前に Elicitation 対応を確認します。
+sidebar:
+  group: MCP
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent は `/mcp` で **Streamable HTTP** の MCP エンドポイントを公開します。内蔵の管理画面を使う場合、通常は endpoint や header を手作業で組み立てる必要はありません。キー発行後に hs-sql-agent が生成する設定を、そのまま MCP クライアントへ貼り付けます。
+
+<CardGrid columns={3}>
+  <DocCard title="キーを発行" icon="KEY" description="対象データベースに結び付けた MCP キーを作成し、必要に応じてツールとテーブルを絞ります。" />
+  <DocCard title="クライアント設定をコピー" icon="COPY" description="一度だけ表示される Save and connect ダイアログから Claude Desktop、Cursor、Visual Studio Code、Generic HTTP 用設定をコピーできます。" />
+  <DocCard title="DML 対応を確認" icon="FORM" description="DML を呼び出せるキーでは、実際に導入する MCP クライアントが form Elicitation に対応している必要があります。" />
+</CardGrid>
+
+## 推奨する接続手順
+
+<Steps>
+  <Step title="MCP キーを発行">
+**Runtime → MCP Keys** を開き、対象データベース用のキーを作成します。クライアントに必要なツールとテーブルだけを許可してください。
+  </Step>
+  <Step title="一度だけ表示される Save and connect を使う">
+**Issue Key** が成功すると、hs-sql-agent は平文キーと生成済みのクライアント設定をすぐに表示します。管理画面から平文値を取得できるのはこのタイミングだけです。
+  </Step>
+  <Step title="クライアントを選んで設定をコピー">
+**Claude Desktop**、**Cursor**、**Visual Studio Code**、**Generic HTTP** のいずれかを選び、対応する **Copy ... config** を押します。コピーされる JSON には MCP endpoint と `X-MCP-Server-Key` がすでに含まれています。
+  </Step>
+  <Step title="貼り付けて接続し、必要なら DML を確認">
+コピーした JSON を MCP クライアントの設定へ貼り付けて接続します。DML を使う場合は、本番利用前に form Elicitation の拒否・承認の両方を確認してください。
+  </Step>
+</Steps>
+
+<Callout type="warning" title="ダイアログを閉じる前に設定を保存してください">
+サーバーは MCP キーの平文値を保存しません。**Save and connect** を閉じると、保存済みキーの情報だけから同じ平文キーや設定を再生成することはできません。**Rotate** と **Duplicate** は新しい平文キーを作成し、同じ onboarding ダイアログを再表示します。**Edit** では既存のシークレットは再表示されません。
+</Callout>
+
+## 生成設定に使われる公開エンドポイント
+
+クライアント設定の URL は、次のサーバー設定から取得します。
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+対応する環境変数は `Mcp__PublicEndpoint` です。付属の Compose 構成では `MCP_PUBLIC_ENDPOINT` をこの設定へ渡します。
+
+本番用キーを発行する**前に**、実際の MCP クライアントから到達でき、`/mcp` を含む URL を設定してください。管理画面は `GET /api/runtime/client-config` からこの値を読み取り、コピー用の設定へそのまま組み込みます。
+
+<Callout type="warning" title="管理画面の URL から MCP の接続先を推測しないでください">
+管理画面と MCP エンドポイントは、異なる host、port、リバースプロキシのパスを使用する場合があります。Development 以外では HTTP または HTTPS の絶対 URL が必要です。
+</Callout>
+
+## ダイアログが生成する設定
+
+Issue、Rotate、Duplicate の成功後、現在の管理画面には次の 4 つの設定タブがあります。
+
+- **Claude Desktop** — 直接 HTTP 接続用の `mcpServers` エントリ
+- **Cursor** — HTTP `mcpServers` エントリ
+- **Visual Studio Code** — `servers` エントリ
+- **Generic HTTP** — Streamable HTTP 接続オブジェクト
+
+どの形式にも、サーバーで設定した endpoint と今回生成された MCP キーが含まれます。通常は JSON を手作業で組み立てる必要はありません。
+
+## Generic / 手動認証の参照
+
+クライアント側で別の外側の設定形式が必要な場合は、Generic HTTP の出力を参照してください。プロトコル上の認証は次の header です。
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+
+## DML への対応は別に確認する
+
+`/mcp` へ正常に接続できても、**DML の承認に対応しているとは限りません**。
+
+`execute_dml_sql` と公開済みの DML Custom Tools では form Elicitation が必要です。本番で DML を許可する前に、実際に導入するクライアントのバージョンで次の両方を確認してください。
+
+1. Elicitation 要求を拒否し、データ変更がコミットされないことを確認する。
+2. Elicitation 要求を承認し、承認したデータ変更だけが完了することを確認する。
+
+<Callout type="danger" title="Elicitation に対応していないクライアントでは Safe DML を利用できません">
+クライアントが form Elicitation を宣言・実装していない場合、hs-sql-agent は DML を拒否します。読み取り専用クライアントでは、キーを unrestricted のままにせず、利用可能なツールからデータ変更ツールを外してください。
+</Callout>
+
+## 次に読むドキュメント
+
+<CardGrid columns={2}>
+  <DocCard title="MCP ツールリファレンス" icon="REF" href="/ja/docs/mcp/tools-reference" description="組み込みの探索、クエリ、DML ツールが公開する契約を確認します。" />
+  <DocCard title="Safe DML" icon="DML" href="/ja/docs/sql-compiler/safe-dml" description="事前確認、承認内容の固定、対象行の再検証、コミットまでの流れを理解します。" />
+</CardGrid>
+
+## MCP Playground と通信
+
+同一オリジンの Playground に専用読み取り・クエリ MCP キーを貼り付け、メモリだけに保持します。実際の Streamable HTTP をネゴシエートし、ツールを探索して明示的 JSON 呼び出しを送信します。Elicitation／サーバー要求は非対応のため、変更には承認フロー対応のクライアントまたはプロバイダーを使用します。公式 Webhook はクライアント Elicitation を必要としません。本番は最初の要求から HTTPS、正確な公開マウント URL と信頼済み転送を設定します。HTTP は明示的なループバック例外と実際のネットワーク隔離の場合だけ許可します。

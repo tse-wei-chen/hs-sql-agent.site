@@ -33,6 +33,8 @@ const expectedCandidateOverlays = [
   "administration/overview.mdx",
   "getting-started/quick-start.mdx",
   "operations/configuration.mdx",
+  "mcp/client-onboarding.mdx",
+  "mcp/tools-reference.mdx",
   "operations/deployment.mdx",
   "operations/distributed-deployment.mdx",
   "reference/upgrade-guide.mdx",
