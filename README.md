@@ -32,7 +32,7 @@ The documentation site follows the same **development-first** workflow as the [m
 - **Release only:** After verifying the intended product release and content-source mapping, explicitly open a release PR from `develop` to `main`. Review the site diff and deployment impact before merging. Never auto-merge `develop` into `main`.
 - **Emergency hotfix:** Use a reviewed `hotfix/*` PR against `main` only to restore or repair an already-published site, and carry that fix back into `develop` if applicable.
 
-CI validates pull requests targeting `develop` or `main`, and pushes to those integration/release branches. A branch-policy job rejects ordinary feature PRs targeting `main`. The GitHub PR base must still be checked before clicking Merge, and Cloudflare's production branch should remain explicitly configured to `main`.
+CI validates pull requests targeting `develop` or `main`, pushes to `main`, and manual runs. A branch-policy job rejects ordinary feature PRs targeting `main`. The GitHub PR base must still be checked before clicking Merge, and Cloudflare's production branch should remain explicitly configured to `main`.
 
 ## Information architecture
 
@@ -81,7 +81,7 @@ src/components/docs/mdx/
 
 Use those shared components instead of embedding one-off page-specific HTML/JSX whenever a reusable documentation pattern exists.
 
-The retained documentation baseline is **3.0.0**. The **3.1.0** overlays document release-specific SQL, security and MCP key changes. **3.2.0** is pinned to the immutable v3.2.0 product tag commit; it inherits 3.1.0 and overlays changed pages across all seven locales. The production branch must not promote a candidate. Before an owner-reviewed release PR, verify the product tag, pin the actual tagged commit, update the API artifact provenance and mark the manifest `published`. `pnpm run content:release` and `pnpm run deploy` enforce the publication check.
+The retained documentation baseline is **3.0.0**. The **3.1.0** overlays document release-specific SQL, security and MCP key changes. **3.2.0** is pinned to the immutable v3.2.0 product tag commit; it inherits 3.1.0 and overlays changed pages across all seven locales. The production branch must not promote a candidate. Before an owner-reviewed release PR, verify the product tag, pin the actual tagged commit, update the API artifact provenance and mark the manifest `published`. `pnpm run content:release` and `pnpm run deploy` enforce the publication check. **3.3.0** inherits 3.2.0 and updates SQL support, upgrade guidance and Management API provenance in all seven locales.
 
 The public routes deliberately separate stable latest URLs from immutable version URLs:
 
@@ -171,7 +171,7 @@ Before publishing, ensure the configured `site.url` matches the real production 
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` runs on `develop`/`main` pushes and PRs targeting those branches. The Branch policy job rejects feature PRs targeting production `main`; the Quality job checks changed-file formatting, source-of-truth validation, visual contracts, and ESLint; the Build job runs the production static build.
+Quality runs ESLint and checks documentation version neutrality. It checks SVG animations when the visual component, layout, associated styles or checker changes, and on manual runs. Run `pnpm run format:check` locally for Prettier feedback. Build verifies product sources and historical documentation before generating the site and checking SEO. Only candidate previews outside production may skip the published-tag requirement.
 
 The source-of-truth validation is intentionally read-only: CI may reject stale or untraceable content, but it does not rewrite documentation or push commits back to a branch.
 

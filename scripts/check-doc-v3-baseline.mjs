@@ -49,6 +49,14 @@ const expectedCandidateOverlays = [
 ];
 for (const locale of locales) {
   const docsRoot = join(root, locale, "docs");
+  const currentRoot = join(docsRoot, "3.3.0");
+  const current = (await listDocs(currentRoot))
+    .map(path => relative(currentRoot, path).split(sep).join("/"))
+    .sort();
+  const expected = ["reference/api-reference.mdx", "reference/upgrade-guide.mdx", "sql-compiler/sql-support.mdx"];
+  if (JSON.stringify(current) !== JSON.stringify(expected)) {
+    throw new Error(`${locale}: unexpected 3.3.0 overlay set`);
+  }
   const versions = (await readdir(docsRoot, { withFileTypes: true }))
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name);
@@ -99,4 +107,4 @@ for (const locale of locales) {
   if (locale === "en") candidateOverlays = candidate;
 }
 
-process.stdout.write("Standalone v3 baseline verified: 7 locales × 31 pages; matching v3.1.0 and v3.2.0 overlays; no v2 content trees.\n");
+process.stdout.write("Standalone v3 baseline verified: 7 locales × 31 pages; matching v3.1.0 v3.2.0 and v3.3.0 overlays; no v2 content trees.\n");

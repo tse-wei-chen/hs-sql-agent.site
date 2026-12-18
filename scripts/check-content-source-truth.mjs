@@ -58,7 +58,7 @@ const historicalVersions = historicalTags.map(historicalTag =>
   historicalTag.startsWith("v") ? historicalTag.slice(1) : historicalTag
 );
 const sourcesBlock = extract(
-  /sources:\s*{([\s\S]*?)}\s*,?\n}\s+as const;/,
+  /sources:\s*{([\s\S]*?)}\s*,?\r?\n}\s+as const;/,
   "sources"
 );
 const sourceEntries = [
@@ -113,7 +113,7 @@ if (
 }
 
 const errors = [];
-if (version === "3.2.0") {
+if (["3.2.0", "3.3.0"].includes(version)) {
   const apiSource = await readFile(
     join(root, "src/utils/adminApiReference.ts"),
     "utf8"
@@ -247,9 +247,9 @@ for (const path of latestCopyPaths) await checkLatestCopy(path);
 
 // The 3.1.0 release contract does not expose DDL execution, even if the
 // pinned development source contains an internal, opt-in DDL implementation.
-if (version === "3.1.0" || version === "3.2.0") {
+if (version === "3.1.0" || ["3.2.0", "3.3.0"].includes(version)) {
   const llms = await readFile(join(root, "public/llms.txt"), "utf8");
-  const toolSection = llms.split("## Built-in MCP tools\n")[1]?.split("\n## ")[0] ?? "";
+  const toolSection = llms.replaceAll("\r", "").split("## Built-in MCP tools\n")[1]?.split("\n## ")[0] ?? "";
   const actualTools = [...toolSection.matchAll(/^- `([^`]+)`$/gm)].map(
     match => match[1]
   );

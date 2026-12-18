@@ -127,7 +127,7 @@ type ManagementSpec = {
 };
 const managementSpec = JSON.parse(managementJson) as ManagementSpec;
 export const managementSourceCommit =
-  "2a67ddc10622eed5a0d46390a3a52e879fa7ac62";
+  "f16cae2a847472b9eb34ee981ffa650f2abcde64";
 export const managementSchemaDefinitions = managementSpec.components.schemas;
 const preferredContent = (content?: MediaContent): ApiContent => {
   const mediaType = content

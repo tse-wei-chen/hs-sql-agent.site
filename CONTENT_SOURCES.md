@@ -1,5 +1,9 @@
 # Content sources of truth
 
+## 3.3.0 release
+
+Tag v3.3.0 resolves to `f16cae2a847472b9eb34ee981ffa650f2abcde64`. Tests run 50058097724, Management artifact 17116729484, has the same SHA-256 as 3.2.0 below. Both references reuse the same compressed bytes. Compiler package versions now come from backend/Directory.Packages.props.
+
 ## 3.2.0 release source and publication gate
 
 The published product tag v3.2.0 resolves to `2a67ddc10622eed5a0d46390a3a52e879fa7ac62`. The tag contains 11 additional commits relative to the original documentation candidate. Reviewed the changed file set (including Redis rate-limiter connection isolation, DDL decision policy, container build and dependencies). The full Admin OpenAPI is build-only; the Management artifact from release commit Tests run 49130676876 / artifact 16682449783 is byte-identical to the earlier candidate artifact (SHA-256 a1cc40d80dafe1060f165553ffd3957c30a6bcae68200e87ac1d5f258fdd433a) and is preserved byte-for-byte in compressed form. Website production promotion is a separate reviewed operation. It contains 37 paths and 44 operations; the browser reference excludes machine clone because runtime denies it and documents bounded delegation rather than stale exporter text. Missing response models remain unspecified.

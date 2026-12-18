@@ -8,7 +8,7 @@ Versioned source paths follow `src/content/<locale>/docs/<version>/<slug>.mdx`.
 
 **3.0.0 is the standalone documentation baseline.** Its 31 effective pages per locale were materialized from the previously inherited v2 documentation chain without changing their content. The old `2.x` source trees and published routes are retired; only documentation from major version 3 onward is retained.
 
-**3.1.0 inherits 3.0.0 with four release-verified overlays per locale:** `sql-compiler/sql-support`, `sql-compiler/safe-dml`, `administration/mcp-keys`, and `security/overview`. **3.2.0** inherits 3.1.0 with release-verified overlays; production publication is separately gated. Future releases should contain only pages with verified changes. Effective documentation is resolved through `src/data/docsVersions.ts`, using parent inheritance, removals and redirects.
+**3.1.0 inherits 3.0.0 with four release-verified overlays per locale:** `sql-compiler/sql-support`, `sql-compiler/safe-dml`, `administration/mcp-keys`, and `security/overview`. **3.2.0** inherits 3.1.0 with release-verified overlays; production publication is separately gated. Future releases should contain only pages with verified changes. Effective documentation is resolved through `src/data/docsVersions.ts`, using parent inheritance, removals and redirects. **3.3.0** inherits 3.2.0 and updates SQL support, upgrade guidance and Management API provenance in all seven locales.
 
 The public `/docs/*` routes always resolve the configured current version. Immutable `/docs/<version>/*` routes are retained only for documented versions (3.0.0 onward). Former 2.x URLs redirect to the current slug through `public/_redirects`.
 

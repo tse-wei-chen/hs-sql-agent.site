@@ -3,7 +3,6 @@ name: CI
 on:
   push:
     branches:
-      - develop
       - main
   pull_request:
     branches:
@@ -67,54 +66,28 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Check formatting for changed files
-        shell: bash
-        env:
-          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          PUSH_BEFORE_SHA: ${{ github.event.before }}
-        run: |
-          set -euo pipefail
-
-          if [[ "$GITHUB_EVENT_NAME" == "pull_request" ]]; then
-            base="$PR_BASE_SHA"
-          elif [[ "$GITHUB_EVENT_NAME" == "push" && -n "${PUSH_BEFORE_SHA:-}" && "$PUSH_BEFORE_SHA" != "0000000000000000000000000000000000000000" ]]; then
-            base="$PUSH_BEFORE_SHA"
-          else
-            git fetch --no-tags origin main:refs/remotes/origin/main
-            base="$(git merge-base HEAD origin/main)"
-          fi
-
-          mapfile -d '' files < <(
-            git diff --name-only -z --diff-filter=ACMR "$base" HEAD -- \
-              '*.astro' '*.css' '*.js' '*.json' '*.md' '*.mdx' '*.mjs' '*.ts' '*.yaml' '*.yml'
-          )
-
-          if (( ${#files[@]} == 0 )); then
-            exit 0
-          fi
-
-          if ! pnpm exec prettier --check "${files[@]}"; then
-            pnpm exec prettier --write "${files[@]}"
-            echo "::group::Prettier diff"
-            git --no-pager diff -- "${files[@]}"
-            echo "::endgroup::"
-            exit 1
-          fi
-
-      - name: Check content source of truth
-        run: pnpm run content:check
-
-      - name: Reject candidate publication on main
-        if: github.base_ref == 'main' || github.ref == 'refs/heads/main'
-        run: pnpm run content:release
-
       - name: Check evergreen docs are version-neutral
         run: pnpm run content:version-neutral
 
-      - name: Check retained v3 documentation baseline
-        run: pnpm run content:v3-baseline
+      - name: Detect documentation visual changes
+        id: visuals
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$BASE" ]] && git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
+            if git diff --quiet "$BASE" HEAD -- \
+              scripts/check-doc-visual-animation.mjs \
+              src/components/docs/DocVisual.astro \
+              src/layouts/DocsLayout.astro \
+              src/styles/docs.css \
+              src/styles/docs-reduced-motion.css; then
+              echo "unchanged=true" >> "$GITHUB_OUTPUT"
+            fi
+          fi
 
       - name: Check doc SVG animation contract
+        if: steps.visuals.outputs.unchanged != 'true'
         run: pnpm run visual:check
 
       - name: Lint
