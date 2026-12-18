@@ -16,8 +16,9 @@ import {
   successfulResponseHasSchema,
 } from "@/utils/adminApiReference";
 
-type Props = { locale?: string; variant?: "historical" | "management" };
-const { locale = "en", variant = "historical" } = Astro.props;
+type Props = { locale?: string; artifact?: "16682449783" | "17116729484"; variant?: "historical" | "management" };
+const { artifact = "16682449783", locale = "en", variant = "historical" } = Astro.props;
+const release = artifact === "17116729484" ? "3.3.0" : "3.2.0";
 const management = variant === "management";
 const apiOperations = management
   ? managementApiOperations
@@ -27,7 +28,9 @@ const definitions = management
   ? managementSchemaDefinitions
   : schemaDefinitions;
 const sourceCommit = management
-  ? managementSourceCommit
+  ? release === "3.3.0"
+    ? managementSourceCommit
+    : "2a67ddc10622eed5a0d46390a3a52e879fa7ac62"
   : historicalSourceCommit;
 const strings = useTranslations(locale).adminApiReference;
 
@@ -75,7 +78,7 @@ const grants = (op: (typeof apiOperations)[number]) =>
     {apiOperations.length}
     {strings.operations} · {covered}
     {strings.responseCoverage}
-    · <code>{management ? "v3.2.0 Management" : "v2.0.6"}</code>
+    · <code>{management ? `v${release} Management` : "v2.0.6"}</code>
     <code>{sourceCommit.slice(0, 12)}</code>
   </p>
   <label class="api-ref-search-label" for={`api-ref-search-${locale}`}

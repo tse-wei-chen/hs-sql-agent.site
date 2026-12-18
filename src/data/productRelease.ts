@@ -1,13 +1,11 @@
 export const productRelease = {
   repository: "tse-wei-chen/hs-sql-agent",
-  version: "3.2.0",
-  tag: "v3.2.0",
+  version: "3.3.0",
+  tag: "v3.3.0",
   releaseStatus: "published",
-  sourceRef: "2a67ddc10622eed5a0d46390a3a52e879fa7ac62",
-  historicalTags: ["v3.1.0", "v3.0.0"],
+  sourceRef: "f16cae2a847472b9eb34ee981ffa650f2abcde64",
+  historicalTags: ["v3.2.0", "v3.1.0", "v3.0.0"],
   sources: {
-    compilerResources:
-      "backend/src/Modules/HsSqlAgent.SqlCore/RewriteResourceBudget.fs",
     version: "backend/Directory.Build.props",
     overview: "README.md",
     changelog: "CHANGELOG.md",
@@ -24,8 +22,6 @@ export const productRelease = {
     dmlTool: "backend/src/Modules/HsSqlAgent.Server/Tools/SqlAgentTool.Dml.cs",
     queryTool:
       "backend/src/Modules/HsSqlAgent.Server/Tools/SqlAgentTool.Query.cs",
-    ddlAnalyzer:
-      "backend/src/Modules/HsSqlAgent.SqlCore/RewriteSchemaAnalyzer.fs",
     mcpToolResults:
       "backend/src/Modules/HsSqlAgent.Server/Models/McpToolResults.cs",
     mcpBuiltInCatalog: "backend/src/Common/Models/McpBuiltInTools.cs",
@@ -60,7 +56,6 @@ export const productRelease = {
       "backend/src/Modules/HsSqlAgent.Server/Controllers/SecurityPolicyController.cs",
     credentialController:
       "backend/src/Modules/HsSqlAgent.Server/Controllers/CredentialController.cs",
-    sqlCompilerProject:
-      "backend/src/Modules/HsSqlAgent.SqlCore/HsSqlAgent.SqlCore.fsproj",
+    sqlCompilerPackages: "backend/Directory.Packages.props",
   },
 } as const;
