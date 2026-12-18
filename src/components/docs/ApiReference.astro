@@ -16,8 +16,16 @@ import {
   successfulResponseHasSchema,
 } from "@/utils/adminApiReference";
 
-type Props = { locale?: string; artifact?: "16682449783" | "17116729484"; variant?: "historical" | "management" };
-const { artifact = "16682449783", locale = "en", variant = "historical" } = Astro.props;
+type Props = {
+  locale?: string;
+  artifact?: "16682449783" | "17116729484";
+  variant?: "historical" | "management";
+};
+const {
+  artifact = "16682449783",
+  locale = "en",
+  variant = "historical",
+} = Astro.props;
 const release = artifact === "17116729484" ? "3.3.0" : "3.2.0";
 const management = variant === "management";
 const apiOperations = management
