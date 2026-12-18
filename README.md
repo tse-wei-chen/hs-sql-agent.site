@@ -32,7 +32,7 @@ The documentation site follows the same **development-first** workflow as the [m
 - **Release only:** After verifying the intended product release and content-source mapping, explicitly open a release PR from `develop` to `main`. Review the site diff and deployment impact before merging. Never auto-merge `develop` into `main`.
 - **Emergency hotfix:** Use a reviewed `hotfix/*` PR against `main` only to restore or repair an already-published site, and carry that fix back into `develop` if applicable.
 
-CI validates pull requests targeting `develop` or `main`, and pushes to those integration/release branches. A branch-policy job rejects ordinary feature PRs targeting `main`. The GitHub PR base must still be checked before clicking Merge, and Cloudflare's production branch should remain explicitly configured to `main`.
+CI validates pull requests targeting `develop` or `main`, pushes to `main`, and manual runs. A branch-policy job rejects ordinary feature PRs targeting `main`. The GitHub PR base must still be checked before clicking Merge, and Cloudflare's production branch should remain explicitly configured to `main`.
 
 ## Information architecture
 
@@ -171,7 +171,7 @@ Before publishing, ensure the configured `site.url` matches the real production 
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` runs on `develop`/`main` pushes and PRs targeting those branches. The Branch policy job rejects feature PRs targeting production `main`; the Quality job checks changed-file formatting, source-of-truth validation, visual contracts, and ESLint; the Build job runs the production static build.
+Quality runs ESLint and checks documentation version neutrality. It checks SVG animations when the visual component, layout, associated styles or checker changes, and on manual runs. Run `pnpm run format:check` locally for Prettier feedback. Build verifies product sources and historical documentation before generating the site and checking SEO. Only candidate previews outside production may skip the published-tag requirement.
 
 The source-of-truth validation is intentionally read-only: CI may reject stale or untraceable content, but it does not rewrite documentation or push commits back to a branch.
 
