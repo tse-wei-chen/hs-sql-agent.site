@@ -1,0 +1,55 @@
+---
+title: Betriebszustand & Health-Checks
+description: Laufzeitmetriken, Datenbankzustand, MCP-Schlüsselnutzung und ausgehende Webhook-/SIEM-Zustellungen überwachen.
+sidebar:
+  label: Betriebszustand
+  group: Admin-UI-Anleitung
+  order: 110
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**Die Betriebsansicht zeigt auf einen Blick: „Läuft das System gerade gesund?“** Sie ergänzt Audit (Einzelereignisse) sowie externes Prometheus-/OTLP-Monitoring.
+
+<CardGrid columns={2}>
+  <DocCard title="Ausführungsmetriken" icon="P95" description="Query-/DML-Zahlen, Erfolgsquote, gesampelte Latenz (p50 / p95), langsame Abfragen und Rate-Limit-Ablehnungen." />
+  <DocCard title="Datenbankzustand" icon="DB" description="Letzter Probe-Status, Latenz, Fehlerfolge, Ausfallbeginn und letzter Fehler." />
+  <DocCard title="MCP-Schlüsselnutzung" icon="KEY" description="Ungenutzte Schlüssel, ungewöhnlich laute Agents und häufige Rate-Limit-Treffer erkennen." />
+  <DocCard title="Ausgehende Zustellungen" icon="OUT" description="Alert-/SIEM-Webhook-Zustellungen prüfen und nach Fehlerbehebung manuell erneut senden." />
+</CardGrid>
+
+## Zwei Hinweise zur Interpretation
+
+- **Latenzwerte können gesampelt sein**: Die Antwort nennt Stichprobengröße und Sampling-Status. Bei Sampling sollten `p50 / p95` nicht als vollständige Verteilung gelesen werden.
+- **Datenbankzustand hängt von `HEALTH_PROBE_*` ab**: Ist die Hintergrundprüfung deaktiviert, liefert diese Ansicht kein kontinuierliches externes Monitoring.
+
+## Fehlgeschlagene Zustellungen erneut senden
+
+Der Listenendpunkt zeigt standardmäßig die neuesten `100` Einträge (Kategorie, Status, Versuche, Zeitstempel, letzter Fehler). Nach Behebung von Netzwerk- oder Zielproblemen lässt sich ein Eintrag mit entsprechender Berechtigung manuell erneut senden.
+
+<Callout type="warning" title="Ein Retry kann Duplikate erzeugen">
+Prüfen Sie vor dem Retry, ob das Ziel doppelte oder verspätete Ereignisse verträgt und ob der erste Versuch nicht doch bereits angekommen ist.
+</Callout>
+
+<details>
+<summary><strong>Erweiterte Referenz: DB-Zustandsfelder & Berechtigungen</strong></summary>
+
+| Feld | Bedeutung |
+| --- | --- |
+| `Status` | aktueller Zustand |
+| `LastCheckedAt` / `LastSuccessAt` | letzte Prüfung und letzte erfolgreiche Prüfung |
+| `LatencyMs` | Prüflatenz (ms) |
+| `ConsecutiveFailures` | Folge fehlgeschlagener Prüfungen |
+| `OutageStartedAt` | Beginn des aktuellen Ausfalls (falls bekannt) |
+| `LastError` | letzter Provider-/Probe-Fehler |
+
+| Operation | Berechtigung |
+| --- | --- |
+| Metriken / DB-Zustand / Schlüsselnutzung / Zustellungsliste | `/runtime/operability` → `view` |
+| Zustellung erneut versuchen | `/runtime/operability` → `edit` |
+
+</details>
+
+Siehe auch: [Audit](/de/docs/administration/audit) · [Sicherheitsrichtlinien](/de/docs/administration/security-policies) · [Observability](/de/docs/operations/observability)

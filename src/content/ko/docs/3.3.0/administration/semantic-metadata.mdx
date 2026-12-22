@@ -1,0 +1,54 @@
+---
+title: 시맨틱 메타데이터
+description: 테이블과 컬럼에 이해하기 쉬운 이름, 설명, 동의어, 관계, 지표를 붙여 AI의 쿼리 정확도를 높입니다.
+sidebar:
+  label: AI에 컬럼 설명 보강
+  group: Admin 관리 화면 가이드
+  order: 90
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+데이터베이스에 `ord_amt`, `cust_stat` 같은 축약 컬럼명이 많으면 AI가 의미를 자주 잘못 추측합니다. **시맨틱 메타데이터**를 사용하면 **실제 데이터베이스 스키마를 수정하지 않고도** 테이블과 컬럼에 업무용 이름, 설명, 동의어, 관계, 지표를 추가할 수 있습니다.
+
+<CardGrid columns={3}>
+  <DocCard title="엔티티 (Entities)" icon="Aa" description="테이블과 컬럼에 표시 이름, 설명, 최대 100개의 동의어를 붙입니다." />
+  <DocCard title="관계 (Relationships)" icon="↔" description="두 테이블을 어떻게 JOIN하는지(원본/대상 컬럼, 카디널리티, 방향) 알려 줍니다." />
+  <DocCard title="지표 (Metrics)" icon="∑" description="공식, 집계 방식, 필터 조건으로 「결제 완료 매출」 같은 업무 지표를 설명합니다." />
+</CardGrid>
+
+## AI는 이 설명을 어떻게 보나요?
+
+AI 클라이언트가 내장 탐색 도구를 호출하면 hs-sql-agent가 입력해 둔 설명을 자동으로 함께 전달합니다(**별도의 MCP 도구를 추가할 필요 없음**).
+
+- `get_tables`: 테이블 표시 이름, 설명, 동의어, 해당 테이블의 지표 설명을 함께 제공합니다.
+- `get_columns`: 컬럼 표시 이름, 설명, 동의어, 관계 설명을 함께 제공합니다.
+
+<Callout type="info" title="권한 범위를 넓히지 않습니다">
+시맨틱 메타데이터도 MCP 키의 테이블 화이트리스트를 준수합니다. **화이트리스트가 관계의 양쪽 테이블을 모두 허용할 때만** 해당 관계 설명이 AI에 제공됩니다.
+</Callout>
+
+<Callout type="warning" title="지표는 설명 텍스트이며 실행 가능한 매크로가 아닙니다">
+지표 모델의 `Executable`은 `false`로 고정됩니다. AI가 공식과 기준을 이해하도록 돕는 용도일 뿐 실행 가능한 SQL 매크로로 바뀌거나 SQL 컴파일러·인가를 우회하지 않습니다.
+</Callout>
+
+## 작성 팁 (무엇을 적으면 가장 효과가 좋을까요?)
+
+- 실제 테이블/컬럼명과 다른 **업무용 한글 이름**
+- 부서에서 자주 쓰는 **축약어와 동의어**(시스템이 공백 제거 및 대소문자 무시 중복 제거를 수행)
+- 헷갈리기 쉬운 **테이블 간 관계**와 JOIN 키
+- 기준을 틀리기 쉬운 **지표 정의**(예: 금액 단위가 원인지, 취소 주문을 제외하는지)
+
+주의: **설명란에 자격 증명, 암호, 인가 지침을 절대 적지 마세요.**
+
+<details>
+<summary><strong>고급 참조: 필드 구조 및 Admin API 권한</strong></summary>
+
+- **엔티티**: `DbManagementId`, `SchemaName`, `TableName`, `ColumnName`(비우면 테이블 수준), `DisplayName`, `Description`, `Synonyms`(최대 100개).
+- **관계**: `Name`, `SourceSchema/Table/Column`, `TargetSchema/Table/Column`, `Cardinality`(기본 `many-to-one`), `Direction`(기본 `source-to-target`), `Description`.
+- **지표**: `Name`, `DisplayName`, `Description`, `Formula`, `Aggregation`(기본 `custom`), `Grain`, `Filter`, `Synonyms`, `Executable`(`false` 고정).
+- **API 권한 (`api/DbSemantic`)**: 조회는 `/runtime/db-management/semantic` → `view`, 추가/수정/삭제는 `edit`.
+
+</details>

@@ -1,6 +1,136 @@
 .doc-index-groups {
   display: grid;
-  gap: 3rem;
+  gap: 3.25rem;
+}
+
+/* Zero-friction 3-step launch strip */
+.doc-quick-path {
+  border: 1px solid color-mix(in oklab, var(--primary) 30%, var(--border));
+  border-radius: 1.15rem;
+  padding: 1.5rem;
+  background:
+    radial-gradient(ellipse 60% 80% at 85% 0%, color-mix(in oklab, var(--primary) 10%, transparent), transparent 70%),
+    color-mix(in oklab, var(--card) 85%, transparent);
+}
+
+.doc-quick-path-eyebrow {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.doc-quick-path-head h2 {
+  margin-top: 0.4rem;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.doc-quick-path-grid {
+  display: grid;
+  gap: 0.8rem;
+  margin-top: 1.2rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 720px) {
+  .doc-quick-path-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.doc-quick-step {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  padding: 1.05rem;
+  background: color-mix(in oklab, var(--background) 85%, transparent);
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.doc-quick-step::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.26s ease;
+  background: radial-gradient(
+    300px circle at var(--mx, 50%) var(--my, 50%),
+    oklch(0.69 0.21 44 / 0.18),
+    transparent 62%
+  );
+}
+
+.doc-quick-step:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, oklch(0.69 0.21 44) 58%, var(--border));
+  box-shadow: 0 14px 32px -18px oklch(0.69 0.21 44 / 0.35);
+}
+
+.doc-quick-step:hover::before {
+  opacity: 1;
+}
+
+.doc-quick-step-num {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.doc-quick-step h3 {
+  margin-top: 0.55rem;
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.doc-quick-step p {
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  line-height: 1.55;
+  color: var(--muted-foreground);
+}
+
+.doc-index-tier {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.doc-index-tier-advanced {
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.doc-index-tier-badge {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.32rem 0.75rem;
+  border: 1px solid color-mix(in oklab, var(--primary) 35%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.doc-index-tier-badge-muted {
+  border-color: var(--border);
+  background: color-mix(in oklab, var(--muted) 60%, transparent);
+  color: var(--muted-foreground);
 }
 
 .doc-index-group-heading {
@@ -22,7 +152,7 @@
 .doc-index-group-heading > div > span,
 .doc-index-group-heading > span {
   color: var(--muted-foreground);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: .65rem;
   font-weight: 800;
   letter-spacing: .08em;
@@ -59,29 +189,32 @@
 
 .doc-index-card::before {
   position: absolute;
-  inset: auto -20% -55% 30%;
-  height: 8rem;
-  border-radius: 50%;
+  inset: 0;
+  pointer-events: none;
   content: "";
-  background: color-mix(in oklab, var(--primary) 9%, transparent);
-  filter: blur(34px);
-  transition: transform .22s ease, opacity .22s ease;
+  opacity: 0;
+  background: radial-gradient(
+    340px circle at var(--mx, 50%) var(--my, 50%),
+    oklch(0.69 0.21 44 / 0.15),
+    transparent 62%
+  );
+  transition: opacity 0.26s ease;
 }
 
 .doc-index-card:hover {
   transform: translateY(-3px);
-  border-color: color-mix(in oklab, var(--primary) 62%, var(--border));
-  background: color-mix(in oklab, var(--primary) 2.5%, var(--background));
-  box-shadow: 0 1rem 2.6rem color-mix(in oklab, var(--foreground) 5%, transparent);
+  border-color: color-mix(in oklab, oklch(0.69 0.21 44) 55%, var(--border));
+  background: color-mix(in oklab, oklch(0.69 0.21 44) 3%, var(--background));
+  box-shadow: 0 1rem 2.4rem -1rem oklch(0.69 0.21 44 / 0.28);
 }
 
 .doc-index-card:hover::before {
-  transform: translateY(-1rem) scale(1.15);
+  opacity: 1;
 }
 
 .doc-index-card-number {
   color: var(--primary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: .65rem;
   font-weight: 850;
   letter-spacing: .08em;

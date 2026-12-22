@@ -1,0 +1,57 @@
+---
+title: 安全策略
+description: 在后台配置查询上限、超时、DML 安全防线、速率限制与 SQL 并发执行数。
+sidebar:
+  label: 安全策略
+  group: Admin 管理界面用法
+  order: 140
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**安全策略是服务器会“硬性执行”的防线**，不是写给 AI 看的软性提示。修改后会立即生效并写入审计记录（分布式部署会同步到其他节点）。
+
+<CardGrid columns={3}>
+  <DocCard title="查询限制" icon="Q" description="强制限制单次查询最多返回多少行、最多跑几秒。" />
+  <DocCard title="DML 防线" icon="DML" description="强制 UPDATE / DELETE 要有 WHERE 条件，并限制最多影响多少行。" />
+  <DocCard title="流量与并发" icon="LIM" description="控制每把 MCP 密钥的默认请求速率与同时执行的 SQL 数量。" />
+</CardGrid>
+
+## 核心默认值一览
+
+| 策略项 | 默认值 | 允许范围 / 说明 |
+| --- | ---: | --- |
+| `QueryMaxRows` | `1000` | `1–100,000` 行（服务器端强制限制） |
+| `QueryTimeoutSeconds` | `30` | `1–600` 秒 |
+| `RequireWhereForUpdate` | `true` | UPDATE 必须带条件 |
+| `RequireWhereForDelete` | `true` | DELETE 必须带条件 |
+| `AllowFullTableUpdate` | `false` | 是否允许全表 UPDATE |
+| `AllowFullTableDelete` | `false` | 是否允许全表 DELETE |
+| `DmlMaxAffectedRows` | `100` | `1–1,000,000` 行（仍需 Safe DML 审批） |
+| `KeyPermitLimit` | `120` | 每时间窗口允许 `1–1,000,000` 次请求 |
+| `KeyWindowSeconds` | `60` | `1–86,400` 秒 |
+| `MaxConcurrentSql` | `16` | 同时执行 `1–10,000` 个 SQL 操作 |
+
+超出范围的值会被后端直接拒绝，不会悄悄修正。
+
+<Callout type="warning" title="线上变更会直接影响可用性与安全性">
+调大查询行数、关闭 `WHERE` 检查或放宽并发上限，都会立刻作用在线上流量。调整后建议搭配 [审计记录](/zh-hans/docs/administration/audit) 与 [运行状态](/zh-hans/docs/administration/operability) 观察结果。
+</Callout>
+
+<Callout type="tip" title="分层防护，不要只靠这一页">
+安全策略应叠加在“最小权限的数据库账号”、“MCP 密钥表白名单”与“Safe DML 人工审批”之上。
+</Callout>
+
+<details>
+<summary><strong>进阶参考：权限、密钥覆盖与分布式并发</strong></summary>
+
+- **权限**：查看需 `/runtime/security` → `view`；更新需 `edit`。
+- **密钥级覆盖**：单个 MCP 密钥可选择 `Inherit`（继承此页默认）、`Custom`（自定义）或 `Unlimited`（不限速），详见 [MCP 密钥](/zh-hans/docs/administration/mcp-keys)。
+- **全表变更意图**：关闭 `RequireWhereForUpdate` 并不等同于显式开启 `AllowFullTableUpdate`，请保持默认保守配置。
+- **跨节点上限**：`MaxConcurrentSql` 是单机还是全集群共享，取决于配置的 SQL concurrency provider；多节点需使用 distributed provider。
+
+</details>
+
+另见：[Safe DML](/zh-hans/docs/sql-compiler/safe-dml)

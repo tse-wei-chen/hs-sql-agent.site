@@ -1,5 +1,6 @@
 ---
 import DocVisual from "./DocVisual.astro";
+import DocHeroCanvas from "./DocHeroCanvas.astro";
 import { getDocSectionLabel, getDocVisualKind } from "@/data/docsVisuals";
 import { useDocsUi } from "@/i18n/docs";
 
@@ -14,9 +15,67 @@ const { title, description, locale, currentSlug = "" } = Astro.props;
 const visualKind = getDocVisualKind(currentSlug);
 const sectionLabel = getDocSectionLabel(currentSlug, locale);
 const docsUi = useDocsUi(locale);
+
+const actionLabels: Record<
+  string,
+  { copyMd: string; copiedMd: string; copyLink: string; copiedLink: string }
+> = {
+  en: {
+    copyMd: "Copy as Markdown",
+    copiedMd: "Copied Markdown",
+    copyLink: "Copy link",
+    copiedLink: "Copied link",
+  },
+  "zh-hant": {
+    copyMd: "複製為 Markdown",
+    copiedMd: "已複製 Markdown",
+    copyLink: "複製連結",
+    copiedLink: "已複製連結",
+  },
+  "zh-hans": {
+    copyMd: "复制为 Markdown",
+    copiedMd: "已复制 Markdown",
+    copyLink: "复制链接",
+    copiedLink: "已复制链接",
+  },
+  ja: {
+    copyMd: "Markdown をコピー",
+    copiedMd: "コピーしました",
+    copyLink: "リンクをコピー",
+    copiedLink: "コピーしました",
+  },
+  ko: {
+    copyMd: "Markdown 복사",
+    copiedMd: "복사됨",
+    copyLink: "링크 복사",
+    copiedLink: "복사됨",
+  },
+  fr: {
+    copyMd: "Copier en Markdown",
+    copiedMd: "Copié",
+    copyLink: "Copier le lien",
+    copiedLink: "Copié",
+  },
+  de: {
+    copyMd: "Als Markdown kopieren",
+    copiedMd: "Kopiert",
+    copyLink: "Link kopieren",
+    copiedLink: "Kopiert",
+  },
+};
+
+const labels = actionLabels[locale] ?? actionLabels.en;
 ---
 
-<header class:list={["doc-hero", { "doc-hero-has-visual": visualKind }]}>
+<header
+  class:list={["doc-hero doc-hero-ember", { "doc-hero-has-visual": visualKind }]}
+  data-doc-hero
+  data-doc-title={title}
+  data-doc-description={description ?? ""}
+>
+  <DocHeroCanvas />
+  <div class="doc-hero-circuit" aria-hidden="true"></div>
+
   <div class="doc-hero-copy">
     <div class="doc-kicker-row">
       <span>{docsUi.kicker}</span>
@@ -25,7 +84,224 @@ const docsUi = useDocsUi(locale);
     </div>
     <h1>{title}</h1>
     {description && <p>{description}</p>}
+
+    <div class="doc-hero-actions" data-pagefind-ignore>
+      <button
+        type="button"
+        class="doc-action-btn doc-action-btn-primary"
+        data-copy-markdown
+        data-label={labels.copyMd}
+        data-copied-label={labels.copiedMd}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M9 9h10v10H9zM5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"
+          ></path>
+        </svg>
+        <span>{labels.copyMd}</span>
+      </button>
+      <button
+        type="button"
+        class="doc-action-btn"
+        data-copy-doc-link
+        data-label={labels.copyLink}
+        data-copied-label={labels.copiedLink}
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+          ></path>
+        </svg>
+        <span>{labels.copyLink}</span>
+      </button>
+    </div>
   </div>
 
   {visualKind && <DocVisual kind={visualKind} {locale} />}
 </header>
+
+<script>
+  function nodeToMarkdown(node: Node): string {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return (node.textContent ?? "").replace(/\s+/g, " ");
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return "";
+
+    const el = node as HTMLElement;
+    const tag = el.tagName.toLowerCase();
+
+    if (
+      tag === "script" ||
+      tag === "style" ||
+      el.dataset.pagefindIgnore !== undefined
+    ) {
+      return "";
+    }
+
+    if (el.classList.contains("doc-code-frame")) {
+      const code = el.querySelector("code");
+      const lang =
+        el.querySelector("pre")?.dataset.language ??
+        el.querySelector(".doc-code-label")?.textContent?.trim().toLowerCase() ??
+        "";
+      return `\n\`\`\`${lang}\n${code?.textContent?.trim() ?? ""}\n\`\`\`\n\n`;
+    }
+
+    if (tag === "pre") {
+      const code = el.querySelector("code") ?? el;
+      const lang =
+        el.dataset.language ??
+        code.className.match(/language-([\w-]+)/)?.[1] ??
+        "";
+      return `\n\`\`\`${lang}\n${code.textContent?.trim() ?? ""}\n\`\`\`\n\n`;
+    }
+
+    if (tag === "code") {
+      return `\`${el.textContent?.trim() ?? ""}\``;
+    }
+
+    const inner = () =>
+      Array.from(el.childNodes).map(nodeToMarkdown).join("").trim();
+
+    switch (tag) {
+      case "h2":
+        return `\n## ${inner()}\n\n`;
+      case "h3":
+        return `\n### ${inner()}\n\n`;
+      case "h4":
+        return `\n#### ${inner()}\n\n`;
+      case "p":
+        return `${inner()}\n\n`;
+      case "strong":
+      case "b":
+        return `**${inner()}**`;
+      case "em":
+      case "i":
+        return `*${inner()}*`;
+      case "a": {
+        const href = el.getAttribute("href") ?? "";
+        const label = inner() || href;
+        if (!href) return label;
+        const abs = href.startsWith("/")
+          ? `${window.location.origin}${href}`
+          : href;
+        return `[${label}](${abs})`;
+      }
+      case "ul":
+        return (
+          "\n" +
+          Array.from(el.children)
+            .filter(child => child.tagName.toLowerCase() === "li")
+            .map(li => `- ${nodeToMarkdown(li).replace(/\s*\n+\s*/g, " ").trim()}`)
+            .join("\n") +
+          "\n\n"
+        );
+      case "ol":
+        return (
+          "\n" +
+          Array.from(el.children)
+            .filter(child => child.tagName.toLowerCase() === "li")
+            .map(
+              (li, i) =>
+                `${i + 1}. ${nodeToMarkdown(li).replace(/\s*\n+\s*/g, " ").trim()}`
+            )
+            .join("\n") +
+          "\n\n"
+        );
+      case "blockquote":
+        return `\n> ${inner().replace(/\n+/g, "\n> ")}\n\n`;
+      case "hr":
+        return "\n---\n\n";
+      case "table": {
+        const rows = Array.from(el.querySelectorAll("tr"));
+        if (rows.length === 0) return "";
+        const mdRows = rows.map(row =>
+          Array.from(row.children)
+            .map(cell => cell.textContent?.trim().replace(/\|/g, "\\|") ?? "")
+            .join(" | ")
+        );
+        const colCount = rows[0].children.length;
+        const sep = Array(colCount).fill("---").join(" | ");
+        return `\n| ${mdRows[0]} |\n| ${sep} |\n${mdRows
+          .slice(1)
+          .map(r => `| ${r} |`)
+          .join("\n")}\n\n`;
+      }
+      default:
+        return Array.from(el.childNodes).map(nodeToMarkdown).join("");
+    }
+  }
+
+  function initDocHeroActions() {
+    const hero = document.querySelector<HTMLElement>("[data-doc-hero]");
+    if (!hero || hero.dataset.actionsInit === "true") return;
+    hero.dataset.actionsInit = "true";
+
+    const copyMdBtn = hero.querySelector<HTMLButtonElement>(
+      "[data-copy-markdown]"
+    );
+    const copyLinkBtn = hero.querySelector<HTMLButtonElement>(
+      "[data-copy-doc-link]"
+    );
+
+    copyMdBtn?.addEventListener("click", async () => {
+      const title = hero.dataset.docTitle ?? document.title;
+      const desc = hero.dataset.docDescription ?? "";
+      const article = document.querySelector(".doc-article");
+      const body = article ? nodeToMarkdown(article) : "";
+      const md = [
+        `# ${title}`,
+        desc ? `> ${desc}` : "",
+        `Source: ${window.location.href}`,
+        body.replace(/\n{3,}/g, "\n\n").trim(),
+      ]
+        .filter(Boolean)
+        .join("\n\n");
+
+      const span = copyMdBtn.querySelector("span");
+      const label = copyMdBtn.dataset.label ?? "Copy as Markdown";
+      const copied = copyMdBtn.dataset.copiedLabel ?? "Copied Markdown";
+      try {
+        await navigator.clipboard.writeText(md);
+        if (span) span.textContent = copied;
+        copyMdBtn.dataset.copied = "true";
+        window.setTimeout(() => {
+          if (span) span.textContent = label;
+          delete copyMdBtn.dataset.copied;
+        }, 1600);
+      } catch {
+        if (span) span.textContent = label;
+      }
+    });
+
+    copyLinkBtn?.addEventListener("click", async () => {
+      const span = copyLinkBtn.querySelector("span");
+      const label = copyLinkBtn.dataset.label ?? "Copy link";
+      const copied = copyLinkBtn.dataset.copiedLabel ?? "Copied link";
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        if (span) span.textContent = copied;
+        copyLinkBtn.dataset.copied = "true";
+        window.setTimeout(() => {
+          if (span) span.textContent = label;
+          delete copyLinkBtn.dataset.copied;
+        }, 1600);
+      } catch {
+        if (span) span.textContent = label;
+      }
+    });
+  }
+
+  document.addEventListener("astro:page-load", initDocHeroActions);
+  initDocHeroActions();
+</script>

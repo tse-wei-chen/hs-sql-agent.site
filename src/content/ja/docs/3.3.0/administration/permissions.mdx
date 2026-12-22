@@ -1,0 +1,57 @@
+---
+title: 権限モデル
+description: 管理画面が「権限パス + アクション」で各管理者の閲覧・操作範囲を制御する仕組みを説明します。
+sidebar:
+  label: 権限モデル
+  group: Admin 管理画面ガイド
+  order: 130
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+管理画面は分かりやすい **「リソースパス + アクション」** モデルを採用しています。各メンバーの実効権限は、割り当てられた全ロールの和集合です。
+
+```text
+メンバー（Member）
+  └─ ロール（Role）
+       └─ 権限パス（例：/runtime/audit） + アクション（例：view / export）
+```
+
+<CardGrid columns={3}>
+  <DocCard title="権限パス" icon="PATH" description="/runtime/db-management や /auth/user など、保護対象のリソース識別子。" />
+  <DocCard title="アクション" icon="ACT" description="view、create、edit、delete、export などの具体的な操作。" />
+  <DocCard title="有効なテンプレート" icon="RBAC" description="サーバー提供の permission-action-templates からのみ選択可能で、任意文字列は使えません。" />
+</CardGrid>
+
+<Callout type="warning" title="権限パス ≠ URL ルート">
+`/runtime/db-management` のような値は安定した認可識別子であり、Admin UI の URL や HTTP API パスではありません。公開マウント先は固定です：MCP `/mcp`、管理 API `/api`、管理 UI `/`。
+</Callout>
+
+<Callout type="tip" title="全員に SuperUser をコピーせず最小権限で">
+たとえばレポートや記録の確認だけが役割のメンバーには、`audit` / `operability` の `view` 権限のみ付与すれば十分です。
+</Callout>
+
+## 主な権限の対応表
+
+| 操作 | 必要な権限の組み合わせ |
+| --- | --- |
+| DB 接続の参照／作成 | `/runtime/db-management` → `view` / `create` |
+| セマンティックメタデータの編集 | `/runtime/db-management/semantic` → `edit` |
+| MCP キーの管理 | `/runtime/mcp-keys` + 対応アクション |
+| 監査ログの参照／エクスポート | `/runtime/audit` → `view` / `export` |
+| セキュリティポリシーの編集 | `/runtime/security` → `edit` |
+| 送信通知の再試行 | `/runtime/operability` → `edit` |
+| ユーザー参照／ロール編集 | `/auth/user` → `view` / `/auth/role` → `edit` |
+
+<details>
+<summary><strong>詳細リファレンス：2 つの認可モードと即時無効化</strong></summary>
+
+- **組み込み認証モード**：HsSqlAgent の Member / Role が `permission-action-templates` を解決します。`{ PermissionId, ActionId }` は検証・重複排除され、テンプレートに実在する有効な組み合わせのみ保存されます。`SuperUser` は保護された組み込みロールで変更・削除できません。
+- **Host Authorization モード**：ASP.NET Core への組み込み時は、`HsSqlAgentPermissionResource.Permissions` を使って同じ canonical permission keys をホスト側の認可基盤にマッピングできます。
+- **即時無効化**：ロール権限を変更すると対象メンバーの `security version` が加算され、auth runtime-state cache barrier 経由で即時反映されます。
+
+</details>
+
+関連：[メンバーとロール](/ja/docs/administration/members-roles) · [セキュリティポリシー](/ja/docs/administration/security-policies)

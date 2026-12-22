@@ -253,16 +253,21 @@ const structuredData = {
           </div>
         </div>
 
-        <div
-          class:list={["marketing-orbit", `marketing-orbit-${page.visual}`]}
-          aria-hidden="true"
-          data-pagefind-ignore
-        >
-          <div class="marketing-orbit-core">{orbitCore}</div>
-          <span class="orbit-node orbit-node-a">{visualLabels[0]}</span>
-          <span class="orbit-node orbit-node-b">{visualLabels[1]}</span>
-          <span class="orbit-node orbit-node-c">{visualLabels[2]}</span>
-          <span class="orbit-node orbit-node-d">{visualLabels[3]}</span>
+        <div class="marketing-orbit-wrap">
+          <div
+            class:list={["marketing-orbit", `marketing-orbit-${page.visual}`]}
+            aria-hidden="true"
+            data-pagefind-ignore
+            data-mk-orbit
+          >
+            <div class="marketing-orbit-core"><span>{orbitCore}</span></div>
+            <div class="marketing-orbit-ring">
+              <span class="orbit-node orbit-node-a">{visualLabels[0]}</span>
+              <span class="orbit-node orbit-node-b">{visualLabels[1]}</span>
+              <span class="orbit-node orbit-node-c">{visualLabels[2]}</span>
+              <span class="orbit-node orbit-node-d">{visualLabels[3]}</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -272,6 +277,7 @@ const structuredData = {
         <section
           class="marketing-shell marketing-highlights"
           aria-label={sectionLabel}
+          data-m-reveal
         >
           {page.highlights.map((item, index) => (
             <article>
@@ -284,7 +290,7 @@ const structuredData = {
       )
     }
 
-    <section class="marketing-shell marketing-content-grid">
+    <section class="marketing-shell marketing-content-grid" data-m-reveal>
       <article class="app-prose marketing-prose">
         <slot />
         {
@@ -324,3 +330,68 @@ const structuredData = {
   </main>
   <Footer />
 </Layout>
+
+<script>
+  function initMarketingFx() {
+    const page = document.querySelector<HTMLElement>(".marketing-page");
+    if (!page || page.dataset.mkInit === "true") return;
+    page.dataset.mkInit = "true";
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    // Spotlight glow on cards
+    page
+      .querySelectorAll<HTMLElement>(
+        ".marketing-highlights article, .marketing-index-card"
+      )
+      .forEach(card => {
+        card.addEventListener("pointermove", event => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+          card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+        });
+      });
+
+    // Subtle 3D tilt on orbit stage
+    const orbit = page.querySelector<HTMLElement>("[data-mk-orbit]");
+    if (orbit && !reduceMotion) {
+      orbit.addEventListener("pointermove", event => {
+        const rect = orbit.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        orbit.style.setProperty("--rx", `${((0.5 - y) * 14).toFixed(2)}deg`);
+        orbit.style.setProperty("--ry", `${((x - 0.5) * 14).toFixed(2)}deg`);
+      });
+      orbit.addEventListener("pointerleave", () => {
+        orbit.style.setProperty("--rx", "0deg");
+        orbit.style.setProperty("--ry", "0deg");
+      });
+    }
+
+    // Scroll reveal
+    const reveals = page.querySelectorAll<HTMLElement>("[data-m-reveal]");
+    if (reveals.length > 0) {
+      if (reduceMotion) {
+        reveals.forEach(el => el.classList.add("is-visible"));
+      } else {
+        const observer = new IntersectionObserver(
+          entries => {
+            entries.forEach(entry => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add("is-visible");
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.08 }
+        );
+        reveals.forEach(el => observer.observe(el));
+      }
+    }
+  }
+
+  document.addEventListener("astro:page-load", initMarketingFx);
+  initMarketingFx();
+</script>

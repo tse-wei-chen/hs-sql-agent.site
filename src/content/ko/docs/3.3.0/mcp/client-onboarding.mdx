@@ -1,0 +1,72 @@
+---
+title: AI 클라이언트 연결
+description: MCP 키를 발급하고 생성된 클라이언트 설정을 복사한 뒤 Playground로 시험 연결하고 승인 공급자별 DML 동작을 확인합니다.
+sidebar:
+  label: AI 클라이언트 연결
+  group: 시작하기 및 Docker
+  order: 40
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent는 `/mcp`에서 **Streamable HTTP** MCP 엔드포인트를 제공합니다. URL이나 헤더를 직접 조합할 필요 없이, 키를 발급한 뒤 자동 생성된 JSON 설정을 그대로 클라이언트에 붙여 넣으면 됩니다.
+
+<Steps>
+  <Step title="MCP 키 발급">
+**Runtime → MCP Keys**에서 대상 데이터베이스에 바인딩된 키를 만듭니다. 새 키는 기본적으로 4개의 읽기 전용 도구만 열리며, 쓰기가 필요할 때만 추가 선택합니다.
+  </Step>
+  <Step title="한 번만 표시되는 Save and connect 대화상자에서 복사">
+**Issue Key**를 누르면 평문 키와 4가지 클라이언트 설정(**Claude Desktop**, **Cursor**, **Visual Studio Code**, **Generic HTTP**)이 즉시 표시됩니다. **평문 키를 볼 수 있는 유일한 시점입니다.**
+  </Step>
+  <Step title="클라이언트에 붙여 넣고 테스트">
+JSON을 MCP 클라이언트 설정에 붙여 넣어 연결합니다. 기본 템플릿이 없는 다른 클라이언트를 사용할 때 프로토콜 수준 인증 헤더는 다음과 같습니다.
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+  </Step>
+</Steps>
+
+<Callout type="warning" title="대화상자를 닫기 전에 먼저 저장하세요">
+서버는 평문 키를 보관하지 않습니다. 닫은 뒤 분실했다면 **Rotate** 또는 **Duplicate**로 새 키를 만들어 대화상자를 다시 열어야 합니다(**Edit**은 기존 키를 다시 보여 주지 않습니다).
+</Callout>
+
+## 공개 엔드포인트 설정
+
+생성되는 설정의 URL은 `Mcp:PublicEndpoint`(환경 변수 `Mcp__PublicEndpoint` / Compose `MCP_PUBLIC_ENDPOINT`)에서 가져옵니다.
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+운영 환경에서는 키를 발급하기 **전에** 외부에서 접근 가능하고 `/mcp`를 포함한 전체 **HTTPS** URL로 설정하세요(관리 UI와 MCP는 서로 다른 도메인·포트를 사용할 수 있으므로 UI 주소에서 추정하지 마세요). HTTP는 로컬 루프백 예외와 실제 네트워크 격리가 보장된 경우에만 허용됩니다.
+
+## 관리 화면에서 먼저 시험해 보기: MCP Playground
+
+키와 도구가 정상 동작하는지 먼저 확인하려면 동일 출처 **MCP Playground**에 전용 읽기/조회 MCP 키를 붙여 넣어 보세요.
+
+- 키는 **메모리에만 보관**되며 브라우저 저장소에 기록되지 않습니다.
+- 실제 Streamable HTTP 전송을 협상하고 도구를 탐색합니다.
+- **Elicitation 및 서버 요청을 지원하지 않으므로** 테스트 시 읽기/조회 도구를 선택하세요.
+
+## DML 활성화 전 승인 확인
+
+| 승인 공급자 | 클라이언트 form Elicitation 지원 필요 여부 |
+| --- | --- |
+| **기본 MCP Elicitation 공급자** | **필요** (미지원 시 DML 거부) |
+| **공식 Webhook 공급자** | **불필요** (외부 승인 및 콜백 흐름 사용) |
+
+`execute_dml_sql` 또는 DML 사용자 정의 도구를 정식 개방하기 전에 실제 버전에서 「**거절**(데이터가 변경되지 않음 확인)」과 「**승인**(승인된 변경만 실행됨 확인)」 두 결과를 모두 테스트하세요.
+
+<CardGrid columns={2}>
+  <DocCard title="MCP 도구 참조" icon="REF" href="/ko/docs/mcp/tools-reference" description="내장 탐색, 쿼리, DML 도구의 공식 계약을 확인합니다." />
+  <DocCard title="Safe DML" icon="DML" href="/ko/docs/sql-compiler/safe-dml" description="영향 범위 미리보기, 승인 바인딩, 재검증 및 커밋 절차를 이해합니다." />
+</CardGrid>

@@ -1,12 +1,8 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import DocsVersionSwitcher from "@/components/docs/DocsVersionSwitcher.astro";
-import {
-  getDocGroupLabel,
-  getDocUrl,
-  getLocalizedSlug,
-  sortDocs,
-} from "@/utils/contentRouting";
+import { getDocUrl, getLocalizedSlug } from "@/utils/contentRouting";
+import { buildDocsNavGroups, getDocsTierLabel } from "@/data/docsNavigation";
 import { useTranslations } from "@/i18n";
 import { useDocsUi } from "@/i18n/docs";
 import "@/styles/docs-mobile.css";
@@ -30,16 +26,10 @@ const {
 } = Astro.props;
 const t = useTranslations(locale);
 const docsUi = useDocsUi(locale);
-const sortedDocs = sortDocs(docs, locale);
+const navGroups = buildDocsNavGroups(docs, locale);
+const foundationGroups = navGroups.filter(g => g.tier === "foundation");
+const advancedGroups = navGroups.filter(g => g.tier === "advanced");
 const routeVersion = versioned ? docsVersion : null;
-const groups = new Map<string, CollectionEntry<"docs">[]>();
-
-for (const doc of sortedDocs) {
-  const label = getDocGroupLabel(doc);
-  const groupDocs = groups.get(label) ?? [];
-  groupDocs.push(doc);
-  groups.set(label, groupDocs);
-}
 ---
 
 <div class="docs-mobile-bar lg:hidden" data-docs-mobile-nav>
@@ -87,37 +77,91 @@ for (const doc of sortedDocs) {
         {allDocs}
       />
 
-      <nav aria-label={t.docs.sidebarLabel}>
+      <nav aria-label={t.docs.sidebarLabel} class="doc-sidebar-nav">
+        <div class="doc-tier-label">{getDocsTierLabel(locale, "foundation")}</div>
         {
-          [...groups.entries()].map(([label, groupDocs]) => (
-            <section class="doc-sidebar-group">
-              <h2 class="doc-sidebar-title text-muted-foreground mb-2 text-xs font-semibold tracking-wider uppercase">
-                {label}
-              </h2>
-              <ul class="space-y-1">
-                {groupDocs.map(doc => {
-                  const slug = getLocalizedSlug(doc.id, "docs");
-                  const active = slug === currentSlug;
-                  return (
-                    <li>
-                      <a
-                        href={getDocUrl(doc, routeVersion)}
-                        aria-current={active ? "page" : undefined}
-                        class:list={[
-                          "doc-sidebar-link block rounded-md px-2 py-2 text-sm no-underline transition",
-                          active
-                            ? "bg-muted text-accent font-medium"
-                            : "hover:bg-muted/70",
-                        ]}
-                      >
-                        {doc.data.sidebar?.label ?? doc.data.title}
-                      </a>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))
+          foundationGroups.map(group => {
+            const hasActive = group.docs.some(
+              doc => getLocalizedSlug(doc.id, "docs") === currentSlug
+            );
+            return (
+              <details
+                class="doc-sidebar-group doc-sidebar-details"
+                open={group.defaultOpen || hasActive}
+              >
+                <summary class="doc-sidebar-summary">
+                  <span>{group.label}</span>
+                  <span class="doc-sidebar-chevron" aria-hidden="true">›</span>
+                </summary>
+                <ul class="space-y-0.5 mt-1.5">
+                  {group.docs.map(doc => {
+                    const slug = getLocalizedSlug(doc.id, "docs");
+                    const active = slug === currentSlug;
+                    return (
+                      <li>
+                        <a
+                          href={getDocUrl(doc, routeVersion)}
+                          aria-current={active ? "page" : undefined}
+                          class:list={[
+                            "doc-sidebar-link block rounded-md px-2.5 py-2 text-sm no-underline transition",
+                            active
+                              ? "bg-muted text-accent font-medium"
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                          ]}
+                        >
+                          {doc.data.sidebar?.label ?? doc.data.title}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            );
+          })
+        }
+
+        <div class="doc-tier-label doc-tier-label-advanced">
+          {getDocsTierLabel(locale, "advanced")}
+        </div>
+        {
+          advancedGroups.map(group => {
+            const hasActive = group.docs.some(
+              doc => getLocalizedSlug(doc.id, "docs") === currentSlug
+            );
+            return (
+              <details
+                class="doc-sidebar-group doc-sidebar-details"
+                open={hasActive}
+              >
+                <summary class="doc-sidebar-summary">
+                  <span>{group.label}</span>
+                  <span class="doc-sidebar-chevron" aria-hidden="true">›</span>
+                </summary>
+                <ul class="space-y-0.5 mt-1.5">
+                  {group.docs.map(doc => {
+                    const slug = getLocalizedSlug(doc.id, "docs");
+                    const active = slug === currentSlug;
+                    return (
+                      <li>
+                        <a
+                          href={getDocUrl(doc, routeVersion)}
+                          aria-current={active ? "page" : undefined}
+                          class:list={[
+                            "doc-sidebar-link block rounded-md px-2.5 py-2 text-sm no-underline transition",
+                            active
+                              ? "bg-muted text-accent font-medium"
+                              : "text-muted-foreground hover:text-foreground hover:bg-muted/60",
+                          ]}
+                        >
+                          {doc.data.sidebar?.label ?? doc.data.title}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            );
+          })
         }
       </nav>
     </div>

@@ -1,0 +1,72 @@
+---
+title: MCP-Client verbinden
+description: MCP-Schlüssel ausstellen, generierte Clientkonfiguration kopieren, im Playground testen und DML-Genehmigungsablauf prüfen.
+sidebar:
+  label: MCP-Client verbinden
+  group: Start & Docker
+  order: 40
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent stellt unter `/mcp` einen **Streamable HTTP** MCP-Endpunkt bereit. Sie müssen URL und Header nicht manuell zusammensetzen: Kopieren Sie nach der Schlüsselerstellung einfach das generierte JSON in Ihren Client.
+
+<Steps>
+  <Step title="MCP-Schlüssel ausstellen">
+Öffnen Sie **Runtime → MCP Keys** und binden Sie den Schlüssel an die Zieldatenbank. Neue Schlüssel erhalten standardmäßig nur 4 Lese-/Abfragetools; Schreibrechte werden bei Bedarf explizit aktiviert.
+  </Step>
+  <Step title="Aus dem einmaligen Dialog Save and connect kopieren">
+Nach **Issue Key** erscheinen sofort der Klartextschlüssel und vier fertige Konfigurationen (**Claude Desktop**, **Cursor**, **Visual Studio Code**, **Generic HTTP**). **Dies ist der einzige Zeitpunkt, an dem der Klartextwert angezeigt wird.**
+  </Step>
+  <Step title="Einfügen und testen">
+Fügen Sie das JSON in die Konfiguration Ihres MCP-Clients ein. Für andere Clients gilt auf Protokollebene der Header:
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Konfiguration vor dem Schließen speichern">
+Der Server speichert keinen Klartextschlüssel. Nach dem Schließen lässt sich der Wert nicht erneut anzeigen — nutzen Sie dann **Rotate** oder **Duplicate**, um ein neues Secret samt Dialog zu erzeugen (**Edit** zeigt das alte Secret nicht wieder an).
+</Callout>
+
+## Öffentlicher Endpunkt
+
+Die URL in der generierten Konfiguration stammt aus `Mcp:PublicEndpoint` (Umgebungsvariable `Mcp__PublicEndpoint` / Compose `MCP_PUBLIC_ENDPOINT`):
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+Setzen Sie diesen Wert **vor** dem Ausstellen produktiver Schlüssel auf die extern erreichbare **HTTPS**-URL inklusive `/mcp` (Admin-UI und MCP können unterschiedliche Hosts oder Ports nutzen; URL nicht aus der Admin-UI ableiten). HTTP ist nur bei expliziter Loopback-Ausnahme und tatsächlicher Netzwerkisolation erlaubt.
+
+## Vorab testen im MCP Playground
+
+Im Same-Origin **MCP Playground** können Sie einen dedizierten Lese-/Abfrageschlüssel einfügen:
+
+- Der Schlüssel bleibt **nur im Speicher** und wird nicht im Browser abgelegt.
+- Der Client handelt echten Streamable HTTP aus und entdeckt verfügbare Tools.
+- **Keine Unterstützung für Elicitation / Serveranfragen** — wählen Sie zum Testen Lese- oder Abfragetools.
+
+## Freigabeprüfung vor DML-Aktivierung
+
+| Genehmigungsanbieter | Form Elicitation im Client erforderlich? |
+| --- | --- |
+| **Standard: MCP-Elicitation-Anbieter** | **Ja** (sonst wird DML verweigert) |
+| **Offizieller Webhook-Anbieter** | **Nein** (externe Genehmigung und Callback) |
+
+Testen Sie vor der Freigabe von `execute_dml_sql` oder DML-Custom-Tools beide Ergebnisse mit dem echten Client: **Ablehnung** (keine Datenänderung) und **Genehmigung** (nur die bestätigte Änderung wird ausgeführt).
+
+<CardGrid columns={2}>
+  <DocCard title="MCP-Werkzeugreferenz" icon="REF" href="/de/docs/mcp/tools-reference" description="Verträge der integrierten Tools für Erkennung, Abfragen und DML." />
+  <DocCard title="Safe DML" icon="DML" href="/de/docs/sql-compiler/safe-dml" description="Vorschau, Genehmigungsbindung, erneute Prüfung und Commit." />
+</CardGrid>

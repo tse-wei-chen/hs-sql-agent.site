@@ -1,0 +1,55 @@
+---
+title: 운영 상태 및 헬스 체크
+description: 실행 지표, 데이터베이스 헬스 프로브, MCP 키 사용 현황, Webhook / SIEM 외부 전송 기록을 모니터링합니다.
+sidebar:
+  label: 운영 상태
+  group: Admin 관리 화면 가이드
+  order: 110
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**운영 상태 페이지는 「지금 시스템이 건강한지」를 한눈에 보여 줍니다.** 감사(단건 이벤트 추적)와 외부 Prometheus / OTLP 모니터링을 서로 보완합니다.
+
+<CardGrid columns={2}>
+  <DocCard title="실행 지표" icon="P95" description="Query / DML 횟수, 성공률, 샘플링 지연 시간(p50 / p95), 느린 쿼리, 속도 제한 횟수를 확인합니다." />
+  <DocCard title="데이터베이스 헬스 상태" icon="DB" description="최근 프로브 결과, 지연 시간, 연속 실패 횟수, 장애 시작 시각, 오류 메시지를 확인합니다." />
+  <DocCard title="MCP 키 사용 현황" icon="KEY" description="유휴 키, 비정상적으로 트래픽이 높은 에이전트, 속도 제한에 자주 걸리는 키를 빠르게 찾습니다." />
+  <DocCard title="외부 전송 기록 및 재시도" icon="OUT" description="알림 / SIEM webhook 전달 결과를 확인하고 문제 해결 후 수동으로 재시도합니다." />
+</CardGrid>
+
+## 지표를 볼 때 알아 둘 두 가지
+
+- **지연 시간은 샘플링 값일 수 있습니다**: 응답에 샘플 수와 샘플링 여부가 함께 표시됩니다. sampling을 사용하는 경우 `p50 / p95`를 전체 지연 분포로 해석하지 마세요.
+- **데이터베이스 헬스 상태는 `HEALTH_PROBE_*` 설정에 의존합니다**: 백그라운드 헬스 프로브가 꺼져 있다면 이 화면을 실시간 외부 모니터링으로 간주하지 마세요.
+
+## 외부 전송 실패 재시도
+
+목록은 기본적으로 최신 `100`건의 전송 기록(유형, 상태, 시도 횟수, 시각, 최근 오류)을 보여 줍니다. 네트워크나 대상 서버 문제를 해결한 뒤 권한이 있으면 수동으로 재시도할 수 있습니다.
+
+<Callout type="warning" title="재시도 시 중복 이벤트가 발생할 수 있습니다">
+재시도 전에 대상 서버가 중복 또는 지연된 이벤트를 처리할 수 있는지 확인하고, 실제로는 이미 수신된 상태가 아닌지 먼저 점검하세요.
+</Callout>
+
+<details>
+<summary><strong>고급 참조: 데이터베이스 헬스 필드 및 권한</strong></summary>
+
+| 필드 | 의미 |
+| --- | --- |
+| `Status` | 현재 헬스 상태 |
+| `LastCheckedAt` / `LastSuccessAt` | 최근 프로브 및 성공 시각 |
+| `LatencyMs` | 프로브 지연 시간(ms) |
+| `ConsecutiveFailures` | 연속 실패 횟수 |
+| `OutageStartedAt` | 현재 장애 시작 시각(확인된 경우) |
+| `LastError` | 최근 오류 |
+
+| 작업 | 권한 |
+| --- | --- |
+| 지표 / DB 헬스 / 키 사용량 / 전송 목록 | `/runtime/operability` → `view` |
+| 외부 전송 재시도 | `/runtime/operability` → `edit` |
+
+</details>
+
+함께 보기: [감사 기록](/ko/docs/administration/audit) · [보안 정책](/ko/docs/administration/security-policies) · [관측성](/ko/docs/operations/observability)

@@ -1,0 +1,73 @@
+---
+title: Datenbanken verbinden & verwalten
+description: Datenbankverbindungen in der Admin-UI registrieren, testen und TLS-Transportsicherheit konfigurieren.
+sidebar:
+  label: Datenbankverwaltung
+  group: Admin-UI-Anleitung
+  order: 60
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**In Database Management werden alle Datenbankverbindungen gepflegt.** Jeder MCP-Schlüssel wird fest an einen solchen Eintrag gebunden; MCP-Clients übergeben **niemals** eigene Connection Strings.
+
+Unterstützte Provider: **PostgreSQL, MySQL, SQL Server, Oracle, SQLite, Firebird**.
+
+## Neue Datenbankverbindung anlegen
+
+<Steps>
+  <Step title="Stabilen Namen vergeben" description="Zum Beispiel prod-orders-ro (Umgebung + Zweck), damit aktive Bindungen eindeutig bleiben." />
+  <Step title="Provider wählen (SqlProvider)" description="Bestimmt automatisch SQL-Dialekt und Capability-Profil." />
+  <Step title="Zugangsdaten mit minimalen Rechten eintragen" description="Außer bei SQLite ist ein Passwort erforderlich; ein eigenes, minimal berechtigtes Konto verwenden." />
+  <Step title="Speichern und sofort testen" description="Der Server entschlüsselt das Passwort, baut den Connection String neu auf und testet die Verbindung. Erst wenn dieser Test besteht, MCP prüfen." />
+</Steps>
+
+<Callout type="info" title="Tabellen-Whitelists gehören nicht hierher">
+Hier wird nur festgelegt, **welche Datenbank** erreichbar ist. Welche Tabellen und Tools erlaubt sind, wird pro [MCP-Schlüssel](/de/docs/administration/mcp-keys) definiert — so können mehrere Schlüssel dieselbe Verbindung mit unterschiedlichen Rechten nutzen.
+</Callout>
+
+## Häufige Ursachen für Verbindungsfehler
+
+- `Host` / `Port` ist vom hs-sql-agent-Prozess aus nicht erreichbar oder durch eine Firewall blockiert.
+- Falscher Datenbank-/Katalogname (`Database`) oder ungültige Zugangsdaten.
+- Fehlende TLS-/Verschlüsselungsparameter in `ExtraSettings`.
+
+## Transportsicherheit (`ExtraSettings`)
+
+Neue strukturierte UI-Verbindungen verwenden unterstützten verifizierten Transport standardmäßig; alte Einträge ohne diese Einstellung behalten das Treiberverhalten.
+
+| Provider | Empfohlene `ExtraSettings` |
+| --- | --- |
+| PostgreSQL / MySQL | `{"SslMode":"VerifyFull"}` / `{"SslMode":"DriverDefault"}` |
+| SQL Server | `{"Encrypt":true,"TrustServerCertificate":false}` |
+| Oracle | `{"OracleTls":"Tcps"}` / `{"OracleTls":"DriverDefault"}` |
+| Firebird | `{"WireCrypt":"Required"}` / `{"WireCrypt":"DriverDefault"}` |
+| SQLite | Local file |
+
+<Callout type="warning" title="Bei Zieländerung Passwort neu angeben">
+Speichern und Testen nutzen dasselbe bearbeitete Ziel. Ein Wechsel von `provider`, Host, Port, Benutzer, Datenbank oder Transport erfordert ein **explizites Ersatzpasswort** (auch bei Bootstrap); SQLite erbt kein Passwort eines anderen Providers. Firebird `WireCrypt` ist kein Zertifikat-TLS; Oracle `TCPS`-DN-Abgleich ist begrenzt.
+</Callout>
+
+<details>
+<summary><strong>Erweiterte Referenz: Felder, Metadaten-Browsing & Berechtigungen</strong></summary>
+
+| Feld | Zweck |
+| --- | --- |
+| `Name` | Anzeigename (nicht leer) |
+| `SqlProvider` | Datenbankprovider/-dialekt |
+| `Host` / `Port` | Hostname/Ort und Port (als Text) |
+| `Username` / `Password` | Zugangsdaten (Passwort nur für SQLite optional) |
+| `Database` | Datenbank / Katalog / Dateipfad |
+| `ExtraSettings` | optionale providerspezifische Verbindungs-/TLS-Einstellungen |
+
+| Operation | Berechtigung |
+| --- | --- |
+| Verbindungen und physische Metadaten auflisten/lesen | `/runtime/db-management` → `view` |
+| anlegen / bearbeiten / löschen | `/runtime/db-management` → `create` / `edit` / `delete` |
+| semantische Metadaten anzeigen / bearbeiten | `/runtime/db-management/semantic` → `view` / `edit` |
+
+Der DB-Arbeitsbereich verknüpft Metadaten, Custom Tools, Schlüssel, Semantik und Audit — ein sichtbarer Link **erweitert jedoch keine Berechtigungen**. Siehe auch [Semantische Metadaten](/de/docs/administration/semantic-metadata) und [Management-API-Schlüssel](/de/docs/integration/management-api-keys).
+
+</details>

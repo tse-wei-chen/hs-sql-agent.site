@@ -1,0 +1,85 @@
+---
+title: MCP 密钥与权限范围
+description: 在 hs-sql-agent 签发、限制、轮替、复制与撤销 MCP 凭据（新密钥默认仅开启 4 个只读工具）。
+sidebar:
+  label: MCP 密钥与权限范围
+  group: Admin 管理界面用法
+  order: 70
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**MCP 密钥用来验证发往 `/mcp` 的 AI 请求**，它与管理端账号、OIDC 身份是完全独立的边界。
+
+<CardGrid columns={3}>
+  <DocCard title="数据库边界" icon="DB" description="每把 MCP 密钥都绑定单笔已注册的数据库配置。" />
+  <DocCard title="工具边界" icon="T" description="新建／显式编辑时省略工具清单，默认只取得 4 个读取／查询工具。" />
+  <DocCard title="表边界" icon="▦" description="可搭配完整限定名称的表白名单，进一步缩小访问范围。" />
+</CardGrid>
+
+<Callout type="info" title="默认工具与历史旧密钥提醒">
+**新创建的密钥**（或显式编辑时清空 `AllowedTools`）默认会取得四个读取／查询工具，**不会**取得 DML、DDL 或任意自定义工具。但**历史旧密钥**若原本存的是空值，在重新显式编辑前仍可能是不限工具名称——请务必盘点并缩小范围。DDL 不在管理界面的可选工具清单中。
+</Callout>
+
+## 5 个内置工具
+
+| 工具 | 用途 | 新密钥默认？ |
+| --- | --- | --- |
+| `get_schemas` | 获取 schema 列表 | 是 |
+| `get_tables` | 获取表列表 | 是 |
+| `get_columns` | 获取列列表 | 是 |
+| `execute_query_sql` | 执行受治理的 `SELECT` | 是 |
+| `execute_dml_sql` | 执行受治理的 Safe DML | 否（需显式选择） |
+
+同一数据库下已发布的 [Custom Tools](/zh-hans/docs/administration/custom-tools) 也可以按名称加入允许清单。
+
+## 签发密钥（6 步骤）
+
+<Steps>
+  <Step title="设置名称" description="非空名称，上限 100 个字符。" />
+  <Step title="绑定数据库" description="签发时必填 DbManagementId。" />
+  <Step title="选择工具" description="选取需要的内置工具与该数据库已发布的 Custom Tools。" />
+  <Step title="限制数据访问" description="若客户端只能看部分表，请启用表白名单。" />
+  <Step title="设置到期日与限制" description="视需要设置到期时间、CORS 来源与速率限制模式。" />
+  <Step title="立刻保存明文密钥" description="关闭一次性 Save and connect 对话框前，先存好密钥与生成的客户端配置。" />
+</Steps>
+
+## 轮替、复制与撤销
+
+- **轮替（Rotate）**：创建继承原权限范围的新密钥。宽限期 `0`–`1440` 分钟（`0` 立即撤销旧密钥；正值会缩短旧密钥到期时间）。**宽限期中的旧密钥不可再次编辑或轮替**，应撤销或等待到期。
+- **复制（Duplicate）**：沿用权限范围但发一把独立的新密钥，适合两个客户端共用相同权限但不共用凭据。
+- **撤销（Revoke）**：标记停用并在提交前写入撤销标记（tombstone），避免旧缓存继续放行。由 bootstrap 配置管理的密钥不可在管理界面编辑、轮替或撤销。
+
+## DML 与审批提供方
+
+- **默认 MCP Elicitation 提供方**：若客户端不支持 form Elicitation，会拒绝 DML。
+- **官方 Webhook 提供方**：走外部审批与回调流程，不依赖客户端 Elicitation。
+
+授权前请先阅读 [连接 AI 客户端](/zh-hans/docs/mcp/client-onboarding)。
+
+<details>
+<summary><strong>进阶参考：签发字段与凭据生命周期细节</strong></summary>
+
+| 字段 | 意义 |
+| --- | --- |
+| `Name` | 标识名称 |
+| `ExpiresAt` | 可选到期时间（须为未来时间） |
+| `AllowedTools` | 逗号分隔工具名称；新建／编辑空白默认 4 个读取／查询工具 |
+| `CorsAllowedOrigins` | 浏览器来源的 MCP CORS 限制 |
+| `DbManagementId` | 绑定数据库条目（签发必填） |
+| `TableWhitelist` | 逗号分隔的完整限定表白名单 |
+| `RateLimitMode` | `Inherit`、`Custom` 或 `Unlimited` |
+| `PermitLimitOverride` / `WindowSecondsOverride` | `Custom` 模式的请求上限与时间窗口（秒） |
+
+- 每次 MCP 准入均从权威数据库读取密钥与绑定数据库，**不重用正向缓存**。
+- 编辑、撤销与轮替使用乐观并发控制；已准入的 SQL 不会被取消。
+- 所有副本须协同升级，并盘点无可靠轮替标记的旧密钥。
+- 变更 HMAC 签名密钥会使原哈希失效，须协同撤销／重发，**没有双 HMAC 过渡期**。
+
+另见 [Management API 密钥](/zh-hans/docs/integration/management-api-keys)。
+
+</details>

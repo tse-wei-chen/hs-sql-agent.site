@@ -1,0 +1,54 @@
+---
+title: Métadonnées sémantiques
+description: Ajouter noms métier, descriptions, synonymes, relations et métriques aux tables et colonnes pour aider l’IA à mieux comprendre votre schéma.
+sidebar:
+  label: Métadonnées sémantiques
+  group: Guide Admin UI
+  order: 90
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+Quand une base contient des noms abrégés comme `ord_amt` ou `cust_stat`, l’IA peut deviner de travers. Les **métadonnées sémantiques** vous permettent d’ajouter des libellés métier, descriptions, synonymes, relations et métriques **sans modifier le schéma physique de la base**.
+
+<CardGrid columns={3}>
+  <DocCard title="Entités" icon="Aa" description="Noms d’affichage, descriptions et jusqu’à 100 synonymes par table ou colonne." />
+  <DocCard title="Relations" icon="↔" description="Indiquer à l’IA comment joindre deux tables (colonnes source/cible, cardinalité et direction)." />
+  <DocCard title="Métriques" icon="∑" description="Décrire des indicateurs comme le « chiffre d’affaires encaissé » avec formule, agrégation et filtres." />
+</CardGrid>
+
+## Comment l’IA voit ces informations
+
+Lorsque le client IA appelle les outils intégrés de découverte, hs-sql-agent enrichit automatiquement les réponses (**aucun outil MCP supplémentaire n’est nécessaire**) :
+
+- `get_tables` : ajoute nom d’affichage, description, synonymes et descriptions des métriques de la table.
+- `get_columns` : ajoute nom d’affichage, description, synonymes et descriptions des relations.
+
+<Callout type="info" title="N’élargit jamais les permissions">
+Les métadonnées sémantiques respectent la liste blanche de tables de la clé MCP : **une relation n’est exposée que si les deux tables concernées sont autorisées**.
+</Callout>
+
+<Callout type="warning" title="Les métriques sont documentaires, pas exécutables">
+Le champ `Executable` est fixé à `false` dans le modèle. Une métrique aide l’IA à comprendre une formule et son périmètre, mais ne devient pas une macro SQL exécutable et ne contourne jamais le compilateur SQL ni l’autorisation.
+</Callout>
+
+## Bonnes pratiques (ce qui aide le plus)
+
+- Les **noms métier** différents des noms physiques de tables/colonnes.
+- Les **abréviations et synonymes** courants de vos équipes (nettoyés et dédupliqués sans tenir compte de la casse).
+- Les **relations clés** et colonnes de JOIN source de confusion.
+- Les **définitions de métriques** sensibles (unité monétaire, inclusion ou exclusion des commandes annulées, etc.).
+
+Ne placez jamais de secrets, mots de passe ou consignes d’autorisation dans ces champs.
+
+<details>
+<summary><strong>Référence avancée : structure des champs et permissions Admin API</strong></summary>
+
+- **Entité** : `DbManagementId`, `SchemaName`, `TableName`, `ColumnName` (absent = niveau table), `DisplayName`, `Description`, `Synonyms` (max. 100).
+- **Relation** : `Name`, `SourceSchema/Table/Column`, `TargetSchema/Table/Column`, `Cardinality` (`many-to-one` par défaut), `Direction` (`source-to-target` par défaut), `Description`.
+- **Métrique** : `Name`, `DisplayName`, `Description`, `Formula`, `Aggregation` (`custom` par défaut), `Grain`, `Filter`, `Synonyms`, `Executable` (`false` fixe).
+- **Permissions API (`api/DbSemantic`)** : lecture avec `/runtime/db-management/semantic` → `view` ; création/modification/suppression avec `edit`.
+
+</details>

@@ -1,0 +1,52 @@
+---
+title: Membres et rôles
+description: Créer des comptes Admin pour vos collègues, attribuer des rôles, révoquer des sessions et gérer le cycle de vie des rôles en toute sécurité.
+sidebar:
+  label: Membres & rôles
+  group: Guide Admin UI
+  order: 120
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**Cette section gère qui peut se connecter à l’Admin UI**, indépendamment des clés MCP utilisées par l’IA.
+
+<CardGrid columns={3}>
+  <DocCard title="Membres" icon="USR" description="Créer des comptes, activer/désactiver et voir les sessions actives." />
+  <DocCard title="Rôles" icon="ROL" description="Regrouper des permissions valides dans des rôles réutilisables (many-to-many)." />
+  <DocCard title="Révocation immédiate" icon="REV" description="Modifier un rôle invalide aussitôt l’état d’autorisation des membres concernés." />
+</CardGrid>
+
+<Flow items={["Créer le membre", "Attribuer les rôles", "Utiliser l’Admin UI", "Ajuster les droits", "Révoquer les sessions si besoin"]} />
+
+## Actions courantes et garde-fous
+
+Pour créer un membre, fournissez un `email` valide et un mot de passe d’au moins `8` caractères (`Username` facultatif, max. `100` caractères), avec attribution éventuelle de rôles.
+
+<Callout type="warning" title="Protection contre l’auto-verrouillage">
+Un administrateur **ne peut pas** modifier ses propres rôles, désactiver son propre compte ni se supprimer via les endpoints de gestion.
+</Callout>
+
+- **Rôle protégé `SuperUser`** : ne peut être ni modifié ni supprimé, et aucun autre rôle ne peut être renommé `SuperUser`.
+- **Vérifier les dépendances avant de supprimer un rôle** : la suppression d’un rôle encore assigné est refusée par défaut. Même avec `force=true`, vérifiez que les membres concernés gardent les accès nécessaires via leurs autres rôles.
+- **Forcer la déconnexion / le changement de mot de passe** : révoquez toutes les sessions d’un membre ou exigez un nouveau mot de passe à sa prochaine connexion.
+
+<details>
+<summary><strong>Référence avancée : tableau des permissions sur les membres</strong></summary>
+
+| Action | Permission requise | Garde-fou |
+| --- | --- | --- |
+| Créer un membre | `/auth/user` → `create` | Validation email et mot de passe |
+| Lister / rechercher | `/auth/user` → `view` | Filtres statut, rôle, texte et pagination |
+| Remplacer rôles / activer / désactiver | `/auth/user` → `edit` | Impossible sur soi-même |
+| Révoquer sessions / mot de passe requis | `/auth/user` → `edit` | Mise à jour immédiate de l’état |
+| Supprimer un membre | `/auth/user` → `delete` | Impossible sur soi-même |
+
+Lorsqu’un rôle attribué est modifié ou supprimé, le serveur incrémente la `security version` des membres concernés et invalide le cache via l’auth runtime-state cache barrier.
+
+</details>
+
+Voir aussi : [Permissions](/fr/docs/administration/permissions)

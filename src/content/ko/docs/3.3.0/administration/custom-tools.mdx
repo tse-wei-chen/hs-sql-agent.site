@@ -1,0 +1,34 @@
+---
+title: 사용자 도구 (Custom Tools)
+description: 검증된 SQL 템플릿을 이름 있는 AI 도구로 게시해 AI가 매개변수만 넘겨 안정적으로 데이터를 조회하도록 합니다.
+sidebar:
+  label: SQL을 AI 도구로 만들기
+  group: Admin 관리 화면 가이드
+  order: 80
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+팀이 매일 같은 질문(예: 「특정 고객의 주문 조회」, 「지난달 환불 금액 집계」)을 한다면 **AI가 매번 SQL을 다시 추측하게 두지 마세요.** **Custom Tools**로 검증된 SQL을 도구로 감싸 두면 AI는 매개변수만 전달해 빠르고 정확하게 호출합니다.
+
+<Flow items={["SQL 템플릿 작성", "매개변수 선언", "초안 테스트", "게시(Publish)", "MCP 키에 체크"]} />
+
+## 두 가지 도구 유형
+
+<CardGrid columns={2}>
+  <DocCard title="Query (조회 도구)" icon="SQL" description="가장 많이 쓰이는 유형입니다. 구조화된 결과 행을 반환하며 테이블 화이트리스트와 조회 보안 정책을 동일하게 적용받습니다." />
+  <DocCard title="DML (변경 도구)" icon="DML" description="통제된 데이터 수정에 사용합니다. 실행 시 내장 execute_dml_sql과 완전히 동일한 미리보기 및 수동 승인 흐름을 거칩니다." />
+</CardGrid>
+
+## 사용 방식과 장점
+
+1. **초안과 게시 분리**: 아직 테스트 중인 SQL은 초안으로 저장할 수 있습니다. **게시를 눌러야만 AI 클라이언트에 이 도구가 보입니다.**
+2. **보안 제한 우회 불가**: 사용자 도구도 권한 검사, 테이블 화이트리스트, 속도 제한, SQL 검증을 그대로 통과하며 모든 호출이 감사 기록에 남습니다.
+3. **정밀한 권한 부여**: 게시 후 [MCP 키](/ko/docs/administration/mcp-keys)에서 이 도구를 허용 목록에 추가할 수 있습니다. 아예 사용자 도구만 열고 AI가 자유롭게 원시 SQL을 작성하지 못하도록 막을 수도 있습니다.
+
+<Callout type="tip" title="어디서부터 시작할지 막막하다면">
+팀에서 가장 자주 조회하는 리포트 SQL 하나를 골라 매개변수로 바꾼 뒤 테스트·게시하고, 읽기 전용 MCP 키에 연결해 Claude나 Cursor에 한 번 물어보세요. 답변의 안정감이 확연히 달라집니다.
+</Callout>

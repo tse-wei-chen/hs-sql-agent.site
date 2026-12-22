@@ -1,0 +1,57 @@
+---
+title: Permissions
+description: Comprendre comment l’Admin UI contrôle ce que chaque administrateur peut voir et faire grâce au modèle « chemin + action ».
+sidebar:
+  label: Permissions
+  group: Guide Admin UI
+  order: 130
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+L’Admin UI repose sur un modèle simple **« chemin de ressource + action »**. Les droits effectifs d’un membre correspondent à l’union de ses rôles :
+
+```text
+Membre (Member)
+  └─ Rôle(s) (Role)
+       └─ Chemin de permission (ex. /runtime/audit) + Action (ex. view / export)
+```
+
+<CardGrid columns={3}>
+  <DocCard title="Chemin de permission" icon="PATH" description="Identifie la ressource protégée, par exemple /runtime/db-management ou /auth/user." />
+  <DocCard title="Action" icon="ACT" description="Décrit l’opération autorisée : view, create, edit, delete ou export." />
+  <DocCard title="Modèles officiels" icon="RBAC" description="Uniquement sélectionnés depuis permission-action-templates du serveur." />
+</CardGrid>
+
+<Callout type="warning" title="Chemin de permission ≠ route URL">
+`/runtime/db-management` est un identifiant d’autorisation stable, pas une URL de l’Admin UI ni un chemin HTTP. Les montages publics restent distincts : MCP sur `/mcp`, Admin API sur `/api`, Admin UI sur `/`.
+</Callout>
+
+<Callout type="tip" title="Appliquer le moindre privilège par métier">
+Pour un collègue chargé uniquement de consulter des rapports ou des journaux, accordez `view` sur `audit` / `operability` plutôt que de dupliquer `SuperUser`.
+</Callout>
+
+## Exemples courants
+
+| Opération | Paire requise |
+| --- | --- |
+| Voir / créer une connexion DB | `/runtime/db-management` → `view` / `create` |
+| Modifier les métadonnées sémantiques | `/runtime/db-management/semantic` → `edit` |
+| Gérer les clés MCP | `/runtime/mcp-keys` + action correspondante |
+| Voir / exporter l’audit | `/runtime/audit` → `view` / `export` |
+| Modifier les politiques de sécurité | `/runtime/security` → `edit` |
+| Relancer une livraison sortante | `/runtime/operability` → `edit` |
+| Voir utilisateurs / modifier rôles | `/auth/user` → `view` / `/auth/role` → `edit` |
+
+<details>
+<summary><strong>Référence avancée : deux modes d’autorisation et invalidation</strong></summary>
+
+- **Identité intégrée** : résout `permission-action-templates` via les membres et rôles HsSqlAgent. Seules les paires `{ PermissionId, ActionId }` valides et dédupliquées sont persistées. `SuperUser` est protégé.
+- **Mode Host Authorization** : lors d’une intégration ASP.NET Core, `HsSqlAgentPermissionResource.Permissions` transmet les mêmes clés canoniques à la politique de l’application hôte.
+- **Invalidation immédiate** : tout changement de rôle incrémente la `security version` des membres concernés et passe par l’auth runtime-state cache barrier.
+
+</details>
+
+Voir aussi : [Membres & rôles](/fr/docs/administration/members-roles) · [Politiques de sécurité](/fr/docs/administration/security-policies)

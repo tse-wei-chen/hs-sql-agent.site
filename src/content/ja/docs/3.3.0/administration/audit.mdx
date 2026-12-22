@@ -1,0 +1,52 @@
+---
+title: 監査ログ
+description: すべての AI クエリ、承認、管理操作の記録を検索・集計・エクスポートし、データ保持ポリシーを安全に実行します。
+sidebar:
+  label: 監査ログ
+  group: Admin 管理画面ガイド
+  order: 100
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**監査ログは「誰が、いつ、どのキーで、どの DB に何をして、結果がどうだったか」を記録します。** セキュリティ追跡やインシデント調査に使い、性能監視（Metrics / Traces）と相互に補完し合います。
+
+<CardGrid columns={3}>
+  <DocCard title="条件検索" icon="Q" description="アクション、結果、操作者、期間、DB、MCP キー、ツール、キーワードで絞り込み。" />
+  <DocCard title="安全なエクスポート" icon="EXP" description="CSV または JSON（1 回上限 100,000 件）。CSV は数式インジェクションを自動防止。" />
+  <DocCard title="データ保持" icon="RET" description="Archive（アーカイブ後削除）と Purge（直接削除）に対応。実行前は dry-run が必須。" />
+</CardGrid>
+
+## よく使う検索とエクスポート
+
+- **条件検索**：`GET /api/runtime/audit`（既定は 1 ページ目、20 件／ページ）。
+- **日次集計**：`GET /api/runtime/audit/daily-summary`（既定は直近 7 日間。傾向把握に便利）。
+- **エクスポート**：`format=csv` または `format=json` を指定。`100,000` 件を超える場合は拒否されます。
+
+<Callout type="info" title="CSV 数式インジェクション対策">
+値が `=`、`+`、`-`、`@` で始まるセルには自動で接頭辞を付与し、表計算ソフトで開いた際の数式インジェクションを防ぎます。
+</Callout>
+
+## データ保持作業（安全な手順）
+
+1. 現在有効な保持ポリシー（有効状態、保持日数、モード、UTC 実行時刻）を確認します。
+2. **必ず先に dry-run を実行し**、基準日時と対象件数を確認します。
+3. モードを確認します：`Archive`（先にアーカイブ先へ保存してから削除）または `Purge`（保存せず削除）。
+4. 問題なければ本実行します。`AUDIT_RETENTION_DAYS=0` の場合、自動・手動の保持実行はいずれも無効です。
+
+<details>
+<summary><strong>詳細リファレンス：記録フィールドと権限</strong></summary>
+
+| 操作 | 必要な権限 |
+| --- | --- |
+| 検索 / 集計 / 保持状態 | `/runtime/audit` → `view` |
+| CSV / JSON エクスポート | `/runtime/audit` → `export` |
+| 保持ポリシーの dry-run / 実行 | `/runtime/audit` → `edit` |
+
+イベント種別に応じて、身分（`ActorType`、`ActorId`、`IpAddress`、`UserAgent`）、イベント（`EventId`、`Action`、`Target`、`Detail`、`Result`、`CreatedAt`）、追跡（`RequestId`、`SessionId`）、SQL スコープ（`AccessKeyId`、`DbManagementId`、`DatabaseName`、`ToolName`、`Operation`）、結果（`DurationMs`、`ReturnedRows`、`AffectedRows`）、DML/エラー情報（`ApprovalStatus`、`ErrorCategory`、`Definition`）が記録されます。
+
+</details>
+
+関連：[運用状態](/ja/docs/administration/operability) · [可観測性](/ja/docs/operations/observability)

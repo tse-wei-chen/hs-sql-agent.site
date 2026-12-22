@@ -1,0 +1,54 @@
+---
+title: セマンティックメタデータ
+description: テーブルやカラムに分かりやすい名前、説明、同義語、リレーション、メトリクスを追加し、AI のクエリ精度を向上させます。
+sidebar:
+  label: AI 向けに意味情報を補足
+  group: Admin 管理画面ガイド
+  order: 90
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+データベースに `ord_amt` や `cust_stat` のような略称カラムが多いと、AI が意味を取り違えやすくなります。**セマンティックメタデータ**を使えば、**物理スキーマを変更せずに**ビジネス名、説明、同義語、リレーション、メトリクスを補足できます。
+
+<CardGrid columns={3}>
+  <DocCard title="エンティティ（Entities）" icon="Aa" description="テーブルやカラムに表示名、説明、最大 100 個の同義語を追加します。" />
+  <DocCard title="リレーション（Relationships）" icon="↔" description="テーブル同士の JOIN 方法（元／先カラム、多重度、方向）を AI に伝えます。" />
+  <DocCard title="メトリクス（Metrics）" icon="∑" description="「決済済み売上」などの業務指標を数式・集計方法・条件で説明します。" />
+</CardGrid>
+
+## AI はこれらの説明をどう受け取るか？
+
+AI クライアントが組み込みの探索ツールを呼び出す際、入力した説明が自動的に付与されます（**追加の MCP ツールは不要**）。
+
+- `get_tables`：テーブルの表示名、説明、同義語、およびそのテーブルのメトリクス説明を付与。
+- `get_columns`：カラムの表示名、説明、同義語、リレーション説明を付与。
+
+<Callout type="info" title="権限範囲は拡張されません">
+セマンティックメタデータも MCP キーのテーブルホワイトリストに従います。**リレーションの両端のテーブルがともに許可されている場合のみ**、そのリレーション説明が AI に返されます。
+</Callout>
+
+<Callout type="warning" title="メトリクスは説明テキストであり、実行可能なマクロではありません">
+メトリクスモデルの `Executable` は `false` 固定です。数式や集計定義の理解を助けるだけで、実行可能な SQL マクロにはならず、SQL コンパイラや認可を回避しません。
+</Callout>
+
+## 入力のおすすめポイント
+
+- 物理名とは異なる**業務上の表示名**。
+- 部門でよく使われる**略称や同義語**（空白除去と大文字小文字無視の重複排除を自動実行）。
+- 間違いやすい**テーブル間の JOIN キー**。
+- 集計の解釈が揺れやすい**指標定義**（通貨単位やキャンセル注文の除外有無など）。
+
+注意：**認証情報、パスワード、認可指示を説明欄に書かないでください。**
+
+<details>
+<summary><strong>詳細リファレンス：フィールド構造と Admin API 権限</strong></summary>
+
+- **エンティティ**：`DbManagementId`、`SchemaName`、`TableName`、`ColumnName`（空欄はテーブルレベル）、`DisplayName`、`Description`、`Synonyms`（上限 100）。
+- **リレーション**：`Name`、`SourceSchema/Table/Column`、`TargetSchema/Table/Column`、`Cardinality`（既定 `many-to-one`）、`Direction`（既定 `source-to-target`）、`Description`。
+- **メトリクス**：`Name`、`DisplayName`、`Description`、`Formula`、`Aggregation`（既定 `custom`）、`Grain`、`Filter`、`Synonyms`、`Executable`（`false` 固定）。
+- **API 権限（`api/DbSemantic`）**：参照は `/runtime/db-management/semantic` → `view`、追加・更新・削除は `edit`。
+
+</details>

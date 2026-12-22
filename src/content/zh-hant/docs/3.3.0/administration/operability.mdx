@@ -1,0 +1,55 @@
+---
+title: 運作狀態與健康檢查
+description: 監看執行指標、資料庫健康探針、MCP 金鑰使用情形與 Webhook / SIEM 外送紀錄。
+sidebar:
+  label: 運作狀態
+  group: Admin 管理介面用法
+  order: 110
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**運作狀態頁幫你一眼看出「現在系統健不健康？」** 它與「稽核（查單筆事件）」及「外部 Prometheus / OTLP 監控」互相補足。
+
+<CardGrid columns={2}>
+  <DocCard title="執行指標" icon="P95" description="Query / DML 次數、成功率、取樣延遲（p50 / p95）、慢查詢與限流次數。" />
+  <DocCard title="資料庫健康狀態" icon="DB" description="最近探測結果、延遲、連續失敗次數、故障開始時間與錯誤訊息。" />
+  <DocCard title="MCP 金鑰使用情形" icon="KEY" description="快速找出閒置金鑰、異常高流量 Agent 或一直撞限流的金鑰。" />
+  <DocCard title="外送紀錄與重試" icon="OUT" description="查看告警 / SIEM webhook 投遞結果，排除問題後可手動重試。" />
+</CardGrid>
+
+## 看指標時兩個小提醒
+
+- **延遲可能是取樣值**：回應會明確附上樣本數與是否使用取樣。採用 sampling 時，不要把 `p50 / p95` 當作完整延遲分布。
+- **資料庫健康狀態取決於 `HEALTH_PROBE_*`**：若背景健康探測關閉，就不要把這個頁面當作即時外部監控。
+
+## 外送失敗重試
+
+清單預設顯示最新 `100` 筆投遞紀錄（類別、狀態、嘗試次數、時間與最新錯誤）。修正網路或目的端問題後，具備權限即可手動重試。
+
+<Callout type="warning" title="重試可能造成重複事件">
+重試前請確認目的端可接受重複或延遲送達的事件，並先確認遠端不是其實已成功收到。
+</Callout>
+
+<details>
+<summary><strong>進階參考：資料庫健康欄位與權限</strong></summary>
+
+| 欄位 | 意義 |
+| --- | --- |
+| `Status` | 目前健康狀態 |
+| `LastCheckedAt` / `LastSuccessAt` | 最近一次探測與成功時間 |
+| `LatencyMs` | 探測延遲（ms） |
+| `ConsecutiveFailures` | 連續失敗次數 |
+| `OutageStartedAt` | 目前故障開始時間（已知時） |
+| `LastError` | 最近一次錯誤 |
+
+| 操作 | 權限 |
+| --- | --- |
+| 指標 / 資料庫健康 / 金鑰使用 / 外送清單 | `/runtime/operability` → `view` |
+| 重試外送 | `/runtime/operability` → `edit` |
+
+</details>
+
+另見：[稽核紀錄](/zh-hant/docs/administration/audit) · [安全政策](/zh-hant/docs/administration/security-policies) · [可觀測性](/zh-hant/docs/operations/observability)

@@ -1,0 +1,85 @@
+---
+title: MCP-Schlüssel & Zugriffsumfang
+description: MCP-Zugangsdaten in hs-sql-agent ausstellen, einschränken, rotieren, duplizieren und widerrufen (neue Schlüssel erhalten standardmäßig nur 4 Lese-/Abfragetools).
+sidebar:
+  label: MCP-Schlüssel
+  group: Admin-UI-Anleitung
+  order: 70
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**MCP-Schlüssel authentifizieren KI-Anfragen an `/mcp`** und sind vollständig von Admin-Konten und OIDC-Identitäten getrennt.
+
+<CardGrid columns={3}>
+  <DocCard title="Datenbankgrenze" icon="DB" description="Jeder Schlüssel ist fest an einen Eintrag in Database Management gebunden." />
+  <DocCard title="Tool-Grenze" icon="T" description="Fehlende oder leere Tool-Liste bei Erstellung/Bearbeitung gewährt nur 4 Lese-/Abfragetools." />
+  <DocCard title="Tabellengrenze" icon="▦" description="Optionale Whitelist qualifizierter Tabellennamen zur weiteren Einschränkung." />
+</CardGrid>
+
+<Callout type="info" title="Standardtools und historische Alt-Schlüssel">
+**Neue Schlüssel** (oder ausdrücklich geleertes `AllowedTools` beim Bearbeiten) erhalten nur die vier Lese- und Abfragetools — **kein** DML, DDL oder beliebige Custom Tools. **Historische Alt-Schlüssel** mit gespeichertem `null` können bis zur ausdrücklichen Bearbeitung ohne Namensbeschränkung bleiben; bitte prüfen und eingrenzen. DDL ist in der Admin-UI nicht auswählbar.
+</Callout>
+
+## Die 5 integrierten Tools
+
+| Tool | Zweck | Standard bei neuem Schlüssel? |
+| --- | --- | --- |
+| `get_schemas` | Schemas auflisten | Ja |
+| `get_tables` | Tabellen auflisten | Ja |
+| `get_columns` | Spalten auflisten | Ja |
+| `execute_query_sql` | kontrollierte `SELECT`-Abfragen | Ja |
+| `execute_dml_sql` | kontrolliertes Safe DML | Nein (explizit wählen) |
+
+Veröffentlichte [Custom Tools](/de/docs/administration/custom-tools) derselben Datenbank lassen sich zusätzlich nach Namen freigeben.
+
+## Schlüssel ausstellen (6 Schritte)
+
+<Steps>
+  <Step title="Namen festlegen" description="Nicht leer, maximal 100 Zeichen." />
+  <Step title="Datenbank binden" description="DbManagementId ist bei der Ausstellung erforderlich." />
+  <Step title="Tools auswählen" description="Integrierte Tools und veröffentlichte Custom Tools dieser Datenbank wählen." />
+  <Step title="Datenzugriff einschränken" description="Tabellen-Whitelist aktivieren, wenn der Client nur bestimmte Tabellen sehen darf." />
+  <Step title="Ablauf & Limits setzen" description="Optional Ablaufzeit, CORS-Origins und Rate-Limit-Modus festlegen." />
+  <Step title="Klartext-Secret sichern" description="Vor dem Schließen des einmaligen Dialogs Save and connect Schlüssel und Clientkonfiguration speichern." />
+</Steps>
+
+## Rotieren, Duplizieren und Widerrufen
+
+- **Rotieren (Rotate)**: Erstellt einen Ersatzschlüssel mit demselben Umfang. Übergangsfrist `0`–`1440` Minuten (`0` widerruft sofort; positive Werte verkürzen die Ablaufzeit des alten Schlüssels). **Vorgänger in der Übergangsfrist können nicht erneut bearbeitet oder rotiert werden** — widerrufen oder Ablauf abwarten.
+- **Duplizieren (Duplicate)**: Kopiert den Umfang in einen neuen Schlüssel mit eigenem Secret, damit zwei Clients keine gemeinsamen Zugangsdaten teilen.
+- **Widerrufen (Revoke)**: Markiert den Schlüssel als inaktiv und schreibt vor dem Commit einen Tombstone in den Cache. Per Bootstrap verwaltete Schlüssel können in der UI weder bearbeitet noch rotiert oder widerrufen werden.
+
+## DML und Genehmigungsanbieter
+
+- **Standard: MCP-Elicitation-Anbieter**: Verweigert DML, wenn der Client kein form Elicitation unterstützt.
+- **Offizieller Webhook-Anbieter**: Nutzt externe Genehmigung und Callback ohne Client-Elicitation.
+
+Lesen Sie vor der DML-Freigabe [MCP-Client verbinden](/de/docs/mcp/client-onboarding).
+
+<details>
+<summary><strong>Erweiterte Referenz: Felder & Lebenszyklusdetails</strong></summary>
+
+| Feld | Bedeutung |
+| --- | --- |
+| `Name` | Anzeigename |
+| `ExpiresAt` | Optionales Ablaufdatum (in der Zukunft) |
+| `AllowedTools` | Kommagetrennte Tool-Namen; leer bei Erstellung/Bearbeitung = 4 Lese-/Abfragetools |
+| `CorsAllowedOrigins` | Optionale Origin-Beschränkung für Browser-MCP-Anfragen |
+| `DbManagementId` | Gebundener Datenbankeintrag (Pflicht bei Ausstellung) |
+| `TableWhitelist` | Optionale kommagetrennte Whitelist qualifizierter Tabellen |
+| `RateLimitMode` | `Inherit`, `Custom` oder `Unlimited` |
+| `PermitLimitOverride` / `WindowSecondsOverride` | Limits für `Custom`-Modus |
+
+- Bei jeder MCP-Zulassung werden Schlüssel und gebundene DB autoritativ gelesen (**kein positiver Cache wird wiederverwendet**).
+- Bearbeitung, Widerruf und Rotation nutzen optimistische Nebenläufigkeit; bereits zugelassenes SQL wird nicht abgebrochen.
+- Alle Replikate gemeinsam aktualisieren und alte Vorgänger ohne zuverlässigen Marker inventarisieren.
+- Ein Wechsel des HMAC-Secrets macht alte Hashes ungültig — koordiniert widerrufen/neu ausstellen, **keine Dual-HMAC-Phase**.
+
+Siehe auch [Management-API-Schlüssel](/de/docs/integration/management-api-keys).
+
+</details>

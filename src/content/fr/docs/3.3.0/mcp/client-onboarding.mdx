@@ -1,0 +1,72 @@
+---
+title: Connecter un client IA
+description: Émettre une clé MCP, copier la configuration générée, tester dans Playground et vérifier l’approbation DML.
+sidebar:
+  label: Connecter un client IA
+  group: Démarrer & Docker
+  order: 40
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent expose un point de terminaison MCP **Streamable HTTP** sur `/mcp`. Inutile de construire l’URL ou les en-têtes à la main : copiez simplement la configuration JSON générée lors de l’émission de la clé.
+
+<Steps>
+  <Step title="Émettre une clé MCP">
+Ouvrez **Runtime → MCP Keys** et liez la clé à la base cible. Par défaut, les nouvelles clés n’ont que les 4 outils de lecture/requête ; sélectionnez explicitement l’écriture si nécessaire.
+  </Step>
+  <Step title="Copier depuis Save and connect (affichage unique)">
+Après **Issue Key**, l’interface affiche immédiatement la clé en clair et quatre formats prêts à l’emploi (**Claude Desktop**, **Cursor**, **Visual Studio Code**, **Generic HTTP**). **C’est le seul moment où la clé en clair est visible.**
+  </Step>
+  <Step title="Coller dans le client et tester">
+Collez le JSON dans la configuration de votre client MCP et connectez-vous. Pour un client sans modèle intégré, l’en-tête d’authentification au niveau protocole est :
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Enregistrez la clé avant de fermer la fenêtre">
+Le serveur ne conserve pas la clé en clair. Si vous l’avez perdue après fermeture, utilisez **Rotate** ou **Duplicate** pour en générer une nouvelle et rouvrir la boîte de dialogue (**Edit** ne réaffiche pas l’ancienne clé).
+</Callout>
+
+## Point de terminaison public
+
+L’URL intégrée dans la configuration provient de `Mcp:PublicEndpoint` (variable d’environnement `Mcp__PublicEndpoint` / Compose `MCP_PUBLIC_ENDPOINT`) :
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+En production, définissez une URL **HTTPS** complète et joignable contenant `/mcp` **avant** d’émettre les clés (l’Admin UI et MCP peuvent utiliser des domaines ou ports distincts ; ne déduisez jamais l’URL MCP de celle de l’Admin UI). HTTP n’est permis qu’avec une exception loopback locale explicite et une isolation réseau réelle.
+
+## Tester d’abord dans l’Admin UI : MCP Playground
+
+Pour valider rapidement votre clé et vos outils, collez une clé MCP lecture/requête dédiée dans **MCP Playground** (même origine) :
+
+- La clé reste **uniquement en mémoire** et n’est jamais écrite dans le stockage du navigateur.
+- Négocie un vrai transport Streamable HTTP et découvre les outils.
+- **Ne prend pas en charge Elicitation / les requêtes serveur** : choisissez des outils de lecture/requête pour vos essais.
+
+## Vérification de l’approbation avant d’activer DML
+
+| Fournisseur d’approbation | Le client doit-il prendre en charge form Elicitation ? |
+| --- | --- |
+| **Fournisseur MCP Elicitation par défaut** | **Oui** (sinon DML est refusé) |
+| **Fournisseur Webhook officiel** | **Non** (circuit externe d’approbation et de rappel) |
+
+Avant d’exposer `execute_dml_sql` ou un outil personnalisé DML, testez les deux résultats sur votre client réel : **refus** (aucune donnée modifiée) et **approbation** (seule la modification approuvée est exécutée).
+
+<CardGrid columns={2}>
+  <DocCard title="Référence des outils MCP" icon="REF" href="/fr/docs/mcp/tools-reference" description="Consulter les contrats officiels des outils de découverte, requête et DML." />
+  <DocCard title="Safe DML" icon="DML" href="/fr/docs/sql-compiler/safe-dml" description="Comprendre l’aperçu, la liaison d’approbation, la revérification et le commit." />
+</CardGrid>

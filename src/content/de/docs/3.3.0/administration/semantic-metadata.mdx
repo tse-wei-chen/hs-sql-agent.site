@@ -1,0 +1,54 @@
+---
+title: Semantische Metadaten
+description: Tabellen und Spalten mit verständlichen Namen, Beschreibungen, Synonymen, Beziehungen und Metriken für präzisere KI-Abfragen anreichern.
+sidebar:
+  label: Semantische Metadaten
+  group: Admin-UI-Anleitung
+  order: 90
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+Bei kryptischen Spaltennamen wie `ord_amt` oder `cust_stat` rät die KI oft falsch. Mit **semantischen Metadaten** ergänzen Sie Anzeigenamen, Beschreibungen, Synonyme, Beziehungen und Metriken — **ohne das physische Datenbankschema zu ändern**.
+
+<CardGrid columns={3}>
+  <DocCard title="Entitäten" icon="Aa" description="Anzeigenamen, Beschreibungen und bis zu 100 Synonyme für Tabellen und Spalten." />
+  <DocCard title="Beziehungen" icon="↔" description="Erklären, wie Tabellen gejoint werden (Quell-/Zielspalte, Kardinalität, Richtung)." />
+  <DocCard title="Metriken" icon="∑" description="Fachliche Kennzahlen wie „Bezahlter Umsatz“ mit Formel, Aggregation und Filter beschreiben." />
+</CardGrid>
+
+## Wie sieht die KI diese Informationen?
+
+Die bestehenden MCP-Schema-Tools liefern die Beschreibungen automatisch mit (**kein zusätzliches MCP-Tool erforderlich**):
+
+- `get_tables`: ergänzt Anzeigename, Beschreibung, Synonyme und passende Metrikbeschreibungen.
+- `get_columns`: ergänzt Spalten-Anzeigenamen, Beschreibung, Synonyme und passende Beziehungsbeschreibungen.
+
+<Callout type="info" title="Erweitert keine Zugriffsrechte">
+Die Tabellen-Whitelist des MCP-Schlüssels gilt weiterhin — **Beziehungen werden nur angezeigt, wenn beide beteiligten Tabellen erlaubt sind**.
+</Callout>
+
+<Callout type="warning" title="Metriken sind Beschreibungstext, keine Makros">
+Im Modell ist `Executable` fest auf `false` gesetzt. Metriken helfen der KI beim Verständnis der Logik, werden aber nicht zu ausführbaren SQL-Makros und umgehen weder Compiler noch Autorisierung.
+</Callout>
+
+## Empfehlungen für den Inhalt
+
+- **Fachliche Namen**, die von den physischen Tabellen-/Spaltennamen abweichen.
+- Häufige **Abkürzungen und Synonyme** (werden normalisiert und ohne Groß-/Kleinschreibung dedupliziert).
+- Wichtige **JOIN-Beziehungen** über Tabellengrenzen hinweg.
+- Klare **Metrikdefinitionen** (z. B. Einheit, Ein-/Ausschluss stornierter Bestellungen).
+
+Wichtig: **Keine Zugangsdaten, Passwörter oder Autorisierungsanweisungen in Beschreibungen speichern.**
+
+<details>
+<summary><strong>Erweiterte Referenz: Felder & Admin-API-Berechtigungen</strong></summary>
+
+- **Entitäten**: `DbManagementId`, `SchemaName`, `TableName`, `ColumnName` (optional; weglassen für Tabellenebene), `DisplayName`, `Description`, `Synonyms` (max. 100).
+- **Beziehungen**: `Name`, `SourceSchema/Table/Column`, `TargetSchema/Table/Column`, `Cardinality` (Standard `many-to-one`), `Direction` (Standard `source-to-target`), `Description`.
+- **Metriken**: `Name`, `DisplayName`, `Description`, `Formula`, `Aggregation` (Standard `custom`), `Grain`, `Filter`, `Synonyms`, `Executable` (fest `false`).
+- **API (`api/DbSemantic`)**: Lesen `/runtime/db-management/semantic` → `view`; Anlegen/Ändern/Löschen → `edit`.
+
+</details>

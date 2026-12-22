@@ -1,0 +1,55 @@
+---
+title: Opérabilité et santé
+description: Surveiller les métriques runtime, les sondes de santé des bases, l’usage des clés MCP et les livraisons Webhook / SIEM.
+sidebar:
+  label: Opérabilité
+  group: Guide Admin UI
+  order: 110
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**La page Opérabilité vous indique en un coup d’œil si le système est sain.** Elle complète l’audit (investigation événement par événement) et votre supervision externe Prometheus / OTLP.
+
+<CardGrid columns={2}>
+  <DocCard title="Métriques runtime" icon="P95" description="Nombre de Query / DML, taux de succès, latence échantillonnée (p50 / p95), requêtes lentes et limitations de débit." />
+  <DocCard title="Santé des bases" icon="DB" description="Dernier résultat de sonde, latence, échecs consécutifs, début d’incident et dernière erreur." />
+  <DocCard title="Usage des clés MCP" icon="KEY" description="Repérer les clés inutilisées, les agents trop bavards ou ceux qui atteignent régulièrement leur limite." />
+  <DocCard title="Livraisons sortantes et relance" icon="OUT" description="Consulter les tentatives webhook / SIEM et relancer manuellement après correction du problème." />
+</CardGrid>
+
+## Deux points d’attention sur les métriques
+
+- **Latence parfois échantillonnée** : la réponse indique la taille de l’échantillon et si un échantillonnage est actif. Ne traitez pas `p50 / p95` comme une distribution exhaustive dans ce cas.
+- **Santé DB pilotée par `HEALTH_PROBE_*`** : si la sonde d’arrière-plan est désactivée, cette vue ne remplace pas une supervision externe en temps réel.
+
+## Relancer une livraison sortante en échec
+
+La liste affiche par défaut les `100` dernières tentatives (catégorie, statut, nombre d’essais, horodatage et dernière erreur). Une fois le réseau ou la destination rétabli, relancez avec la permission adaptée.
+
+<Callout type="warning" title="Une relance peut créer un doublon">
+Avant de relancer, assurez-vous que la destination tolère les doublons ou les retards et qu’elle n’avait pas déjà reçu l’événement avec succès.
+</Callout>
+
+<details>
+<summary><strong>Référence avancée : champs de santé DB et permissions</strong></summary>
+
+| Champ | Signification |
+| --- | --- |
+| `Status` | État de santé actuel |
+| `LastCheckedAt` / `LastSuccessAt` | Dernière vérification / dernière réussite |
+| `LatencyMs` | Latence de sonde (ms) |
+| `ConsecutiveFailures` | Nombre d’échecs consécutifs |
+| `OutageStartedAt` | Début de l’incident actuel (si connu) |
+| `LastError` | Dernière erreur observée |
+
+| Opération | Permission |
+| --- | --- |
+| Métriques / santé DB / usage des clés / livraisons | `/runtime/operability` → `view` |
+| Relancer une livraison | `/runtime/operability` → `edit` |
+
+</details>
+
+Voir aussi : [Audit](/fr/docs/administration/audit) · [Politiques de sécurité](/fr/docs/administration/security-policies) · [Observabilité](/fr/docs/operations/observability)

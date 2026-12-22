@@ -1,0 +1,100 @@
+---
+title: 快速开始
+description: 用最短路径启动 Demo、单机 Docker 或分布式模式，并连上你的第一个 AI 客户端。
+sidebar:
+  label: 快速开始
+  group: 快速开始与 Docker
+  order: 20
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+先选你想怎么试用：**想 2 分钟体验一下**选 Demo 演示环境；**要正式自己用**选单机 Docker。
+
+## 路线 A：最快体验（Demo 演示环境，端口 `8081`）
+
+内置独立管理数据库与只读示例数据库（不会自动签发 MCP 密钥）：
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## 路线 B：单机 Docker 安装（推荐，端口 `8080`）
+
+单机模式使用 SQLite 与进程内协调服务。
+
+<Steps>
+  <Step title="生成配置文件与独立密钥">
+执行初始化脚本，会创建 `appsettings.json` 及包含 5 组独立签名／加密密钥的 `.env`（权限 `600`）：
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+```
+
+启动前可视需求先编辑 `appsettings.json`。
+  </Step>
+  <Step title="启动服务">
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+若使用官方正式镜像，设置 `HSSQLAGENT_IMAGE` 并省略 `-f docker-compose.build.yml` 即可。
+  </Step>
+  <Step title="打开 Admin UI 完成首次设置">
+浏览器打开 `http://localhost:8080`（默认仅绑定本机回环接口）：
+
+1. 完成首次管理员设置。
+2. 新增数据库连接（**请使用最小权限的数据库账号**）。
+3. 到 **Runtime → MCP Keys** 签发密钥（新密钥默认仅开启 4 个只读工具）。
+  </Step>
+  <Step title="一键复制粘贴进 AI 客户端">
+在一次性的 **Save and connect** 对话框选择 **Claude Desktop / Cursor / VS Code / Generic HTTP**，复制 JSON 粘贴进客户端配置即完成。
+  </Step>
+</Steps>
+
+<Callout type="warning" title="对外开放前必看">
+请先配置 `AllowedHosts`、包含 `/mcp` 的 `Mcp.PublicEndpoint`、`PasswordReset.BaseUrl`、HTTPS / TLS 与可信代理路由，并将 `Authentication:AllowLoopbackHttp` 设为 `false`，**不要直接把首次注册页暴露在公网**。
+</Callout>
+
+<details>
+<summary><strong>进阶安装：分布式模式（PostgreSQL + Redis）</strong></summary>
+
+分布式模板使用 PostgreSQL 与单个 Redis 主节点，会生成 `appsettings.distributed.json` 与 `.env.distributed`（6 组机密，含 PostgreSQL 密码）。六种 Redis 能力均显式选择（含 `DmlApprovalStore`）。
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+- 默认 Redis 仅位于隔离网络、未设密码；外部或共享网络须另设认证与 TLS。
+- 这是单主机参考部署，**不代表高可用或多副本支持**；请勿同时运行单机与分布式模式。
+
+</details>
+
+<details>
+<summary><strong>进阶参考：非 root 运行（UID/GID 1654）与生产环境传输安全</strong></summary>
+
+- **非 root 运行**：镜像默认以 UID/GID `1654:1654` 运行。只准备应用自有数据路径（SQLite WAL/SHM、审计及 Data Protection 密钥环），**禁止递归 `chown` 整个分布式数据树或重新生成密钥**。保留旧宿主／root 主目录密钥环与 discriminator 供旧 MFA 使用。
+- **生产环境传输**：设置 `Authentication:AllowLoopbackHttp=false`，并在 middleware 前配置 HTTPS 与可信代理转发；受保护的 Admin REST、MCP、宿主会话与 OIDC 回调会拒绝 HTTP（返回 `403`，不重定向）。`AdminDatabase:RequireTls` 要求 PostgreSQL `VerifyFull`（不使用 Unix socket/GSS）；`RequireRedisTls` 检查全部六种已启用 Redis 使用端。
+
+</details>
+
+## 接下来
+
+<CardGrid columns={2}>
+  <DocCard title="Docker 部署与 Kubernetes" icon="OPS" href="/zh-hans/docs/operations/deployment" description="查看 config validate / doctor、健康探针与 Kubernetes 模板。" />
+  <DocCard title="连接 AI 客户端" icon="MCP" href="/zh-hans/docs/mcp/client-onboarding" description="Claude Desktop、Cursor、VS Code 配置与 Playground 测试。" />
+</CardGrid>
+
+参考来源：[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [配置参考](/zh-hans/docs/operations/configuration) · [升级指南](/zh-hans/docs/reference/upgrade-guide) · [ASP.NET Core](/zh-hans/docs/integration/aspnet-core)

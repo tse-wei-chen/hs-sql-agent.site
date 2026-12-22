@@ -1,0 +1,118 @@
+---
+title: 배포 (Docker 및 Kubernetes)
+description: 단일 Docker, 분산 PostgreSQL/Redis 템플릿, 설정 검증·진단, 헬스 프로브 및 Kubernetes 배포 가이드입니다.
+sidebar:
+  label: Docker 배포
+  group: 시작하기 및 Docker
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+이 페이지는 현재 버전의 정식 배포 절차를 정리합니다. 처음 체험해 보려면 [빠른 시작](/ko/docs/getting-started/quick-start)을 먼저 보세요.
+
+## 1. 새로 설치하기 (Docker Compose)
+
+### 단일 인스턴스 구성 (SQLite, 기본 로컬 `8080` 바인딩)
+
+`init-env.sh`는 `appsettings.json`과 독립적인 서명·암호화 키 5개가 들어 있는 `.env`(권한 `600`)를 생성합니다.
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+호환되는 공식 출시 이미지를 사용하려면 `HSSQLAGENT_IMAGE`를 설정하고 `-f docker-compose.build.yml`을 생략하세요.
+
+### 분산 구성 (PostgreSQL + 단일 Redis)
+
+`appsettings.distributed.json`과 `.env.distributed`(PostgreSQL 암호를 포함한 비밀값 6개)를 생성하며 `DmlApprovalStore`를 포함한 6개 Redis 기능을 명시적으로 선택합니다.
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+<Callout type="warning" title="단일 호스트 참조 구성 제한">
+PostgreSQL과 Redis는 호스트에 포트를 공개하지 않습니다. 격리된 네트워크의 Redis에는 기본 암호가 없으므로 외부·공유 네트워크에서는 인증과 TLS를 별도로 설정하세요. 이 구성은 고가용성이나 다중 복제본을 보장하지 않으며 단일 구성과 동시에 실행하지 마세요.
+</Callout>
+
+### 데모 환경 (port `8081`)
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## 2. 시작 전 검증 및 시작 후 진단
+
+```bash
+# 시작 전 설정 검사 (DB 연결 열기 및 마이그레이션 미수행)
+docker compose run --rm --no-deps hs-sql-agent config validate
+
+# 시작 후 연결 진단 (관리 DB SELECT 1 및 Redis PING 확인)
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+종료 코드: `0` 성공, `1` 실패, `2` 잘못된 사용법. 분산 구성에서는 시작할 때와 같은 Compose 옵션을 그대로 사용하세요.
+
+<details>
+<summary><strong>참고: config doctor 검증 범위</strong></summary>
+
+`config doctor`는 SQLite 파일이 없으면 파일을 생성하지 않고 바로 실패를 반환하며, 전체 스키마, 대상 SQL, 승인 결과, SMTP, OIDC 또는 외부 경로까지 검증하는 것은 아닙니다.
+
+</details>
+
+## 3. 비 root 실행 및 운영 전송 보안
+
+- **UID/GID `1654:1654`**: 이미지는 비 root 사용자로 실행됩니다. SQLite WAL/SHM, 감사, Data Protection 키 링 등 앱 소유 경로만 준비하고 **분산 데이터 전체의 재귀 `chown`이나 키 재생성을 금지합니다.** 기존 MFA를 위해 호스트/root 홈 키 링과 discriminator를 보존하세요.
+- **HTTPS / TLS**: 외부 공개 시 `Authentication:AllowLoopbackHttp=false`로 설정하고 미들웨어 전에 HTTPS와 신뢰할 수 있는 프록시 전달을 구성하세요. 보호되는 Admin REST, MCP, 호스트 세션, OIDC 콜백은 HTTP를 리디렉션 없이 `403`으로 거부합니다.
+- **데이터베이스 및 Redis TLS**: `AdminDatabase:RequireTls`는 PostgreSQL `VerifyFull`(Unix 소켓/GSS 미사용)을 요구하며 `RequireRedisTls`는 활성화된 6개 Redis 기능을 검사합니다.
+- **외부 URL**: `AllowedHosts`, `/mcp`를 포함한 `Mcp.PublicEndpoint`, `PasswordReset.BaseUrl`을 설정하고 대상 데이터베이스는 항상 최소 권한 계정을 사용하세요.
+
+## 4. 헬스 프로브 및 종료 예산
+
+| 엔드포인트 | 설명 |
+| --- | --- |
+| `GET /health/live` | HTTP 응답이 가능하면 의존성과 관계없이 `200` 반환 |
+| `GET /health/ready` | 초기화된 관리 DB와 선택된 Redis 검사가 성공하면 `200`, 그 외(만료·종료 중 포함)는 `503` 반환(10초마다 백그라운드 검사, 25초 후 만료) |
+
+호스트 종료 예산은 45초, Compose / Kubernetes는 60초입니다. 유지보수 전에 새 작업을 중단하고 대기 중인 승인과 불확실한 실행 결과를 먼저 정리하세요.
+
+<details>
+<summary><strong>고급 배포: Kubernetes 참조 구성</strong></summary>
+
+참조 구성은 단일 복제본, `Recreate`, PVC, ConfigMap, 읽기 전용 Secret, UID/GID `1654`, 읽기 전용 루트 파일 시스템 및 기본 프로브를 사용합니다.
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+적용 전에 `deploy/kubernetes/deployment.yaml`의 이미지 자리표시자를 호환되는 공식 GHCR 이미지(다이제스트 고정 권장)로 변경하세요.
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+프로브에 필요한 `localhost`를 `AllowedHosts`에 유지하세요. 마이그레이션과 세션 라우팅을 별도로 검증하기 전에는 복제본을 늘리거나 롤링 업데이트하지 마세요. PVC와 키는 함께 백업하세요.
+
+</details>
+
+<CardGrid columns={2}>
+  <DocCard title="설정 참조" icon="CFG" href="/ko/docs/operations/configuration" description="모든 환경 변수와 고급 구성 옵션을 확인합니다." />
+  <DocCard title="분산 배포" icon="NET" href="/ko/docs/operations/distributed-deployment" description="다중 서비스 공유 상태와 조정 구성을 설명합니다." />
+</CardGrid>
+
+참고 출처: [deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [업그레이드 가이드](/ko/docs/reference/upgrade-guide)

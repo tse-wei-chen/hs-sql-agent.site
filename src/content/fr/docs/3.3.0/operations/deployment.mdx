@@ -1,0 +1,118 @@
+---
+title: Déploiement (Docker & Kubernetes)
+description: Modèles Docker autonome et distribué PostgreSQL/Redis, validation/diagnostic, sondes de santé et déploiement Kubernetes.
+sidebar:
+  label: Déploiement Docker
+  group: Démarrer & Docker
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+Cette page rassemble les procédures de déploiement de référence. Pour un premier essai rapide, commencez par le [Démarrage rapide](/fr/docs/getting-started/quick-start).
+
+## 1. Nouvelle installation (Docker Compose)
+
+### Mode autonome (SQLite, lié par défaut à `localhost:8080`)
+
+`init-env.sh` crée `appsettings.json` et `.env` (permissions `600`) contenant 5 secrets indépendants de signature et de protection :
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Pour une image officielle publiée compatible, définissez `HSSQLAGENT_IMAGE` et omettez `-f docker-compose.build.yml`.
+
+### Mode distribué (PostgreSQL + Redis unique)
+
+Génère `appsettings.distributed.json` et `.env.distributed` (6 secrets, dont le mot de passe PostgreSQL). Les six fonctions Redis, y compris `DmlApprovalStore`, sont sélectionnées explicitement :
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+<Callout type="warning" title="Limites du modèle sur un seul hôte">
+PostgreSQL et Redis n’ont aucun port publié sur l’hôte. Par défaut, Redis n’a pas de mot de passe sur son réseau isolé ; configurez l’authentification et TLS sur un réseau externe ou partagé. Ce modèle ne garantit ni haute disponibilité ni plusieurs répliques ; ne lancez pas les deux modes simultanément.
+</Callout>
+
+### Environnement de démonstration (port `8081`)
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## 2. Validation avant démarrage et diagnostic
+
+```bash
+# Valider la configuration avant démarrage (sans connexion DB ni migration)
+docker compose run --rm --no-deps hs-sql-agent config validate
+
+# Vérifier les dépendances après démarrage (SELECT 1 sur DB Admin, PING sur Redis)
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+Codes de sortie : `0` réussite, `1` échec, `2` usage incorrect. En mode distribué, réutilisez les options Compose du démarrage.
+
+<details>
+<summary><strong>Note : portée de config doctor</strong></summary>
+
+`config doctor` ne crée pas un fichier SQLite absent (il renvoie un échec directement). Il ne remplace pas non plus la vérification complète du schéma, du SQL cible, des approbations, de SMTP, d’OIDC ou du routage public.
+
+</details>
+
+## 3. Exécution non-root et transport en production
+
+- **UID/GID `1654:1654`** : l’image s’exécute par défaut en non-root. Préparez uniquement les chemins applicatifs (SQLite WAL/SHM, audit, trousseaux Data Protection). **Ne changez pas récursivement les propriétaires de toutes les données distribuées et ne régénérez pas les clés.** Préservez le trousseau hôte/root et le discriminateur pour le MFA historique.
+- **HTTPS / TLS** : pour une exposition externe, définissez `Authentication:AllowLoopbackHttp=false` et configurez HTTPS et les transferts de confiance avant le middleware. Admin REST, MCP, session hôte et rappel OIDC protégés refusent HTTP en `403` sans redirection.
+- **TLS base et Redis** : `AdminDatabase:RequireTls` exige PostgreSQL `VerifyFull` (sans socket Unix/GSS) ; `RequireRedisTls` vérifie les six consommateurs Redis activés.
+- **URL publiques** : configurez `AllowedHosts`, `Mcp.PublicEndpoint` (avec `/mcp`) et `PasswordReset.BaseUrl` ; utilisez un compte cible à privilèges minimaux.
+
+## 4. Sondes de santé et arrêt contrôlé
+
+| Point de terminaison | Comportement |
+| --- | --- |
+| `GET /health/live` | Renvoie `200` tant que HTTP répond, indépendamment des dépendances |
+| `GET /health/ready` | Renvoie `200` si la base d’administration et Redis sont prêts ; sinon `503` (résultat expiré ou arrêt en cours). Contrôles en arrière-plan toutes les 10 s, expiration à 25 s |
+
+L’hôte dispose de 45 secondes pour s’arrêter ; Compose / Kubernetes accordent 60 secondes. Avant maintenance, arrêtez les nouveaux travaux et traitez les approbations en attente ou incertaines.
+
+<details>
+<summary><strong>Déploiement avancé : modèle Kubernetes</strong></summary>
+
+Le modèle utilise une réplique, `Recreate`, PVC, ConfigMap, Secrets montés en lecture seule, UID/GID `1654`, système de fichiers racine en lecture seule et sondes natives :
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+Remplacez l’image temporaire dans `deploy/kubernetes/deployment.yaml` par une image officielle GHCR compatible (empreinte recommandée) avant d’appliquer :
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+Conservez `localhost` dans `AllowedHosts` pour les sondes. Ne multipliez pas les répliques et n’utilisez pas de mise à jour progressive sans validation préalable de la migration et du routage des sessions. Sauvegardez ensemble le PVC et les clés.
+
+</details>
+
+<CardGrid columns={2}>
+  <DocCard title="Référence de configuration" icon="CFG" href="/fr/docs/operations/configuration" description="Toutes les variables d’environnement et options avancées." />
+  <DocCard title="Déploiement distribué" icon="NET" href="/fr/docs/operations/distributed-deployment" description="État partagé et coordination entre services." />
+</CardGrid>
+
+Références : [deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [Guide de mise à niveau](/fr/docs/reference/upgrade-guide)

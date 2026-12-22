@@ -1,0 +1,34 @@
+---
+title: Custom Tools
+description: Publish verified SQL templates as named MCP tools so AI passes parameters cleanly without bypassing runtime policy.
+sidebar:
+  label: Custom Tools
+  group: Admin UI Guide
+  order: 80
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+If your team asks the same questions every day (for example, "look up orders for a customer" or "sum last month's refunds"), **do not make AI guess SQL from scratch every time.** Wrap verified SQL into **Custom Tools** so AI simply passes parameters—faster and far more consistent.
+
+<Flow items={["Write SQL template", "Declare params", "Test draft", "Publish", "Allow on MCP key"]} />
+
+## Two tool types
+
+<CardGrid columns={2}>
+  <DocCard title="Query" icon="SQL" description="Most common. Runs through the query compiler/runtime and returns serialized rows under the same table whitelist and policy." />
+  <DocCard title="DML" icon="DML" description="For governed mutations. Enters the exact same preview and human approval flow (TypedDmlApprovalFlow) as execute_dml_sql." />
+</CardGrid>
+
+## Why it stays safe
+
+1. **Draft vs. published separation**: Work-in-progress SQL stays as a draft. **Only published tools for the bound database are exposed via MCP.**
+2. **No policy bypass**: Custom Tools still pass through tool authorization, table whitelist, rate limiting, SQL concurrency limiting, SQL validation, and audit logging.
+3. **Scoped exposure**: Add published tool names to [MCP Keys](/docs/administration/mcp-keys)—you can even expose only named Custom Tools without granting raw SQL execution.
+
+<Callout type="tip" title="Where to start?">
+Take one frequent report query, replace literals with parameters, test and publish it, and attach it to a read-only MCP key in Claude or Cursor. You will immediately notice the jump in answer reliability.
+</Callout>

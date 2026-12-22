@@ -1,0 +1,52 @@
+---
+title: Members & Roles
+description: Create Admin accounts, assign roles, revoke sessions, and safely manage role changes and deletions.
+sidebar:
+  label: Members & Roles
+  group: Admin UI Guide
+  order: 120
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**This area manages who can sign into the Admin UI**, completely separate from MCP keys used by AI clients.
+
+<CardGrid columns={3}>
+  <DocCard title="Members" icon="USR" description="Create Admin accounts, activate or disable them, and inspect active sessions." />
+  <DocCard title="Roles" icon="ROL" description="Bundle valid permission/action pairs into reusable roles with many-to-many assignment." />
+  <DocCard title="Instant invalidation" icon="REV" description="Role changes immediately invalidate affected members' authorization state." />
+</CardGrid>
+
+<Flow items={["Create member", "Assign roles", "Operate Admin UI", "Adjust permissions", "Revoke sessions if needed"]} />
+
+## Everyday operations and guardrails
+
+Creating a member requires a valid `email` and a password of at least `8` characters (`Username` is optional, up to `100` characters). You can assign explicit role IDs or all roles at creation time.
+
+<Callout type="warning" title="Self-lockout protection">
+Administrators **cannot** change their own roles, disable their own account, or delete their own member record through these management endpoints.
+</Callout>
+
+- **Protected `SuperUser` role**: The built-in `SuperUser` role cannot be modified or deleted, and no role can be renamed to `SuperUser`.
+- **Inspect dependencies before deleting a role**: Deleting a role with assigned members is rejected by default. Although `force=true` exists, review affected members first so they retain needed access through remaining roles.
+- **Force password change / revoke sessions**: Revoke all active sessions for a member or require a password change on next sign-in.
+
+<details>
+<summary><strong>Advanced reference: Member action permissions</strong></summary>
+
+| Action | Permission | Guardrail |
+| --- | --- | --- |
+| Create member | `/auth/user` → `create` | Email and password validation |
+| List / search members | `/auth/user` → `view` | Status, role, text filters, and pagination |
+| Replace roles / activate or disable | `/auth/user` → `edit` | Cannot modify or disable yourself |
+| Revoke all sessions / require password change | `/auth/user` → `edit` | Immediately updates authorization state |
+| Delete member | `/auth/user` → `delete` | Cannot delete yourself |
+
+When an assigned role is modified or deleted, hs-sql-agent increments affected members' `security version` and executes the change through the auth runtime-state cache barrier so stale authorization is invalidated immediately.
+
+</details>
+
+See also: [Permissions](/docs/administration/permissions)
