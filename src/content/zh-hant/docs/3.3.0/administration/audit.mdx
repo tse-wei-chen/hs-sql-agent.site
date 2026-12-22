@@ -1,0 +1,52 @@
+---
+title: 稽核紀錄
+description: 查詢、彙總、匯出每一次 AI 查詢、核准與管理操作紀錄，並安全執行資料保留政策。
+sidebar:
+  label: 稽核紀錄
+  group: Admin 管理介面用法
+  order: 100
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**稽核紀錄回答「誰在什麼時候，用哪把金鑰對哪個資料庫做了什麼，結果如何？」** 它用於安全追蹤與事件調查，與效能監控（Metrics / Traces）互補。
+
+<CardGrid columns={3}>
+  <DocCard title="條件搜尋" icon="Q" description="依動作、結果、操作者、時間、資料庫、MCP 金鑰、工具與關鍵字篩選。" />
+  <DocCard title="安全匯出" icon="EXP" description="匯出 CSV 或 JSON（單次上限 100,000 筆），CSV 自動防護公式注入。" />
+  <DocCard title="資料保留" icon="RET" description="支援 Archive（先封存再刪）與 Purge（直接刪），執行前必先 dry-run。" />
+</CardGrid>
+
+## 常用查詢與匯出
+
+- **篩選查詢**：`GET /api/runtime/audit`（預設第 1 頁、每頁 20 筆）。
+- **每日彙總**：`GET /api/runtime/audit/daily-summary`（預設最近 7 天，適合先看整體趨勢）。
+- **匯出**：帶 `format=csv` 或 `format=json`；超過 `100,000` 筆會直接拒絕。
+
+<Callout type="info" title="CSV 防公式注入">
+若欄位值以 `=`、`+`、`-`、`@` 開頭，匯出 CSV 時會自動加上前綴，避免用試算表軟體開啟時觸發公式注入風險。
+</Callout>
+
+## 資料保留作業（安全流程）
+
+1. 先查看目前生效的保留政策（是否啟用、保留天數、模式與 UTC 排程小時）。
+2. **一定先執行 dry-run**，確認截止時間與符合條件的筆數。
+3. 確認模式：`Archive`（先寫入封存路徑再刪除）或 `Purge`（直接刪除不封存）。
+4. 確認無誤後再實際執行。若 `AUDIT_RETENTION_DAYS=0`，自動保留與手動執行都會關閉。
+
+<details>
+<summary><strong>進階參考：紀錄欄位與權限</strong></summary>
+
+| 權限操作 | 所需權限 |
+| --- | --- |
+| 查詢 / 彙總 / 保留狀態 | `/runtime/audit` → `view` |
+| 匯出 CSV / JSON | `/runtime/audit` → `export` |
+| 保留政策 dry-run / 執行 | `/runtime/audit` → `edit` |
+
+欄位依事件類型而異，涵蓋身分（`ActorType`、`ActorId`、`IpAddress`、`UserAgent`）、事件（`EventId`、`Action`、`Target`、`Detail`、`Result`、`CreatedAt`）、追蹤（`RequestId`、`SessionId`）、SQL 範圍（`AccessKeyId`、`DbManagementId`、`DatabaseName`、`ToolName`、`Operation`）、結果（`DurationMs`、`ReturnedRows`、`AffectedRows`）與 DML/錯誤資訊（`ApprovalStatus`、`ErrorCategory`、`Definition`）。
+
+</details>
+
+另見：[運作狀態](/zh-hant/docs/administration/operability) · [可觀測性](/zh-hant/docs/operations/observability)

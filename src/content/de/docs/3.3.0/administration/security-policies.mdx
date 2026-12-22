@@ -1,0 +1,57 @@
+---
+title: Sicherheitsrichtlinien
+description: Serverseitige Grenzen für Abfragen, Timeouts, Safe-DML-Schutz, Rate Limits und SQL-Parallelität festlegen.
+sidebar:
+  label: Sicherheitsrichtlinien
+  group: Admin-UI-Anleitung
+  order: 140
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**Die Sicherheitsrichtlinie ist eine serverseitig hart durchgesetzte Schutzschicht** — keine bloße Empfehlung für die KI. Änderungen wirken sofort, werden auditiert und in verteilten Deployments propagiert.
+
+<CardGrid columns={3}>
+  <DocCard title="Query-Regeln" icon="Q" description="Begrenzt maximale Ergebniszeilen und Ausführungs-Timeout pro Abfrage." />
+  <DocCard title="DML-Schutz" icon="DML" description="Erzwingt WHERE-Prädikate für UPDATE / DELETE und begrenzt betroffene Zeilen." />
+  <DocCard title="Rate & Parallelität" icon="LIM" description="Steuert Standard-Rate-Limits pro MCP-Schlüssel und parallele SQL-Ausführungen." />
+</CardGrid>
+
+## Standardwerte im Überblick
+
+| Richtlinienfeld | Standard | Gültiger Bereich / Bedeutung |
+| --- | ---: | --- |
+| `QueryMaxRows` | `1000` | `1–100.000` Zeilen (serverseitig erzwungen) |
+| `QueryTimeoutSeconds` | `30` | `1–600` Sekunden |
+| `RequireWhereForUpdate` | `true` | Prädikat für UPDATE verlangen |
+| `RequireWhereForDelete` | `true` | Prädikat für DELETE verlangen |
+| `AllowFullTableUpdate` | `false` | Full-Table-UPDATE explizit erlauben |
+| `AllowFullTableDelete` | `false` | Full-Table-DELETE explizit erlauben |
+| `DmlMaxAffectedRows` | `100` | `1–1.000.000` Zeilen (Safe-DML-Freigabe gilt weiterhin) |
+| `KeyPermitLimit` | `120` | `1–1.000.000` Anfragen pro Zeitfenster |
+| `KeyWindowSeconds` | `60` | `1–86.400` Sekunden |
+| `MaxConcurrentSql` | `16` | `1–10.000` parallele SQL-Operationen |
+
+Werte außerhalb dieser Grenzen werden abgelehnt und nicht stillschweigend korrigiert.
+
+<Callout type="warning" title="Änderungen wirken direkt im Produktivbetrieb">
+Größere Zeilenlimits, gelockerte `WHERE`-Prüfungen oder höhere Parallelität betreffen laufende Anfragen sofort. Beobachten Sie danach [Audit](/de/docs/administration/audit) und [Betriebszustand](/de/docs/administration/operability).
+</Callout>
+
+<Callout type="tip" title="Immer mehrschichtig absichern">
+Kombinieren Sie diese Richtlinie mit minimal berechtigten Datenbankkonten, Tabellen-Whitelists am MCP-Schlüssel und menschlicher Safe-DML-Freigabe.
+</Callout>
+
+<details>
+<summary><strong>Erweiterte Referenz: Berechtigungen, Schlüssel-Overrides & Parallelität</strong></summary>
+
+- **Berechtigungen**: Lesen `/runtime/security` → `view`; Aktualisieren → `edit`.
+- **Schlüssel-Overrides**: Einzelne MCP-Schlüssel können `Inherit`, `Custom` oder `Unlimited` wählen — siehe [MCP-Schlüssel](/de/docs/administration/mcp-keys).
+- **Full-Table-Absicht**: `RequireWhereForUpdate=false` allein entspricht nicht dem expliziten `AllowFullTableUpdate=true`. Konservative Standardwerte beibehalten.
+- **Verteilte Parallelität**: Ob `MaxConcurrentSql` pro Prozess oder clusterweit gilt, hängt vom konfigurierten SQL-Concurrency-Provider ab.
+
+</details>
+
+Siehe auch: [Safe DML](/de/docs/sql-compiler/safe-dml)

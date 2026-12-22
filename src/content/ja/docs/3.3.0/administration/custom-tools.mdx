@@ -1,0 +1,34 @@
+---
+title: カスタムツール（Custom Tools）
+description: 検証済みの SQL テンプレートを名前付き AI ツールとして公開し、AI がパラメータを渡すだけで安定してデータを照会できるようにします。
+sidebar:
+  label: SQL を AI ツール化
+  group: Admin 管理画面ガイド
+  order: 80
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+チームが毎日同じような質問（「ある顧客の注文を調べる」「先月の返品額を集計する」など）をしているなら、**毎回 AI に SQL を推測させない方が安全で確実です。** **Custom Tools** で SQL をツール化すれば、AI はパラメータを渡すだけで正確に呼び出せます。
+
+<Flow items={["SQL テンプレート作成", "パラメータ宣言", "下書きテスト", "公開", "MCP キーで許可"]} />
+
+## 2 つのツール種別
+
+<CardGrid columns={2}>
+  <DocCard title="Query（クエリツール）" icon="SQL" description="最もよく使う形式。構造化された結果行を返し、テーブルホワイトリストとクエリ安全ポリシーがそのまま適用されます。" />
+  <DocCard title="DML（更新ツール）" icon="DML" description="統制されたデータ変更用。組み込みの execute_dml_sql と同じプレビューと人間の承認フローを通ります。" />
+</CardGrid>
+
+## 使い方とメリット
+
+1. **下書きと公開の分離**：テスト途中の SQL は下書き保存できます。**公開するまで AI クライアントからは見えません。**
+2. **セキュリティ制限を迂回しない**：カスタムツールも権限チェック、テーブルホワイトリスト、レート制限、SQL 検証を通り、すべての呼び出しが監査ログに記録されます。
+3. **細かな権限付与**：公開後、[MCP キー](/ja/docs/administration/mcp-keys) の許可リストに追加できます。生の SQL を許可せず、カスタムツールだけを公開する運用も可能です。
+
+<Callout type="tip" title="最初の一歩に迷ったら">
+まずはチームで一番よく使うレポート SQL を 1 つ選んでパラメータ化し、テスト公開して読み取り専用 MCP キーに割り当ててみましょう。Claude や Cursor から呼び出すと回答の安定感の違いをすぐ実感できます。
+</Callout>

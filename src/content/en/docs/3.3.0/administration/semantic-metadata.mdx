@@ -1,0 +1,54 @@
+---
+title: Semantic Metadata
+description: Add readable names, descriptions, synonyms, relationships, and metrics so AI understands cryptic schemas accurately.
+sidebar:
+  label: Semantic Metadata
+  group: Admin UI Guide
+  order: 90
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+If your database is full of cryptic names like `ord_amt` or `cust_stat`, AI often guesses wrong. **Semantic Metadata** lets you add business-friendly display names, descriptions, synonyms, relationships, and metrics **without altering the physical database schema**.
+
+<CardGrid columns={3}>
+  <DocCard title="Entities" icon="Aa" description="Display names, descriptions, and up to 100 synonyms per table or column." />
+  <DocCard title="Relationships" icon="↔" description="Tell AI how tables JOIN (source/target columns, cardinality, and direction)." />
+  <DocCard title="Metrics" icon="∑" description="Document business formulas, aggregations, and filters such as paid revenue." />
+</CardGrid>
+
+## How AI sees this metadata
+
+When an AI client calls the built-in discovery tools, hs-sql-agent automatically attaches your annotations (**no extra MCP tool required**):
+
+- `get_tables`: appends table display name, description, synonyms, and scoped metric descriptions.
+- `get_columns`: appends column display name, description, synonyms, and related relationship descriptions.
+
+<Callout type="info" title="Never widens access">
+Semantic metadata respects the MCP key's table whitelist—**relationships are only surfaced when both participating tables are allowed**.
+</Callout>
+
+<Callout type="warning" title="Metrics are descriptive metadata, not executable macros">
+The metric model sets `Executable` to `false`. It helps AI understand formulas and grain, but never becomes an executable SQL macro or bypasses the SQL compiler or authorization.
+</Callout>
+
+## What to document first
+
+- **Business names** that differ from physical table or column names.
+- **Abbreviations and synonyms** (normalized by trimming, case-insensitive deduplication, max 100 per record).
+- **Important JOIN keys** across tables.
+- **Metric definitions** that are easy to get wrong (for example, cents vs. dollars, excluding cancelled orders).
+
+**Never put credentials, passwords, or authorization instructions in semantic descriptions.**
+
+<details>
+<summary><strong>Advanced reference: Data model and Admin API permissions</strong></summary>
+
+- **Entities**: `DbManagementId`, `SchemaName`, `TableName`, `ColumnName` (omit for table-level), `DisplayName`, `Description`, `Synonyms` (max 100).
+- **Relationships**: `Name`, `SourceSchema/Table/Column`, `TargetSchema/Table/Column`, `Cardinality` (default `many-to-one`), `Direction` (default `source-to-target`), `Description`.
+- **Metrics**: `Name`, `DisplayName`, `Description`, `Formula`, `Aggregation` (default `custom`), `Grain`, `Filter`, `Synonyms`, `Executable` (fixed `false`).
+- **API permissions (`api/DbSemantic`)**: `/runtime/db-management/semantic` → `view` to read; `edit` to upsert or delete.
+
+</details>

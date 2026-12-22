@@ -1,0 +1,57 @@
+---
+title: Security Policies
+description: Configure server-enforced query caps, timeouts, DML guardrails, rate limits, and SQL concurrency limits.
+sidebar:
+  label: Security Policies
+  group: Admin UI Guide
+  order: 140
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**Security Policies are hard limits enforced by the server**, not soft suggestions for the AI. Updates take effect immediately, write an audit event, and propagate across nodes in distributed deployments.
+
+<CardGrid columns={3}>
+  <DocCard title="Query limits" icon="Q" description="Cap how many rows a query can return and how long it may run." />
+  <DocCard title="DML guardrails" icon="DML" description="Require WHERE predicates on UPDATE/DELETE and cap affected rows." />
+  <DocCard title="Rate & concurrency" icon="LIM" description="Control default per-key request rates and concurrent SQL operations." />
+</CardGrid>
+
+## Core defaults and valid ranges
+
+| Policy field | Default | Valid range / meaning |
+| --- | ---: | --- |
+| `QueryMaxRows` | `1000` | `1–100,000` rows (enforced server-side) |
+| `QueryTimeoutSeconds` | `30` | `1–600` seconds |
+| `RequireWhereForUpdate` | `true` | Require a predicate on UPDATE |
+| `RequireWhereForDelete` | `true` | Require a predicate on DELETE |
+| `AllowFullTableUpdate` | `false` | Explicit permission for full-table UPDATE |
+| `AllowFullTableDelete` | `false` | Explicit permission for full-table DELETE |
+| `DmlMaxAffectedRows` | `100` | `1–1,000,000` rows (still requires Safe DML approval) |
+| `KeyPermitLimit` | `120` | `1–1,000,000` requests per key window |
+| `KeyWindowSeconds` | `60` | `1–86,400` seconds |
+| `MaxConcurrentSql` | `16` | `1–10,000` concurrent SQL operations |
+
+Out-of-range values are rejected rather than silently normalized.
+
+<Callout type="warning" title="Live edits impact availability and safety">
+Increasing row limits, disabling `WHERE` checks, or raising concurrency takes effect immediately on live traffic. Pair policy changes with [Audit](/docs/administration/audit) and [Operability](/docs/administration/operability) checks.
+</Callout>
+
+<Callout type="tip" title="Layer your defenses">
+Combine Security Policies with least-privileged database accounts, MCP key table whitelists, and Safe DML human approval.
+</Callout>
+
+<details>
+<summary><strong>Advanced reference: Permissions, key overrides, and distributed concurrency</strong></summary>
+
+- **Permissions**: `/runtime/security` → `view` to read; `edit` to update.
+- **Per-key overrides**: Individual MCP keys may use `Inherit`, `Custom`, or `Unlimited`. See [MCP Keys](/docs/administration/mcp-keys).
+- **Full-table intent**: Turning off `RequireWhereForUpdate` is distinct from explicitly enabling `AllowFullTableUpdate`; keep conservative defaults.
+- **Cluster-wide limit**: Whether `MaxConcurrentSql` is process-local or cluster-wide depends on the configured SQL concurrency provider; multi-node deployments need the distributed provider.
+
+</details>
+
+See also: [Safe DML](/docs/sql-compiler/safe-dml)

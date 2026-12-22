@@ -1,101 +1,39 @@
 # hs-sql-agent
 
-> hs-sql-agent provides governed SQL access for AI agents through MCP, with fail-closed typed SQL compilation, scoped access policies, approval-gated DML, explainable compiler decisions, deployment diagnostics, and support for PostgreSQL, MySQL, SQL Server, Oracle, SQLite, and Firebird.
+> Open-source AI database gateway and MCP SQL server for PostgreSQL, MySQL, SQL Server, Oracle, SQLite, and Firebird. Connects AI clients (Claude, Cursor, VS Code) to databases with scoped access policies, reusable SQL-to-MCP tools, fail-closed SQL compilation, and human-approved Safe DML.
 
-Current documented release: **3.3.0**, pinned to immutable product commit `f16cae2a847472b9eb34ee981ffa650f2abcde64`. Production promotion requires a verified release tag and explicit publication approval.
+Current release: **3.3.0** (`f16cae2a847472b9eb34ee981ffa650f2abcde64`). Prefer stable unversioned URLs below for the latest documentation. For deep architectural, security, and upgrade specifications, see [llms-full.txt](https://sql-agent.net/llms-full.txt).
 
-The documentation site is localized in English, Traditional Chinese, Simplified Chinese, Japanese, Korean, French, and German. Prefer stable unversioned documentation URLs for the current release.
+## Getting started
 
-## Product consumption paths
+- [Introduction](https://sql-agent.net/docs/getting-started/introduction/): What hs-sql-agent is and how it works
+- [Quick start](https://sql-agent.net/docs/getting-started/quick-start/): Start Demo Sales, issue a read-only MCP key, and run your first AI query
+- [MCP client onboarding](https://sql-agent.net/docs/mcp/client-onboarding/): Connect AI clients over MCP
+- [MCP tools reference](https://sql-agent.net/docs/mcp/tools-reference/): Built-in tools (`get_schemas`, `get_tables`, `get_columns`, `execute_query_sql`, `execute_dml_sql`)
 
-- **Standalone service:** deploy the official Docker image / ToolBox composition.
-- **Complete embedded product:** use `HsSqlAgent.Hosting` for the standard first-party composition and configuration contract.
-- **Custom ASP.NET Core integration:** use `HsSqlAgent.Server` when the host must own authentication, authorization, middleware, UI, telemetry, or approval-provider composition.
+## Core guides
 
-## Start here
+- [Custom SQL-to-MCP tools](https://sql-agent.net/docs/administration/custom-tools/): Publish trusted parameterized SQL templates as typed MCP tools
+- [MCP keys & scoping](https://sql-agent.net/docs/administration/mcp-keys/): Restrict databases, tables, and tools per key
+- [Semantic metadata](https://sql-agent.net/docs/administration/semantic-metadata/): Add display names, descriptions, and relationships for AI
+- [Permissions & roles](https://sql-agent.net/docs/administration/permissions/): Admin console access control
+- [Audit](https://sql-agent.net/docs/administration/audit/): Inspect query, approval, and mutation logs
 
-- [Introduction](https://sql-agent.net/docs/getting-started/introduction)
-- [Quick start](https://sql-agent.net/docs/getting-started/quick-start)
-- [MCP client onboarding](https://sql-agent.net/docs/mcp/client-onboarding)
-- [MCP tools reference](https://sql-agent.net/docs/mcp/tools-reference)
-- [Safe DML](https://sql-agent.net/docs/sql-compiler/safe-dml)
-- [Upgrade guide](https://sql-agent.net/docs/reference/upgrade-guide)
+## Security & SQL safety
 
-## Built-in MCP tools
+- [Safe DML](https://sql-agent.net/docs/sql-compiler/safe-dml/): Preview, human approval, revalidation, and transaction controls
+- [Execution model](https://sql-agent.net/docs/sql-compiler/execution-model/): Fail-closed typed SQL pipeline
+- [Database dialects](https://sql-agent.net/docs/sql-compiler/database-dialects/): PostgreSQL, MySQL, SQL Server, Oracle, SQLite, and Firebird support
+- [SQL support](https://sql-agent.net/docs/sql-compiler/sql-support/): Supported and rejected SQL constructs
 
-The normal Admin-selectable MCP surface contains five built-in tools:
+## Deployment & integration
 
-- `get_schemas`
-- `get_tables`
-- `get_columns`
-- `execute_query_sql`
-- `execute_dml_sql`
-
-All five built-ins expose MCP structured results with inferred output schemas. Read/query tools return typed success/error payloads instead of requiring clients to parse presentation text.
-
-`execute_query_sql` returns `Success`, `Provider`, `RowCount`, `DurationMs`, `Rows`, and `Error`.
-
-Metadata discovery is structured. Table and column results can include authorized Semantic Layer display names, descriptions, synonyms, relationships, and metrics.
-
-`execute_dml_sql` returns an explicit `Status` of `committed`, `pending`, `rejected`, or `failed`. It also exposes `Provider`, `Committed`, `StatementCount`, `AffectedRows`, `ApprovalWaitDurationMs`, `ApprovalDecision`, `ApprovalRequestId`, `ApprovalExternalReference`, `ReturnedRows`, `Message`, and `Error`. `pending` and `rejected` are approval states rather than execution errors; `Error` is populated only when `Status` is `failed`.
-
-DML remains opt-in for newly issued MCP keys. The default posture selects the four read/query tools and excludes `execute_dml_sql`. `execute_ddl_sql` exists in the runtime catalog but is not an Admin-selectable grant. Internal DDL parsing, compilation and schema analysis do not authorize schema-changing execution.
-
-Published Custom Tools can extend a database's tool collection but are not additional built-in tools.
-
-## SQL Explain and policy simulation
-
-The Admin Console includes a dedicated SQL Inspector for SQL Explain and policy simulation. It uses the real F# compiler pipeline and the selected database's verified runtime capability profile, but the feature is compile-only: it does not execute SQL, open a database transaction, create a DML approval request, or mutate target data.
-
-Query, DML, and DML batches can be explained. An existing MCP key can be selected to simulate its effective tool and table scope.
-
-Explain results expose rendered target SQL, parameterized values, referenced tables, plan fingerprint, compiler decision boundary/code, diagnostics with source spans, source/target capability evidence, and policy evidence. DML affected-row limits require runtime preview evidence and are not represented as compile-time proof.
-
-## Configuration Doctor and readiness
-
-Runtime → Operability includes Configuration Doctor at `GET /api/runtime/operability/doctor`.
-
-Doctor returns overall and per-check `Healthy`, `Warning`, or `Error` states with operator-facing details/actions. Secret values are never returned. It checks MCP HMAC/JWT secret posture, `Mcp:PublicEndpoint`, Admin Store, Data Protection persistence, coordination providers, Redis completeness, fail-closed distributed limiter/concurrency posture, DML approval configuration, OIDC, OTLP, Alert/SIEM webhooks, and onboarding state.
-
-Runtime coordination is classified as `SingleNode`, `Distributed`, or `Mixed`.
-
-Home System Readiness uses one launch path:
-
-1. clear Configuration Doctor blockers;
-2. add a governed database connection;
-3. verify the public MCP endpoint;
-4. issue an MCP access key;
-5. complete the first governed agent request.
-
-Doctor `Warning` items deserve review but do not block readiness; Doctor `Error` items do. The dashboard can surface the configured public MCP endpoint but never the MCP key secret.
-
-## SQL compiler and Safe DML
-
-- [Execution model](https://sql-agent.net/docs/sql-compiler/execution-model)
-- [SQL support](https://sql-agent.net/docs/sql-compiler/sql-support)
-- [Database dialects](https://sql-agent.net/docs/sql-compiler/database-dialects)
-- [Safe DML](https://sql-agent.net/docs/sql-compiler/safe-dml)
-
-The typed SQL pipeline remains authoritative. SQL still passes parse, bind, authorization, policy validation, target-capability proof, compilation, and provider execution boundaries.
-
-For `UPDATE` and `DELETE`, approval binds exact row-set evidence and revalidates before mutation. `INSERT ... VALUES` binds immutable payload evidence. Multi-statement DML remains one server-owned atomic transaction; client-supplied transaction-control SQL is rejected.
-
-## DML approval providers
-
-MCP Elicitation remains the default first-party approval provider. The official Webhook adapter and custom `IDmlApprovalProvider` implementations remain available for modular hosting.
-
-An asynchronous provider may return `Pending`. Durable completion remains server-owned and revalidates current authorization, configuration, policy, plan, row-set, and affected-row evidence before commit.
-
-## Administration and operations
-
-- [Configuration](https://sql-agent.net/docs/operations/configuration)
-- [Deployment](https://sql-agent.net/docs/operations/deployment)
-- [Distributed deployment](https://sql-agent.net/docs/operations/distributed-deployment)
-- [Observability](https://sql-agent.net/docs/operations/observability)
-- [MCP keys](https://sql-agent.net/docs/administration/mcp-keys)
-- [Permissions](https://sql-agent.net/docs/administration/permissions)
-- [Semantic metadata](https://sql-agent.net/docs/administration/semantic-metadata)
-- [Audit](https://sql-agent.net/docs/administration/audit)
+- [Deployment](https://sql-agent.net/docs/operations/deployment/): Standalone Docker deployment
+- [Configuration](https://sql-agent.net/docs/operations/configuration/): Environment variables and secret protection
+- [Distributed deployment](https://sql-agent.net/docs/operations/distributed-deployment/): Multi-node setup with PostgreSQL and Redis
+- [Observability](https://sql-agent.net/docs/operations/observability/): Telemetry and Configuration Doctor
+- [ASP.NET Core integration](https://sql-agent.net/docs/integration/aspnet-core/): Embed with `HsSqlAgent.Hosting` or `HsSqlAgent.Server`
+- [Upgrade guide](https://sql-agent.net/docs/reference/upgrade-guide/): Version upgrade requirements
 
 ## Localized documentation
 
@@ -107,59 +45,8 @@ An asynchronous provider may return `Pending`. Durable completion remains server
 - [Français](https://sql-agent.net/fr/docs/)
 - [Deutsch](https://sql-agent.net/de/docs/)
 
-## Source of truth
+## Optional
 
-- [Pinned release product source](https://github.com/tse-wei-chen/hs-sql-agent/tree/f16cae2a847472b9eb34ee981ffa650f2abcde64)
-- [Product repository](https://github.com/tse-wei-chen/hs-sql-agent)
+- [Full LLM reference (llms-full.txt)](https://sql-agent.net/llms-full.txt): Detailed technical contracts, secret protection, budgets, and DML fencing
+- [GitHub product repository](https://github.com/tse-wei-chen/hs-sql-agent)
 - [Documentation repository](https://github.com/tse-wei-chen/hs-sql-agent.site)
-- [Content source policy](https://github.com/tse-wei-chen/hs-sql-agent.site/blob/main/CONTENT_SOURCES.md)
-
-## Documentation lineage
-
-The current release inherits the preceding documentation releases and overlays changed pages in all seven locales. Management operation opt-in and explicit resource scope, bounded MCP delegation, mounted Hosting, secure browser sessions, named configuration and non-root deployment are documented separately.
-
-- [Admin API Reference](https://sql-agent.net/docs/reference/api-reference)
-- [System-to-System API Key integration](https://sql-agent.net/docs/integration/management-api-keys)
-
-## Major upgrade requirements
-
-## Required secret protection
-
-Configure three independent random 32-byte Base64 values before starting Docker or registering the runtime. Keep the same keys on every node and across restarts. `McpKeySettings__HmacSecretKey` and `JwtSettings__SecretKey` remain separate signing secrets. Run `openssl rand -base64 32` separately for each protection key.
-
-| Docker variable | ASP.NET Core configuration |
-| --- | --- |
-| `SecretProtection__DatabasePasswords__Keys__db-1` | `SecretProtection:DatabasePasswords:Keys:db-1` |
-| `SecretProtection__DmlPayloads__Keys__dml-1` | `SecretProtection:DmlPayloads:Keys:dml-1` |
-| `SecretProtection__DmlFingerprintKey` | `SecretProtection:DmlFingerprintKey` |
-
-Set `SecretProtection:DatabasePasswords:ActiveKeyId` to `db-1` and `SecretProtection:DmlPayloads:ActiveKeyId` to `dml-1`. Missing, invalid or reused keys fail startup. Example placeholders are deliberately invalid.
-
-`HsSqlAgent.Hosting` binds `SecretProtection` automatically. Modular hosts must bind it explicitly:
-
-```csharp
-hs.AddHsSqlAgentRuntime(options =>
-{
-    builder.Configuration.GetSection("SecretProtection").Bind(options.SecretProtection);
-});
-```
-
-For new bootstrap MCP keys, provide explicit `Bootstrap:Databases:*:McpKeys:*:Key` values; startup does not generate or log them. Preserve existing encrypted passwords and their original key material during a configuration-only migration; re-entry is required for an incompatible historical encryption upgrade or changed credential destination. Read the [upgrade guide](/docs/reference/upgrade-guide) before changing an existing deployment.
-
-## Admission, uncertainty and target evidence
-
-When selective predicates are required, provably always-true `UPDATE`/`DELETE` filters such as `WHERE 1=1` are denied. Human approval still binds the exact plan and row-set evidence.
-
-Custom challenge stores must atomically implement `TryPromoteAsync` for both single and batch operations. Redis and durable resume use versioned envelopes; incompatible challenges need fresh preview and consent. See the [upgrade guide](/docs/reference/upgrade-guide).
-
-`dml.commit_outcome_unknown` and `dml.rollback_outcome_unknown` are distinct non-retryable outcomes. Preserve approval and target evidence for independent reconciliation. Neither absent witnesses nor missing Redis keys prove rollback; never automatically replay an uncertain mutation. An audit persistence failure after a known commit must not be reported as a failed mutation.
-
-`AddHsSqlAgentTargetExecutionFence()` is opt-in and requires target provisioning plus separate proof that old workers lost DML authority. Enrolled commits execute two additional rollback-only readiness transactions on the actual connection and two independent post-commit Admission/Witness reads. Oracle uses READ COMMITTED only for the witness unique-conflict diagnostic; other readiness phases use SERIALIZABLE. Contradictory proof yields an unknown outcome. This does not provide fleet-wide enrollment or automatic live-worker reconciliation.
-
-## Bounded compilation and schema evidence
-
-Compilation rejects input beyond 4,194,304 UTF-16 units, 131,072 non-End lexer tokens, 8,192 grouping levels or the 65,536-node AST budget. Iterative AST traversal and bounded rendering preserve parameter ordering and fail-closed semantics across the six providers; they do not guarantee arbitrary SQL depth.
-
-Resource budgets include 8,000,000 work units per stage, 32,000,000 per compilation, 30 seconds per stage, 90 seconds per compilation and 536,870,912 cumulative managed allocation bytes per stage. These are compilation budgets, not database query timeouts or process memory limits. Typed resource diagnostics identify rejected work.
-
-An opt-in immutable schema snapshot resolves table/column names and proven type families, including ordered CTE/derived projections, and binds its digest into the plan fingerprint. This is bounded proof, not a full database type checker. Schema-bound DML requires a live freshness verifier; missing or changed schema proof fails closed. The default runtime remains snapshot-free. `AddHsSqlAgentNativeDmlSchemaFreshness()` provides opt-in native support.

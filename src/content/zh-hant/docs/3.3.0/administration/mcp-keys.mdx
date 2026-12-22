@@ -1,0 +1,85 @@
+---
+title: MCP 金鑰與權限範圍
+description: 在 hs-sql-agent 簽發、限制、輪替、複製與撤銷 MCP 憑證（新金鑰預設僅開啟 4 個唯讀工具）。
+sidebar:
+  label: MCP 金鑰與權限範圍
+  group: Admin 管理介面用法
+  order: 70
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**MCP 金鑰用來驗證送往 `/mcp` 的 AI 請求**，它與管理端帳號、OIDC 身分是完全獨立的邊界。
+
+<CardGrid columns={3}>
+  <DocCard title="資料庫邊界" icon="DB" description="每把 MCP 金鑰都綁定單一筆已註冊的資料庫設定。" />
+  <DocCard title="工具邊界" icon="T" description="新建／明確編輯時省略工具清單，預設只取得 4 個讀取／查詢工具。" />
+  <DocCard title="資料表邊界" icon="▦" description="可搭配完整限定名稱的資料表白名單，進一步縮小存取範圍。" />
+</CardGrid>
+
+<Callout type="info" title="預設工具與歷史舊金鑰提醒">
+**新建立的金鑰**（或明確編輯時清空 `AllowedTools`）預設會取得四個讀取／查詢工具，**不會**取得 DML、DDL 或任意自訂工具。但**歷史舊金鑰**若原本存的是空值，在重新明確編輯前仍可能是不限工具名稱——請務必盤點並縮小範圍。DDL 不在管理介面的可選工具清單中。
+</Callout>
+
+## 5 個內建工具
+
+| 工具 | 用途 | 新金鑰預設？ |
+| --- | --- | --- |
+| `get_schemas` | 取得 schema 清單 | 是 |
+| `get_tables` | 取得資料表清單 | 是 |
+| `get_columns` | 取得欄位清單 | 是 |
+| `execute_query_sql` | 執行受治理的 `SELECT` | 是 |
+| `execute_dml_sql` | 執行受治理的 Safe DML | 否（需明確選用） |
+
+同一資料庫下已發布的 [Custom Tools](/zh-hant/docs/administration/custom-tools) 也可以依名稱加入允許清單。
+
+## 簽發金鑰（6 步驟）
+
+<Steps>
+  <Step title="設定名稱" description="非空白名稱，上限 100 個字元。" />
+  <Step title="綁定資料庫" description="簽發時必填 DbManagementId。" />
+  <Step title="選擇工具" description="選取需要的內建工具與該資料庫已發布的 Custom Tools。" />
+  <Step title="限制資料存取" description="若用戶端只能看部分資料表，請啟用資料表白名單。" />
+  <Step title="設定到期日與限制" description="視需要設定到期時間、CORS 來源與速率限制模式。" />
+  <Step title="立刻保存明文密鑰" description="關閉一次性 Save and connect 對話框前，先存好金鑰與產生的用戶端設定。" />
+</Steps>
+
+## 輪替、複製與撤銷
+
+- **輪替（Rotate）**：建立繼承原權限範圍的新金鑰。寬限期 `0`–`1440` 分鐘（`0` 立即撤銷舊金鑰；正值會縮短舊金鑰到期時間）。**寬限期中的舊金鑰不可再次編輯或輪替**，應撤銷或等待到期。
+- **複製（Duplicate）**：沿用權限範圍但發一把獨立的新金鑰，適合兩個用戶端共用相同權限但不共用憑證。
+- **撤銷（Revoke）**：標記停用並在提交前寫入撤銷標記（tombstone），避免舊快取繼續放行。由 bootstrap 設定管理的金鑰不可在管理介面編輯、輪替或撤銷。
+
+## DML 與核准提供者
+
+- **預設 MCP Elicitation 提供者**：若用戶端不支援 form Elicitation，會拒絕 DML。
+- **官方 Webhook 提供者**：走外部核准與回呼流程，不依賴用戶端 Elicitation。
+
+授權前請先閱讀 [連接 AI 用戶端](/zh-hant/docs/mcp/client-onboarding)。
+
+<details>
+<summary><strong>進階參考：簽發欄位與憑證生命週期細節</strong></summary>
+
+| 欄位 | 意義 |
+| --- | --- |
+| `Name` | 辨識名稱 |
+| `ExpiresAt` | 選用到期時間（須為未來時間） |
+| `AllowedTools` | 逗號分隔工具名稱；新建／編輯空白預設 4 個讀取／查詢工具 |
+| `CorsAllowedOrigins` | 瀏覽器來源的 MCP CORS 限制 |
+| `DbManagementId` | 綁定資料庫項目（簽發必填） |
+| `TableWhitelist` | 逗號分隔的完整限定資料表白名單 |
+| `RateLimitMode` | `Inherit`、`Custom` 或 `Unlimited` |
+| `PermitLimitOverride` / `WindowSecondsOverride` | `Custom` 模式的請求上限與時間視窗（秒） |
+
+- 每次 MCP 准入皆從權威資料庫讀取金鑰與綁定資料庫，**不重用正向快取**。
+- 編輯、撤銷與輪替使用樂觀併發控制；已准入的 SQL 不會被取消。
+- 所有副本須協同升級，並盤點無可靠輪替標記的舊金鑰。
+- 變更 HMAC 簽署金鑰會使原雜湊失效，須協同撤銷／重發，**沒有雙 HMAC 過渡期**。
+
+另見 [Management API 金鑰](/zh-hant/docs/integration/management-api-keys)。
+
+</details>

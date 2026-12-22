@@ -1,0 +1,85 @@
+---
+title: MCP Keys & Scope
+description: Issue, scope, rotate, duplicate, and revoke MCP credentials in hs-sql-agent (new keys default to the 4 read/query tools).
+sidebar:
+  label: MCP Keys & Scope
+  group: Admin UI Guide
+  order: 70
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**MCP keys authenticate AI requests sent to `/mcp`.** They are completely separate from Admin user sessions and OIDC identities.
+
+<CardGrid columns={3}>
+  <DocCard title="Database boundary" icon="DB" description="Every production key is bound to a single registered Database Management entry." />
+  <DocCard title="Tool boundary" icon="T" description="New keys or explicit edits with omitted/blank AllowedTools default to the 4 read/query tools." />
+  <DocCard title="Table boundary" icon="▦" description="Optionally restrict access with an explicit qualified-table whitelist." />
+</CardGrid>
+
+<Callout type="info" title="Default tools and legacy unrestricted grants">
+A **new key** (or an explicit edit with omitted or blank `AllowedTools`) receives the four read/query tools—it does **not** receive DML, DDL, or arbitrary Custom Tools. However, **existing legacy null grants** may still mean unrestricted tool names until explicitly edited; review and narrow them. DDL is not an Admin-selectable tool.
+</Callout>
+
+## 5 built-in tools
+
+| Tool | Purpose | Default for new keys? |
+| --- | --- | --- |
+| `get_schemas` | Schema discovery | Yes |
+| `get_tables` | Table discovery | Yes |
+| `get_columns` | Column discovery | Yes |
+| `execute_query_sql` | Governed `SELECT` execution | Yes |
+| `execute_dml_sql` | Governed Safe DML | No (explicit opt-in) |
+
+Published [Custom Tools](/docs/administration/custom-tools) for the same database can also be added by name.
+
+## Issue a key (6 steps)
+
+<Steps>
+  <Step title="Choose a name" description="Non-empty name, up to 100 characters." />
+  <Step title="Bind a database" description="DbManagementId is required on issuance." />
+  <Step title="Select tools" description="Pick built-in tools plus any published Custom Tools for that database." />
+  <Step title="Restrict data access" description="Enable a table whitelist when the client should see only a subset of tables." />
+  <Step title="Set expiration and limits" description="Optionally configure expiration, CORS origins, and rate-limit mode." />
+  <Step title="Copy the plaintext secret" description="Save the secret and generated client config before closing the one-time Save and connect dialog." />
+</Steps>
+
+## Rotate, clone, and revoke
+
+- **Rotate**: Creates a replacement key inheriting the original scope. Grace period is `0`–`1440` minutes (`0` revokes immediately; positive values shorten the old key's expiry). **A grace predecessor cannot be edited or rotated again**—revoke it or wait for expiry.
+- **Clone (Duplicate)**: Copies the runtime scope into an independent key with a new name and secret.
+- **Revoke**: Marks the key inactive and writes a revocation tombstone before commit to prevent stale cache reuse. Bootstrap-managed keys cannot be edited, rotated, or revoked in the Admin UI.
+
+## DML and approval providers
+
+- **Default MCP Elicitation provider**: Refuses DML if the client does not support form Elicitation.
+- **Official Webhook provider**: Uses an external approval and callback flow without requiring client Elicitation.
+
+Read [Connect an AI Client](/docs/mcp/client-onboarding) before granting DML.
+
+<details>
+<summary><strong>Advanced reference: Issuance fields and credential lifecycle details</strong></summary>
+
+| Field | Meaning |
+| --- | --- |
+| `Name` | Operator-facing key name |
+| `ExpiresAt` | Optional expiration (must be in the future) |
+| `AllowedTools` | Comma-separated tool names; new/edited blank scope defaults to 4 read/query tools |
+| `CorsAllowedOrigins` | Browser-originating MCP CORS restriction |
+| `DbManagementId` | Bound database entry (required on issuance) |
+| `TableWhitelist` | Optional comma-separated qualified-table allowlist |
+| `RateLimitMode` | `Inherit`, `Custom`, or `Unlimited` |
+| `PermitLimitOverride` / `WindowSecondsOverride` | Request limit and window (seconds) for `Custom` mode |
+
+- MCP authentication checks the authoritative key and bound database on each admission, **without positive cache reuse**.
+- Concurrent edits, revokes, and rotations use optimistic concurrency; already admitted SQL is not cancelled.
+- Coordinate all replicas during upgrade and inventory old grace keys without a reliable marker.
+- Changing the HMAC signing key invalidates existing MCP hashes and requires coordinated revoke/reissue; **there is no dual-HMAC window**.
+
+See also [Management API keys](/docs/integration/management-api-keys).
+
+</details>

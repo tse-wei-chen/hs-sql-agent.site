@@ -1,0 +1,100 @@
+---
+title: Démarrage rapide
+description: Le chemin le plus court pour démarrer la démo, Docker autonome ou le mode distribué, puis connecter votre premier client IA.
+sidebar:
+  label: Démarrage rapide
+  group: Démarrer & Docker
+  order: 20
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+Choisissez comment vous souhaitez essayer : **tester en 2 minutes** avec l’environnement Demo, ou **installer pour de vrai** avec Docker autonome.
+
+## Parcours A : Essai immédiat (Demo, port `8081`)
+
+Inclut une base d’administration distincte et une base d’exemple en lecture seule (aucune clé MCP n’est générée automatiquement) :
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## Parcours B : Installation Docker autonome (recommandée, port `8080`)
+
+Le mode autonome utilise SQLite et des services de coordination locaux au processus.
+
+<Steps>
+  <Step title="Générer la configuration et les secrets">
+Exécutez le script d’initialisation pour créer `appsettings.json` et `.env` (permissions `600`) contenant 5 secrets indépendants de signature et de protection :
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+```
+
+Modifiez `appsettings.json` avant le démarrage si nécessaire.
+  </Step>
+  <Step title="Démarrer le service">
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Pour utiliser une image officielle publiée compatible, définissez `HSSQLAGENT_IMAGE` et omettez `-f docker-compose.build.yml`.
+  </Step>
+  <Step title="Terminer la configuration dans l’Admin UI">
+Ouvrez `http://localhost:8080` dans votre navigateur (lié à la boucle locale par défaut) :
+
+1. Créez le compte administrateur initial.
+2. Ajoutez une connexion à votre base (**utilisez un compte à privilèges minimaux**).
+3. Allez dans **Runtime → MCP Keys** pour émettre une clé (les nouvelles clés n’ont que les 4 outils de lecture/requête par défaut).
+  </Step>
+  <Step title="Copier et coller dans votre client IA">
+Dans la boîte de dialogue unique **Save and connect**, choisissez **Claude Desktop / Cursor / VS Code / Generic HTTP**, puis copiez le JSON dans votre client.
+  </Step>
+</Steps>
+
+<Callout type="warning" title="À lire avant toute exposition externe">
+Configurez d’abord `AllowedHosts`, `Mcp.PublicEndpoint` (avec `/mcp`), `PasswordReset.BaseUrl`, HTTPS / TLS et le proxy de confiance, puis définissez `Authentication:AllowLoopbackHttp` à `false`. **N’exposez jamais la page d’inscription initiale sur Internet.**
+</Callout>
+
+<details>
+<summary><strong>Installation avancée : mode distribué (PostgreSQL + Redis)</strong></summary>
+
+Le modèle distribué utilise PostgreSQL et un seul primaire Redis, et génère `appsettings.distributed.json` ainsi que `.env.distributed` (6 secrets, dont le mot de passe PostgreSQL). Les six capacités Redis sont sélectionnées explicitement (y compris `DmlApprovalStore`).
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+- Par défaut, Redis est isolé sans mot de passe ; sur un réseau externe ou partagé, configurez l’authentification et TLS.
+- Il s’agit d’un modèle sur un seul hôte, **sans garantie de haute disponibilité ni de plusieurs répliques**. Ne lancez pas les deux modes simultanément.
+
+</details>
+
+<details>
+<summary><strong>Référence avancée : exécution non-root (UID/GID 1654) et transport en production</strong></summary>
+
+- **Exécution non-root** : l’image utilise UID/GID `1654:1654`. Préparez uniquement les chemins applicatifs (SQLite WAL/SHM, audit et trousseaux Data Protection). **Ne changez pas récursivement les propriétaires de toutes les données distribuées et ne régénérez pas les clés.** Préservez le trousseau hôte/root et le discriminateur pour le MFA historique.
+- **Transport en production** : définissez `Authentication:AllowLoopbackHttp=false` et configurez HTTPS et les transferts de confiance avant le middleware. Admin REST, MCP, session hôte et rappel OIDC protégés refusent HTTP en `403` sans redirection. `AdminDatabase:RequireTls` exige PostgreSQL `VerifyFull` (sans socket Unix/GSS) ; `RequireRedisTls` vérifie les six consommateurs Redis activés.
+
+</details>
+
+## Pour continuer
+
+<CardGrid columns={2}>
+  <DocCard title="Déploiement Docker & Kubernetes" icon="OPS" href="/fr/docs/operations/deployment" description="Consulter config validate / doctor, les sondes de santé et les manifestes Kubernetes." />
+  <DocCard title="Connecter un client IA" icon="MCP" href="/fr/docs/mcp/client-onboarding" description="Configuration Claude Desktop, Cursor, VS Code et test dans Playground." />
+</CardGrid>
+
+Références : [deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [Référence de configuration](/fr/docs/operations/configuration) · [Guide de mise à niveau](/fr/docs/reference/upgrade-guide) · [ASP.NET Core](/fr/docs/integration/aspnet-core)

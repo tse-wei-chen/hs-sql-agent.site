@@ -1,0 +1,72 @@
+---
+title: 連接 AI 用戶端
+description: 核發 MCP 金鑰、複製生成的用戶端設定、用 Playground 試連，並依核准提供者驗證 DML。
+sidebar:
+  label: 連接 AI 用戶端
+  group: 快速開始與 Docker
+  order: 40
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent 在 `/mcp` 提供 **Streamable HTTP** MCP 端點。你不必自己手動拼網址或 Header，核發金鑰後直接複製自動產生的 JSON 設定貼進用戶端即可。
+
+<Steps>
+  <Step title="核發 MCP 金鑰">
+進入 **Runtime → MCP Keys**，綁定目標資料庫。新金鑰預設僅開啟 4 個唯讀工具，需要寫入再另外勾選。
+  </Step>
+  <Step title="從一次性的 Save and connect 對話框複製">
+按下 **Issue Key** 後，畫面會立即顯示明文金鑰與四種用戶端設定（**Claude Desktop**、**Cursor**、**Visual Studio Code**、**Generic HTTP**）。**這是唯一看得到明文金鑰的時機**。
+  </Step>
+  <Step title="貼進用戶端並測試">
+把 JSON 貼進 MCP 用戶端設定後連線。若是透過其他未內建範本的用戶端連線，協定層驗證 Header 為：
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+  </Step>
+</Steps>
+
+<Callout type="warning" title="關掉對話框前先保存好">
+伺服器不保存明文金鑰。若關閉後遺失，請使用 **Rotate** 或 **Duplicate** 產生新金鑰並重新開啟對話框（**Edit** 不會重新顯示舊金鑰）。
+</Callout>
+
+## 公開端點設定
+
+產生的設定網址來自 `Mcp:PublicEndpoint`（環境變數 `Mcp__PublicEndpoint` / Compose `MCP_PUBLIC_ENDPOINT`）：
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+正式環境請在發金鑰**之前**就設成外部可達且含 `/mcp` 的完整 **HTTPS** URL（管理介面與 MCP 可分屬不同網域或連接埠，勿從管理介面網址推測）。只有明確啟用本機回送且確實隔離網路時才允許 HTTP。
+
+## 在後台先測一次：MCP Playground
+
+想先確認金鑰與工具正常，可以在同源的 **MCP Playground** 貼入專用讀取／查詢 MCP 金鑰：
+
+- 金鑰**僅存記憶體**，不會寫入瀏覽器儲存。
+- 直接協商真實 Streamable HTTP 傳輸並探索工具。
+- **不支援 Elicitation / 伺服器請求**，試用請選擇讀取／查詢工具。
+
+## 啟用 DML 前的核准確認
+
+| 核准提供者 | 是否需要用戶端支援 form Elicitation？ |
+| --- | --- |
+| **預設 MCP Elicitation 提供者** | **是**（不支援會拒絕 DML） |
+| **官方 Webhook 提供者** | **否**（使用外部核准與回呼流程） |
+
+正式開放 `execute_dml_sql` 或 DML 自訂工具前，請先以實際版本測試「**拒絕**（確認資料未變更）」與「**核准**（確認只執行已核准修改）」兩種結果。
+
+<CardGrid columns={2}>
+  <DocCard title="MCP 工具參考" icon="REF" href="/zh-hant/docs/mcp/tools-reference" description="查看內建探索、查詢與 DML 工具的正式介面約定。" />
+  <DocCard title="Safe DML" icon="DML" href="/zh-hant/docs/sql-compiler/safe-dml" description="了解影響預覽、核准綁定、重新驗證與提交流程。" />
+</CardGrid>

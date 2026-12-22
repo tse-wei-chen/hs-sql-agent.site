@@ -1,0 +1,52 @@
+---
+title: 這是什麼？（產品介紹）
+description: 1 分鐘看懂 hs-sql-agent 怎麼讓 AI 安全地查你的資料庫，而不怕被亂刪資料。
+sidebar:
+  label: 產品介紹
+  group: 快速開始與 Docker
+  order: 10
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**hs-sql-agent 是一個放在 AI 與資料庫之間的「安全守門員」。**
+
+你可以直接把 Claude、Cursor、VS Code 等 AI 工具接上你的 **PostgreSQL、MySQL、SQL Server、Oracle、SQLite 或 Firebird**，讓 AI 幫你查資料、整理報表——同時確保每一筆查詢都在你設定的範圍內。
+
+<Callout type="tip" title="不需要先懂複雜的安全架構">
+預設核發給 AI 的金鑰**只能讀取、不能寫入**，而且你可以勾選「這把金鑰只能看到哪些資料表」。想開始用，直接照[快速開始](/zh-hant/docs/getting-started/quick-start)操作就好。
+</Callout>
+
+## 你能用它做什麼？
+
+<CardGrid columns={3}>
+  <DocCard title="讓 AI 查真實資料" icon="SQL" description="接上資料庫後，用中文直接問營收、訂單狀態、異常紀錄，不用自己翻表寫查詢。" />
+  <DocCard title="把常用查詢做成工具" icon="TOOL" description="工程師寫好一次 SQL 範本，AI 之後只要帶參數呼叫，回答更準、不怕亂猜語法。" />
+  <DocCard title="管住誰能看、誰能改" icon="LOCK" description="每把金鑰獨立限制資料表與工具；真的需要修改資料時，必須先預覽並經人工核准。" />
+</CardGrid>
+
+## 三種使用方式，選一種就夠
+
+| 你的情境 | 推薦做法 |
+| --- | --- |
+| **最簡單、最快跑起來**（推薦新手） | 用 **Docker Compose** 獨立啟動，附完整管理介面 |
+| **我們已經有 .NET 系統，想整包嵌進去** | 安裝 `HsSqlAgent.Hosting`，設定與 Docker 版完全一致 |
+| **想完全客製登入、權限或核准流程** | 使用 `HsSqlAgent.Server` 自行組裝所需模組 |
+
+## 為什麼不能直接把資料庫帳號交給 AI？
+
+因為 AI 偶爾會誤解指令或生出危險的 SQL。hs-sql-agent 把把關留在伺服器端：
+
+- **AI 不能繞過限制**：每次查詢都會先檢查權限、資料表白名單與語法安全，不確定的一律攔截。
+- **預設唯讀**：新金鑰預設只有 4 個查詢／探索工具，沒有修改資料的權限。
+- **要改資料？先給人看**：啟用寫入（Safe DML）後，系統會先預覽受影響的資料，人工核准後才執行。
+- **留有紀錄**：每一次呼叫與核准都會進稽核紀錄，隨時查得到誰查了什麼。
+
+## 接下來
+
+<CardGrid columns={2}>
+  <DocCard title="5 分鐘快速開始" icon="GO" href="/zh-hant/docs/getting-started/quick-start" description="用 Docker 啟動服務、開管理介面、拿到第一把唯讀 MCP 金鑰。" />
+  <DocCard title="連接 AI 用戶端" icon="MCP" href="/zh-hant/docs/mcp/client-onboarding" description="一鍵複製設定檔貼進 Claude Desktop、Cursor 或 VS Code。" />
+</CardGrid>

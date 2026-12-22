@@ -1,0 +1,52 @@
+---
+title: Audit
+description: Rechercher, synthétiser et exporter chaque requête IA, approbation et action d’administration, puis appliquer la rétention en toute sécurité.
+sidebar:
+  label: Audit
+  group: Guide Admin UI
+  order: 100
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**L’audit répond à la question : « Qui a fait quoi, quand, avec quelle clé et sur quelle base, et quel a été le résultat ? »** Il sert à la traçabilité et à l’investigation, en complément des métriques et traces.
+
+<CardGrid columns={3}>
+  <DocCard title="Recherche filtrée" icon="Q" description="Filtrer par action, résultat, acteur, période, base, clé MCP, outil et mot-clé." />
+  <DocCard title="Export sécurisé" icon="EXP" description="Export CSV ou JSON (100 000 lignes max.), avec protection CSV contre l’injection de formules." />
+  <DocCard title="Rétention" icon="RET" description="Modes Archive (archiver puis supprimer) ou Purge (suppression directe), toujours après dry-run." />
+</CardGrid>
+
+## Requêtes et exports courants
+
+- **Recherche paginée** : `GET /api/runtime/audit` (page 1, 20 lignes par défaut).
+- **Synthèse quotidienne** : `GET /api/runtime/audit/daily-summary` (7 derniers jours par défaut).
+- **Export** : `format=csv` ou `format=json` ; tout ensemble dépassant `100 000` lignes est refusé.
+
+<Callout type="info" title="Protection CSV contre l’injection de formules">
+Les cellules CSV commençant par `=`, `+`, `-` ou `@` reçoivent automatiquement un préfixe afin de limiter les risques d’injection de formule à l’ouverture dans un tableur.
+</Callout>
+
+## Procédure de rétention sécurisée
+
+1. Inspectez la politique active (activation, nombre de jours, mode et heure UTC planifiée).
+2. **Lancez toujours un dry-run d’abord** pour vérifier la date limite et le volume concerné.
+3. Confirmez le mode : `Archive` (écrire vers le chemin d’archive avant suppression) ou `Purge` (suppression sans archive).
+4. Exécutez seulement après vérification. Si `AUDIT_RETENTION_DAYS=0`, la rétention automatique et manuelle est désactivée.
+
+<details>
+<summary><strong>Référence avancée : champs d’audit et permissions</strong></summary>
+
+| Opération | Permission requise |
+| --- | --- |
+| Recherche / synthèse / état de rétention | `/runtime/audit` → `view` |
+| Export CSV / JSON | `/runtime/audit` → `export` |
+| Dry-run / exécution de rétention | `/runtime/audit` → `edit` |
+
+Les champs varient selon l’événement : identité (`ActorType`, `ActorId`, `IpAddress`, `UserAgent`), événement (`EventId`, `Action`, `Target`, `Detail`, `Result`, `CreatedAt`), traçage (`RequestId`, `SessionId`), périmètre SQL (`AccessKeyId`, `DbManagementId`, `DatabaseName`, `ToolName`, `Operation`), résultat (`DurationMs`, `ReturnedRows`, `AffectedRows`) et DML/erreur (`ApprovalStatus`, `ErrorCategory`, `Definition`).
+
+</details>
+
+Voir aussi : [Opérabilité](/fr/docs/administration/operability) · [Observabilité](/fr/docs/operations/observability)

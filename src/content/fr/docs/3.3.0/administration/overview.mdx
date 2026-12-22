@@ -1,0 +1,61 @@
+---
+title: Vue d’ensemble du Guide Admin UI
+description: Découvrir l’espace de travail, la gestion des bases, les clés MCP, le studio d’outils personnalisés, SQL Inspector, MCP Playground et le contrôle Safe DML.
+sidebar:
+  label: Vue d’ensemble Admin UI
+  group: Guide Admin UI
+  order: 50
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**L’Admin UI est le centre de contrôle opérationnel de hs-sql-agent.** Elle organise les tâches par flux (en conservant les permissions canoniques et les routes) ; les comptes administrateurs et les clés MCP forment deux frontières distinctes.
+
+<Flow items={["1. Enregistrer la base", "2. Émettre la clé MCP", "3. Limiter outils/tables", "4. Enrichir la sémantique", "5. Connecter & tester", "6. Observer & auditer"]} />
+
+## Espaces de travail principaux
+
+<CardGrid columns={2}>
+  <DocCard title="Gestion des bases" icon="DB" href="/fr/docs/administration/database-management" description="Enregistrer les connexions, inspecter le schéma physique et utiliser les raccourcis (visibilité ≠ autorisation)." />
+  <DocCard title="Clés MCP" icon="KEY" href="/fr/docs/administration/mcp-keys" description="Émettre, renouveler et révoquer les clés ; par défaut, seules les 4 fonctions de lecture sont activées." />
+  <DocCard title="Studio d’outils personnalisés" icon="SQL" href="/fr/docs/administration/custom-tools" description="Parcourir schéma et diagnostics de paramètres, tester le brouillon puis publier ; GitOps plan/apply pris en charge." />
+  <DocCard title="Métadonnées sémantiques" icon="AI" href="/fr/docs/administration/semantic-metadata" description="Ajouter noms lisibles, descriptions, synonymes, relations et métriques pour guider l’IA." />
+</CardGrid>
+
+## Outils de diagnostic et d’essai intégrés
+
+<CardGrid columns={2}>
+  <DocCard title="SQL Inspector" icon="INS" description="Choisir base, périmètre et profil runtime vérifié pour inspecter diagnostics, capacités et politiques. Compiler ne vaut ni autorisation ni approbation." />
+  <DocCard title="MCP Playground" icon="TRY" description="Page d’essai même origine : clé lecture/requête en mémoire uniquement, vrai appel Streamable HTTP ; Elicitation non pris en charge." />
+</CardGrid>
+
+## Contrôle des résultats Safe DML
+
+- Sépare le nombre de lignes prévisualisées du nombre de lignes validées ; exige une confirmation explicite du commit.
+- Un `commit` / `rollback` au résultat inconnu **ne doit pas être réessayé automatiquement** ; reliez-le à la demande de réconciliation exacte et vérifiez les témoins indépendamment (une erreur d’inspection n’est pas une attestation).
+- Dans le Studio, le test DML affiche **uniquement un aperçu par instruction et le JSON brut, sans écrire en base**.
+
+## Équipe, politiques et API
+
+<CardGrid columns={3}>
+  <DocCard title="Membres & rôles" icon="USR" href="/fr/docs/administration/members-roles" description="Gérer les comptes Admin, les rôles et la révocation de sessions." />
+  <DocCard title="Permissions" icon="RBAC" href="/fr/docs/administration/permissions" description="Comprendre le modèle chemin de permission + action." />
+  <DocCard title="Audit" icon="AUD" href="/fr/docs/administration/audit" description="Rechercher, synthétiser, exporter et appliquer la rétention." />
+  <DocCard title="Politiques de sécurité" icon="POL" href="/fr/docs/administration/security-policies" description="Limites Query, DML, débit et concurrence SQL." />
+  <DocCard title="Opérabilité" icon="P95" href="/fr/docs/administration/operability" description="Métriques runtime, santé DB et diagnostics." />
+  <DocCard title="Admin HTTP API" icon="API" href="/fr/docs/reference/api-reference" description="Consulter les routes contrôleurs et frontières d’autorisation." />
+</CardGrid>
+
+<Callout type="info" title="L’authentification Admin et l’authentification MCP sont distinctes">
+Les comptes Admin servent à se connecter au panneau ; les clients IA utilisent des clés MCP sur `/mcp`. Les deux mondes ne partagent pas d’identifiants.
+</Callout>
+
+<details>
+<summary><strong>Note développeur : l’UI intégrée et l’identité intégrée sont facultatives</strong></summary>
+
+Un hôte ASP.NET Core peut monter `UseHsSqlAgentAdminApi()` seul (en appelant `MapControllers()`), et ajouter `UseHsSqlAgentAdminUi()` uniquement si l’interface intégrée est souhaitée. Il peut aussi utiliser `AddHsSqlAgentHostAuthorization(...)` pour conserver son propre système de connexion et de permissions. MCP est monté indépendamment via `AddHsSqlAgentMcp(...)` / `UseHsSqlAgentMcp()`. Voir [Intégration ASP.NET Core](/fr/docs/integration/aspnet-core).
+
+</details>

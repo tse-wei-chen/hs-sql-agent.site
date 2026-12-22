@@ -1,0 +1,57 @@
+---
+title: 權限模型
+description: 看懂後台怎麼用「權限路徑 + 動作」控制每位管理員能看哪些頁面、能做哪些操作。
+sidebar:
+  label: 權限模型
+  group: Admin 管理介面用法
+  order: 130
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+管理後台採用非常直覺的 **「資源路徑 + 動作」** 權限模型，每位成員的實際權限就是他所有角色的聯集：
+
+```text
+成員（Member）
+  └─ 角色（Role）
+       └─ 權限路徑（例：/runtime/audit） + 動作（例：view / export）
+```
+
+<CardGrid columns={3}>
+  <DocCard title="權限路徑" icon="PATH" description="代表受保護的功能資源，例如 /runtime/db-management 或 /auth/user。" />
+  <DocCard title="動作" icon="ACT" description="代表具體操作，例如 view、create、edit、delete、export。" />
+  <DocCard title="合法範本" icon="RBAC" description="只能從伺服器提供的 permission-action-templates 選取，不可自創字串。" />
+</CardGrid>
+
+<Callout type="warning" title="權限路徑 ≠ 網址路由">
+像 `/runtime/db-management` 是穩定的授權識別碼，不是 Admin UI 網址或 HTTP API 路徑。對外掛載固定是：MCP `/mcp`、管理 API `/api`、管理 UI `/`。
+</Callout>
+
+<Callout type="tip" title="依職責發最小權限，不要人人複製 SuperUser">
+例如只負責看報表或查紀錄的同事，只需給 `audit` / `operability` 的 `view` 即可，不用開資料庫編輯或安全政策修改權限。
+</Callout>
+
+## 常見權限對照
+
+| 操作 | 所需權限組合 |
+| --- | --- |
+| 查看 / 建立資料庫連線 | `/runtime/db-management` → `view` / `create` |
+| 編輯語意中繼資料 | `/runtime/db-management/semantic` → `edit` |
+| 管理 MCP 金鑰 | `/runtime/mcp-keys` + 對應 action |
+| 查看 / 匯出稽核紀錄 | `/runtime/audit` → `view` / `export` |
+| 編輯安全政策 | `/runtime/security` → `edit` |
+| 重試外送通知 | `/runtime/operability` → `edit` |
+| 查看使用者 / 編輯角色 | `/auth/user` → `view` / `/auth/role` → `edit` |
+
+<details>
+<summary><strong>進階參考：兩種授權模式與即時失效機制</strong></summary>
+
+- **內建身分模式**：使用 HsSqlAgent 的 Member / Role 解析 `permission-action-templates`。`{ PermissionId, ActionId }` 會經過驗證與去重，只保存範本中真實存在的合法組合。`SuperUser` 為受保護內建角色，不可修改或刪除。
+- **Host Authorization 模式**：嵌入 ASP.NET Core 時，可透過 `HsSqlAgentPermissionResource.Permissions` 把相同的 canonical permission keys 交給宿主自己的授權系統映射。
+- **即時失效**：角色權限變更會遞增受影響成員的 `security version`，並通過 auth runtime-state cache barrier 立即生效。
+
+</details>
+
+另見：[成員與角色](/zh-hant/docs/administration/members-roles) · [安全政策](/zh-hant/docs/administration/security-policies)

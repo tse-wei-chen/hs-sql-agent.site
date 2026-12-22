@@ -1,0 +1,52 @@
+---
+title: hs-sql-agent とは？（製品紹介）
+description: AI がデータベースを安全に照会し、誤ったデータ削除を防ぐ仕組みを 1 分で理解できます。
+sidebar:
+  label: 製品紹介
+  group: はじめに・Docker
+  order: 10
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**hs-sql-agent は、AI とデータベースの間に置く「安全なゲートキーパー」です。**
+
+Claude、Cursor、VS Code などの AI ツールを **PostgreSQL、MySQL、SQL Server、Oracle、SQLite、Firebird** にそのまま接続し、データ検索やレポート整理を任せられます。すべてのクエリは設定した範囲内に収まるよう保護されます。
+
+<Callout type="tip" title="複雑なセキュリティ設計を最初に理解する必要はありません">
+既定で AI に発行されるキーは**読み取り専用（書き込み不可）**で、「このキーからどのテーブルを見せるか」もチェックで選べます。すぐに試したい場合は、[クイックスタート](/ja/docs/getting-started/quick-start)に沿って操作してください。
+</Callout>
+
+## できること
+
+<CardGrid columns={3}>
+  <DocCard title="AI に実データを照会させる" icon="SQL" description="データベースに接続すれば、売上や注文状況、異常レコードを自然言語でそのまま質問できます。" />
+  <DocCard title="よく使うクエリをツール化する" icon="TOOL" description="一度 SQL テンプレートを作っておけば、AI はパラメータを渡すだけで呼び出せるため、回答が安定します。" />
+  <DocCard title="誰が見て・変更できるかを制御する" icon="LOCK" description="キーごとにテーブルとツールを個別に制限し、データ変更時は事前プレビューと人間の承認を必須にします。" />
+</CardGrid>
+
+## 3 つの利用方法（1 つ選べば十分です）
+
+| シナリオ | おすすめの構成 |
+| --- | --- |
+| **最も簡単にすぐ動かしたい**（初心者向け） | **Docker Compose** で単体起動（管理画面付き） |
+| **既存の .NET システムに丸ごと組み込みたい** | `HsSqlAgent.Hosting` を導入（Docker 版と同じ設定体系） |
+| **認証・権限・承認フローを細かくカスタマイズしたい** | `HsSqlAgent.Server` で必要なモジュールを組み立てる |
+
+## なぜデータベースのアカウントを直接 AI に渡せないのか？
+
+AI は指示を誤解したり、危険な SQL を生成したりすることがあります。hs-sql-agent は制御をサーバー側に集約します。
+
+- **AI は制限を回避できない**：すべてのクエリで権限、テーブルホワイトリスト、SQL の安全性を検証し、不確かなものはすべて遮断します。
+- **既定で読み取り専用**：新しいキーに付与されるのは既定で 4 つの読み取り・クエリツールのみで、データ変更権限はありません。
+- **変更前には人が確認**：書き込み（Safe DML）を有効にすると、影響するデータをプレビューし、人間の承認後にのみ実行します。
+- **監査ログに残る**：すべての呼び出しと承認が監査ログに記録され、誰が何を照会したかいつでも確認できます。
+
+## 次のステップ
+
+<CardGrid columns={2}>
+  <DocCard title="5 分クイックスタート" icon="GO" href="/ja/docs/getting-started/quick-start" description="Docker でサービスを起動し、管理画面から最初の読み取り専用 MCP キーを取得します。" />
+  <DocCard title="MCP クライアントを接続" icon="MCP" href="/ja/docs/mcp/client-onboarding" description="ワンクリックでコピーした設定を Claude Desktop、Cursor、VS Code に貼り付けます。" />
+</CardGrid>

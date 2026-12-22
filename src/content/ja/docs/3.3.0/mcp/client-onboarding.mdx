@@ -1,0 +1,72 @@
+---
+title: MCP クライアントを接続
+description: MCP キーを発行し、生成されたクライアント設定をコピーして Playground で試接続し、承認プロバイダーに応じて DML を検証します。
+sidebar:
+  label: MCP クライアントを接続
+  group: はじめに・Docker
+  order: 40
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent は `/mcp` で **Streamable HTTP** MCP エンドポイントを提供します。URL やヘッダーを手作業で組み立てる必要はなく、キー発行後に自動生成された JSON をクライアント設定に貼り付けるだけで接続できます。
+
+<Steps>
+  <Step title="MCP キーを発行する">
+**Runtime → MCP Keys** を開き、対象データベースを紐付けます。新規キーは既定で 4 つの読み取り専用ツールのみ有効です。書き込みが必要な場合のみ追加で選択します。
+  </Step>
+  <Step title="1 回限りの Save and connect ダイアログからコピーする">
+**Issue Key** を押すと、平文キーと 4 種類のクライアント設定（**Claude Desktop**、**Cursor**、**Visual Studio Code**、**Generic HTTP**）が表示されます。**平文キーが表示されるのはこのタイミングだけです。**
+  </Step>
+  <Step title="クライアントに貼り付けてテストする">
+JSON を MCP クライアントの設定に貼り付けて接続します。テンプレート外のクライアントから直接接続する場合の認証ヘッダーは次のとおりです。
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+  </Step>
+</Steps>
+
+<Callout type="warning" title="ダイアログを閉じる前に必ず保管してください">
+サーバーは平文キーを保存しません。閉じた後に紛失した場合は、**Rotate** または **Duplicate** で新しいキーを発行してダイアログを再表示してください（**Edit** では旧キーは再表示されません）。
+</Callout>
+
+## 公開エンドポイントの設定
+
+生成される設定の URL は `Mcp:PublicEndpoint`（環境変数 `Mcp__PublicEndpoint` / Compose `MCP_PUBLIC_ENDPOINT`）を参照します。
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+本番環境ではキー発行**前**に、外部から到達可能で `/mcp` を含む完全な **HTTPS** URL を設定してください（管理画面と MCP は別ドメイン・別ポートにできるため、管理画面の URL から推測しないでください）。HTTP が許可されるのは、ループバックを明示的に有効化しネットワークを隔離している場合のみです。
+
+## 管理画面で先に試す：MCP Playground
+
+キーとツールが正しく動くかを先に確認したい場合は、同一オリジンの **MCP Playground** に専用の読み取り・クエリ用 MCP キーを貼り付けて試せます。
+
+- キーは**メモリ上にのみ保持**され、ブラウザーのストレージには保存されません。
+- 実際の Streamable HTTP トランスポートをネゴシエートしてツールを探索します。
+- **Elicitation / サーバーリクエストには非対応**のため、読み取り・クエリツールで試用してください。
+
+## DML を有効にする前の承認確認
+
+| 承認プロバイダー | クライアント側の form Elicitation 対応が必要か？ |
+| --- | --- |
+| **既定の MCP Elicitation プロバイダー** | **はい**（非対応の場合は DML を拒否） |
+| **公式 Webhook プロバイダー** | **いいえ**（外部承認とコールバックを使用） |
+
+`execute_dml_sql` や DML カスタムツールを本番開放する前に、実際のバージョンで「**拒否**（データが変更されないこと）」と「**承認**（承認済みの変更のみ実行されること）」の両方を確認してください。
+
+<CardGrid columns={2}>
+  <DocCard title="MCP ツールリファレンス" icon="REF" href="/ja/docs/mcp/tools-reference" description="組み込みの探索・クエリ・DML ツールの正式な仕様を確認します。" />
+  <DocCard title="Safe DML" icon="DML" href="/ja/docs/sql-compiler/safe-dml" description="影響プレビュー、承認バインディング、再検証とコミットの流れ。" />
+</CardGrid>

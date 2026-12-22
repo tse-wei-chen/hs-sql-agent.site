@@ -1,0 +1,52 @@
+---
+title: What Is This? (Introduction)
+description: Understand in one minute how hs-sql-agent lets AI query your databases safely without risking accidental data changes.
+sidebar:
+  label: Introduction
+  group: Start & Docker
+  order: 10
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**hs-sql-agent is a security gatekeeper between AI and your databases.**
+
+Connect AI tools such as Claude, Cursor, and Visual Studio Code directly to **PostgreSQL, MySQL, SQL Server, Oracle, SQLite, or Firebird** so they can query data and build reports—while keeping every request strictly inside the boundaries you set.
+
+<Callout type="tip" title="No complex security setup required up front">
+By default, newly issued AI keys are **read-only**, and you can pick exactly which tables each key may see. To get started right away, jump straight into the [Quick Start](/docs/getting-started/quick-start).
+</Callout>
+
+## What can you do with it?
+
+<CardGrid columns={3}>
+  <DocCard title="Query live data with AI" icon="SQL" description="Connect a database and ask about revenue, orders, or anomalies in plain language without writing every query by hand." />
+  <DocCard title="Turn common queries into tools" icon="TOOL" description="Write a SQL template once so AI simply passes parameters—more accurate answers and less guesswork." />
+  <DocCard title="Control who sees and edits what" icon="LOCK" description="Scope each key to specific tables and tools. When writes are needed, require a preview and human approval first." />
+</CardGrid>
+
+## Three ways to use it—pick one
+
+| Your situation | Recommended path |
+| --- | --- |
+| **Simplest and fastest to run** (recommended for new users) | Deploy standalone with **Docker Compose** and the full Admin UI |
+| **You already have a .NET app and want to embed everything** | Install `HsSqlAgent.Hosting` with the same config contract as the Docker image |
+| **You need custom auth, authorization, or approval flows** | Use `HsSqlAgent.Server` (`AddHsSqlAgentCore()`) and compose only what you need |
+
+## Why not give AI a database account directly?
+
+AI can occasionally misread instructions or generate risky SQL. hs-sql-agent keeps enforcement on the server side:
+
+- **AI cannot bypass guardrails**: Every query is checked for permissions, table allowlists, and safe SQL semantics. Unsupported syntax fails closed instead of falling back to raw execution.
+- **Read-only by default**: New keys start with 4 discovery/query tools and no permission to modify data.
+- **Changes require human review**: With **Safe DML** enabled, the server previews affected rows, requires approval, revalidates, and commits inside an atomic transaction.
+- **Full audit trail**: Every call and approval is recorded so you can always see who queried or changed what.
+
+## Next steps
+
+<CardGrid columns={2}>
+  <DocCard title="5-minute Quick Start" icon="GO" href="/docs/getting-started/quick-start" description="Start with Docker, open the Admin UI, and issue your first read-only MCP key." />
+  <DocCard title="Connect an AI Client" icon="MCP" href="/docs/mcp/client-onboarding" description="Copy ready-to-paste config into Claude Desktop, Cursor, or VS Code." />
+</CardGrid>

@@ -1,0 +1,52 @@
+---
+title: Mitglieder und Rollen
+description: Admin-Benutzer anlegen, Rollen zuweisen, Sitzungen widerrufen und den Rollenlebenszyklus sicher verwalten.
+sidebar:
+  label: Mitglieder & Rollen
+  group: Admin-UI-Anleitung
+  order: 120
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**Hier wird geregelt, wer sich in der Admin-UI anmelden darf** — völlig getrennt von MCP-Schlüsseln für KI-Clients.
+
+<CardGrid columns={3}>
+  <DocCard title="Mitglieder" icon="USR" description="Admin-Konten anlegen, aktivieren/deaktivieren und aktive Sitzungen prüfen." />
+  <DocCard title="Rollen" icon="ROL" description="Zulässige Permission/Action-Paare zu wiederverwendbaren Rollen (n:m) bündeln." />
+  <DocCard title="Sofortige Wirkung" icon="REV" description="Rollenänderungen machen den Autorisierungszustand betroffener Mitglieder sofort ungültig." />
+</CardGrid>
+
+<Flow items={["Mitglied anlegen", "Rollen zuweisen", "Admin-UI nutzen", "Rechte anpassen", "Bei Bedarf Sitzungen widerrufen"]} />
+
+## Häufige Aktionen und Schutzregeln
+
+Zum Anlegen genügen eine gültige `email` und ein Passwort mit mindestens `8` Zeichen (`Username` optional, max. `100` Zeichen). Rollen-IDs oder alle Rollen können direkt zugewiesen werden.
+
+<Callout type="warning" title="Schutz vor Selbstaussperrung">
+Administratoren können über diese Endpunkte **nicht** ihre eigenen Rollen ändern, ihr eigenes Konto deaktivieren oder sich selbst löschen.
+</Callout>
+
+- **Geschützte Rolle `SuperUser`**: Kann weder geändert noch gelöscht werden; keine andere Rolle darf diesen Namen übernehmen.
+- **Abhängigkeiten vor dem Löschen prüfen**: Sind einer Rolle noch Mitglieder zugewiesen, wird das Löschen standardmäßig abgelehnt. Vor einem expliziten `force=true` sicherstellen, dass Betroffene über andere Rollen weiter alle nötigen Rechte behalten.
+- **Passwortwechsel / Sitzungswiderruf**: Alle Sitzungen eines Mitglieds lassen sich sofort widerrufen; ein Passwortwechsel kann für die nächste Anmeldung erzwungen werden.
+
+<details>
+<summary><strong>Erweiterte Referenz: Berechtigungen für Mitgliederaktionen</strong></summary>
+
+| Aktion | Berechtigung | Schutzregel |
+| --- | --- | --- |
+| Mitglied anlegen | `/auth/user` → `create` | E-Mail- und Passwortvalidierung |
+| Mitglieder auflisten / suchen | `/auth/user` → `view` | Status-, Rollen-, Suchfilter und Paginierung |
+| Rollen ersetzen / aktivieren / deaktivieren | `/auth/user` → `edit` | eigenes Konto geschützt |
+| Alle Sitzungen widerrufen / Passwortwechsel verlangen | `/auth/user` → `edit` | sofortige Aktualisierung |
+| Mitglied löschen | `/auth/user` → `delete` | eigenes Konto geschützt |
+
+Bei Änderung oder Entfernung einer zugewiesenen Rolle wird die `security version` der betroffenen Mitglieder erhöht und über die Cache-Barriere für Auth-Laufzeitzustand sofort invalidiert.
+
+</details>
+
+Siehe auch: [Berechtigungen](/de/docs/administration/permissions)

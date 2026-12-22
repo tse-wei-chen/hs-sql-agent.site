@@ -1,0 +1,52 @@
+---
+title: 무엇인가요? (제품 소개)
+description: AI가 데이터를 함부로 삭제할 걱정 없이 안전하게 데이터베이스를 조회하도록 돕는 hs-sql-agent를 1분 만에 이해해 보세요.
+sidebar:
+  label: 제품 소개
+  group: 시작하기 및 Docker
+  order: 10
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**hs-sql-agent는 AI와 데이터베이스 사이에 위치하는 「보안 게이트키퍼」입니다.**
+
+Claude, Cursor, VS Code 같은 AI 도구를 **PostgreSQL, MySQL, SQL Server, Oracle, SQLite, Firebird** 데이터베이스에 바로 연결해 데이터 조회와 리포트 정리를 맡길 수 있으며, 모든 쿼리는 설정된 범위 안에서만 실행됩니다.
+
+<Callout type="tip" title="복잡한 보안 구조를 먼저 알 필요는 없습니다">
+AI에 발급되는 기본 키는 **읽기 전용**이며, 키마다 **어떤 테이블만 볼 수 있는지** 체크할 수 있습니다. 바로 시작하려면 [빠른 시작](/ko/docs/getting-started/quick-start)을 그대로 따라 하시면 됩니다.
+</Callout>
+
+## 무엇을 할 수 있나요?
+
+<CardGrid columns={3}>
+  <DocCard title="AI로 실제 데이터 조회" icon="SQL" description="데이터베이스를 연결하면 자연어로 매출, 주문 상태, 이상 기록을 물어볼 수 있어 테이블을 직접 뒤질 필요가 없습니다." />
+  <DocCard title="자주 쓰는 쿼리를 도구로 등록" icon="TOOL" description="엔지니어가 SQL 템플릿을 한 번 만들어 두면 AI는 매개변수만 넘겨 호출하므로 답변이 더 정확하고 문법 오류가 줄어듭니다." />
+  <DocCard title="조회·변경 권한을 세밀하게 제어" icon="LOCK" description="키마다 테이블과 도구를 독립적으로 제한하며, 데이터를 실제로 수정할 때는 반드시 미리보기와 수동 승인을 거칩니다." />
+</CardGrid>
+
+## 세 가지 사용 방식, 상황에 맞는 하나만 고르세요
+
+| 사용 상황 | 권장 방식 |
+| --- | --- |
+| **가장 간단하고 빠르게 실행하기** (입문자 권장) | **Docker Compose**로 단독 실행 (전체 관리 화면 포함) |
+| **기존 .NET 시스템에 함께 포함하기** | `HsSqlAgent.Hosting` 설치 (Docker 버전과 설정 완전히 동일) |
+| **로그인, 권한, 승인 흐름을 직접 커스터마이징하기** | `HsSqlAgent.Server`로 필요한 모듈만 직접 조합 |
+
+## 왜 데이터베이스 계정을 AI에 직접 주면 안 되나요?
+
+AI는 가끔 지시를 오해하거나 위험한 SQL을 만들어 낼 수 있습니다. hs-sql-agent는 통제를 서버 측에 남겨 둡니다.
+
+- **AI가 제한을 우회할 수 없음**: 모든 쿼리는 권한, 테이블 화이트리스트, 문법 안전성을 먼저 검사하며, 확실하지 않은 요청은 차단합니다.
+- **기본 읽기 전용**: 새 키에는 기본적으로 4개의 조회/탐색 도구만 열리며 데이터 수정 권한이 없습니다.
+- **데이터 수정 전 사람 확인**: 쓰기(Safe DML)를 활성화하면 영향받는 데이터를 먼저 미리보기로 보여 주고, 수동 승인 후에만 실행합니다.
+- **모든 기록 보관**: 모든 호출과 승인이 감사 기록에 남아 누가 무엇을 조회했는지 언제든 확인할 수 있습니다.
+
+## 다음 단계
+
+<CardGrid columns={2}>
+  <DocCard title="5분 빠른 시작" icon="GO" href="/ko/docs/getting-started/quick-start" description="Docker로 서비스를 실행하고 관리 화면을 열어 첫 번째 읽기 전용 MCP 키를 발급합니다." />
+  <DocCard title="AI 클라이언트 연결" icon="MCP" href="/ko/docs/mcp/client-onboarding" description="생성된 설정을 복사해 Claude Desktop, Cursor, VS Code에 바로 붙여 넣습니다." />
+</CardGrid>

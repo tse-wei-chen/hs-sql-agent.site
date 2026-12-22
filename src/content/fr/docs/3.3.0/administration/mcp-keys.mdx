@@ -1,0 +1,85 @@
+---
+title: Clés MCP et périmètres d’accès
+description: Émettre, restreindre, renouveler, dupliquer et révoquer les clés MCP (4 outils de lecture/requête par défaut sur les nouvelles clés).
+sidebar:
+  label: Clés MCP & périmètres
+  group: Guide Admin UI
+  order: 70
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**Les clés MCP authentifient les requêtes IA vers `/mcp`** et sont totalement distinctes des comptes Admin ou des identités OIDC.
+
+<CardGrid columns={3}>
+  <DocCard title="Périmètre de base" icon="DB" description="Chaque clé est liée à une seule connexion Database Management." />
+  <DocCard title="Périmètre d’outils" icon="T" description="Omettre la liste à la création/édition attribue par défaut 4 outils de lecture/requête." />
+  <DocCard title="Périmètre de tables" icon="▦" description="Une liste blanche de tables qualifiées réduit encore la surface exposée." />
+</CardGrid>
+
+<Callout type="info" title="Outils par défaut et anciennes clés sans restriction">
+**Lors de la création ou d’une modification explicite**, un `AllowedTools` absent ou vide attribue uniquement les 4 outils de lecture/requête (**ni DML, ni DDL, ni outil personnalisé arbitraire**). Les **anciennes clés** stockées avec une valeur `null` peuvent rester sans restriction de nom jusqu’à leur modification explicite : vérifiez-les et réduisez leur périmètre. Le DDL n’est pas sélectionnable dans l’Admin UI.
+</Callout>
+
+## Les 5 outils intégrés
+
+| Outil | Usage | Inclus par défaut ? |
+| --- | --- | --- |
+| `get_schemas` | Découverte des schémas | Oui |
+| `get_tables` | Découverte des tables | Oui |
+| `get_columns` | Découverte des colonnes | Oui |
+| `execute_query_sql` | Exécution gouvernée de `SELECT` | Oui |
+| `execute_dml_sql` | Safe DML gouverné | Non (sélection explicite) |
+
+Les [Outils personnalisés](/fr/docs/administration/custom-tools) publiés pour la même base peuvent aussi être ajoutés par leur nom.
+
+## Émettre une clé (6 étapes)
+
+<Steps>
+  <Step title="Choisir un nom" description="Nom non vide, limité à 100 caractères." />
+  <Step title="Lier une base" description="DbManagementId est requis à l’émission." />
+  <Step title="Sélectionner les outils" description="Outils intégrés et Custom Tools publiés pour cette base." />
+  <Step title="Restreindre les tables" description="Activez une liste blanche si le client ne doit voir qu’un sous-ensemble de tables." />
+  <Step title="Définir expiration et limites" description="Expiration facultative, origines CORS et mode de limitation de débit." />
+  <Step title="Sauvegarder la clé en clair" description="Copiez le secret et la configuration avant de fermer Save and connect." />
+</Steps>
+
+## Renouveler, dupliquer et révoquer
+
+- **Renouveler (Rotate)** : crée une clé de remplacement avec le même périmètre. Période de grâce de `0` à `1440` minutes (`0` révoque immédiatement ; une valeur positive avance l’expiration). **Un prédécesseur en période de grâce ne peut être ni modifié ni reroté** ; révoquez-le ou attendez son expiration.
+- **Dupliquer (Duplicate)** : crée une clé indépendante avec le même périmètre mais un nouveau secret, pratique pour ne pas partager une même clé entre deux clients.
+- **Révoquer (Revoke)** : désactive la clé et écrit un tombstone avant le commit pour bloquer tout cache obsolète. Les clés bootstrap ne peuvent pas être modifiées, renouvelées ou révoquées depuis l’UI.
+
+## DML et fournisseur d’approbation
+
+- **Fournisseur MCP Elicitation par défaut** : refuse DML si le client ne prend pas en charge form Elicitation.
+- **Fournisseur Webhook officiel** : utilise son circuit externe d’approbation et de rappel, sans exiger Elicitation côté client.
+
+Lisez [Connecter un client IA](/fr/docs/mcp/client-onboarding) avant d’accorder DML.
+
+<details>
+<summary><strong>Référence avancée : champs d’émission et cycle de vie des identifiants</strong></summary>
+
+| Champ | Signification |
+| --- | --- |
+| `Name` | Nom lisible par l’opérateur |
+| `ExpiresAt` | Expiration facultative (doit être future) |
+| `AllowedTools` | Noms séparés par virgules ; vide à la création/édition = 4 outils lecture/requête |
+| `CorsAllowedOrigins` | Origines autorisées pour les requêtes MCP depuis un navigateur |
+| `DbManagementId` | Connexion DB liée (requise à l’émission) |
+| `TableWhitelist` | Liste blanche de tables qualifiées séparées par virgules |
+| `RateLimitMode` | `Inherit`, `Custom` ou `Unlimited` |
+| `PermitLimitOverride` / `WindowSecondsOverride` | Paramètres du mode `Custom` |
+
+- Chaque admission MCP relit la clé et la base liée dans le store d’autorité, **sans cache positif**.
+- Modifications, révocations et rotations utilisent la concurrence optimiste ; le SQL déjà admis n’est pas annulé.
+- Mettez à niveau toutes les répliques ensemble et inventoriez les anciens prédécesseurs sans marqueur.
+- Modifier le secret HMAC invalide les anciens hachages ; révoquez et réémettez de façon coordonnée (**pas de transition double HMAC**).
+
+Voir aussi [Clés API Management](/fr/docs/integration/management-api-keys).
+
+</details>

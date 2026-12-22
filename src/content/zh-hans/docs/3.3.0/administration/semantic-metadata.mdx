@@ -1,0 +1,54 @@
+---
+title: 语义元数据
+description: 替表与列补上通俗名称、说明、同义词、关联与指标，让 AI 查询更准确。
+sidebar:
+  label: 帮 AI 补充列说明
+  group: Admin 管理界面用法
+  order: 90
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+如果数据库里都是 `ord_amt`、`cust_stat` 这种缩写列名，AI 常常会猜错意思。**语义元数据**让你在**不修改真实数据库 Schema** 的前提下，替表与列加上中文／业务名称、说明、同义词、关联与指标。
+
+<CardGrid columns={3}>
+  <DocCard title="实体（Entities）" icon="Aa" description="替表与列加上显示名称、说明与最多 100 个同义词。" />
+  <DocCard title="关联（Relationships）" icon="↔" description="告诉 AI 两张表怎么 JOIN（源／目标列、基数与方向）。" />
+  <DocCard title="指标（Metrics）" icon="∑" description="用公式、汇总方式与筛选条件说明“已付款营收”等业务指标。" />
+</CardGrid>
+
+## AI 是怎么看到这些说明的？
+
+当 AI 客户端调用内置的探索工具时，hs-sql-agent 会自动把你填好的说明带进去（**不需要额外新增 MCP 工具**）：
+
+- `get_tables`：附加表显示名称、说明、同义词与该表的指标说明。
+- `get_columns`：附加列显示名称、说明、同义词与关联说明。
+
+<Callout type="info" title="不会扩大权限范围">
+语义元数据仍遵守 MCP 密钥的表白名单——**只有在白名单同时允许关联两端的表时**，该关联说明才会提供给 AI。
+</Callout>
+
+<Callout type="warning" title="指标是说明文字，不是可执行宏">
+指标模型中的 `Executable` 固定为 `false`。它只协助 AI 理解公式与口径，不会变成可执行的 SQL macro，也不会绕过 SQL 编译器或授权。
+</Callout>
+
+## 填写建议（什么最值得写？）
+
+- 和物理表名／列名不同的**业务中文名称**。
+- 部门常用的**缩写与同义词**（系统会自动去空白、不分大小写去重）。
+- 容易搞错的**跨表关联**与 JOIN 键。
+- 容易算错口径的**指标定义**（例如金额单位是分还是元、要不要排除取消订单）。
+
+切记：**不要把凭据、密码或授权指令写进说明栏**。
+
+<details>
+<summary><strong>进阶参考：字段结构与 Admin API 权限</strong></summary>
+
+- **实体**：`DbManagementId`、`SchemaName`、`TableName`、`ColumnName`（未填代表表级）、`DisplayName`、`Description`、`Synonyms`（上限 100）。
+- **关联**：`Name`、`SourceSchema/Table/Column`、`TargetSchema/Table/Column`、`Cardinality`（默认 `many-to-one`）、`Direction`（默认 `source-to-target`）、`Description`。
+- **指标**：`Name`、`DisplayName`、`Description`、`Formula`、`Aggregation`（默认 `custom`）、`Grain`、`Filter`、`Synonyms`、`Executable`（固定 `false`）。
+- **API 权限（`api/DbSemantic`）**：查看需 `/runtime/db-management/semantic` → `view`；新增／修改／删除需 `edit`。
+
+</details>

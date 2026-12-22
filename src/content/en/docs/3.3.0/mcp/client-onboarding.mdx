@@ -1,0 +1,72 @@
+---
+title: Connect an AI Client
+description: Issue an MCP key, copy the generated client config, test with MCP Playground, and verify DML approval for your provider.
+sidebar:
+  label: Connect AI Client
+  group: Start & Docker
+  order: 40
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent exposes a **Streamable HTTP** MCP endpoint at `/mcp`. You do not need to assemble URLs or headers by hand—issue a key and copy the generated JSON directly into your client.
+
+<Steps>
+  <Step title="Issue an MCP key">
+Open **Runtime → MCP Keys** and bind a key to the target database. New keys default to the 4 read/query tools; add write tools explicitly only when needed.
+  </Step>
+  <Step title="Copy from the one-time Save and connect dialog">
+Immediately after **Issue Key**, the UI displays the plaintext secret and four ready-to-paste client configs (**Claude Desktop**, **Cursor**, **Visual Studio Code**, and **Generic HTTP**). **This is the only time the plaintext key is shown.**
+  </Step>
+  <Step title="Paste into your client and connect">
+Paste the generated JSON into your MCP client config and connect. For clients without a built-in template, authenticate at the protocol level with:
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Save the config before closing the dialog">
+The server does not store the plaintext MCP key. If you close the dialog and lose it, use **Rotate** or **Duplicate** to create a new secret and reopen the dialog (**Edit** does not reveal the existing secret).
+</Callout>
+
+## Public endpoint setting
+
+Generated configs read from `Mcp:PublicEndpoint` (env var `Mcp__PublicEndpoint` / Compose `MCP_PUBLIC_ENDPOINT`):
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+Set this to the exact externally reachable **HTTPS** URL including `/mcp` **before issuing production keys**. Admin UI and MCP may live on different hosts, ports, or proxy paths—do not derive the MCP URL from the Admin UI URL. Local HTTP is allowed only with explicit loopback opt-in and actual network isolation.
+
+## Quick check in the Admin UI: MCP Playground
+
+To verify a key and its tools before leaving the browser, paste a dedicated read/query MCP key into the same-origin **MCP Playground**:
+
+- The key stays **only in memory** and is never persisted to browser storage.
+- Negotiates the real Streamable HTTP transport and discovers tools for explicit JSON calls.
+- **Does not support Elicitation or server requests**, so use read/query tools there.
+
+## Approval check before enabling DML
+
+| Approval provider | Requires client form Elicitation? |
+| --- | --- |
+| **Default MCP Elicitation provider** | **Yes** (without it, DML is refused) |
+| **Official Webhook provider** | **No** (uses its own external approval and callback flow) |
+
+Before enabling `execute_dml_sql` or published DML Custom Tools, test both **decline** (confirm no mutation committed) and **accept** (confirm only the approved mutation runs) with the actual client version.
+
+<CardGrid columns={2}>
+  <DocCard title="MCP Tools Reference" icon="REF" href="/docs/mcp/tools-reference" description="Review the built-in discovery, query, and DML tool contracts." />
+  <DocCard title="Safe DML" icon="DML" href="/docs/sql-compiler/safe-dml" description="Understand impact preview, approval binding, revalidation, and commit." />
+</CardGrid>

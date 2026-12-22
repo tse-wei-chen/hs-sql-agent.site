@@ -1,6 +1,11 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import { getDocGroupLabel, getDocUrl, sortDocs } from "@/utils/contentRouting";
+import { getDocsRouteUrl, getDocUrl } from "@/utils/contentRouting";
+import {
+  buildDocsNavGroups,
+  getDocsQuickPath,
+  getDocsTierLabel,
+} from "@/data/docsNavigation";
 import "@/styles/docs-index.css";
 
 type Props = {
@@ -10,36 +15,90 @@ type Props = {
 };
 
 const { docs, locale, routeVersion = null } = Astro.props;
-const sortedDocs = sortDocs(docs, locale);
-const groups = new Map<string, typeof sortedDocs>();
-for (const doc of sortedDocs) {
-  const label = getDocGroupLabel(doc);
-  const groupDocs = groups.get(label) ?? [];
-  groupDocs.push(doc);
-  groups.set(label, groupDocs);
-}
+const groups = buildDocsNavGroups(docs, locale);
+const foundationGroups = groups.filter(g => g.tier === "foundation");
+const advancedGroups = groups.filter(g => g.tier === "advanced");
+const quickPath = getDocsQuickPath(locale);
 ---
 
 <div class="doc-index-groups not-prose">
-  {[...groups.entries()].map(([label, groupDocs], groupIndex) => (
-    <section class="doc-index-group">
-      <div class="doc-index-group-heading">
-        <div>
-          <span>{String(groupIndex + 1).padStart(2, "0")}</span>
-          <h2>{label}</h2>
+  <!-- Zero-friction 3-step quick path -->
+  <section class="doc-quick-path" aria-label={quickPath.title}>
+    <div class="doc-quick-path-head">
+      <span class="doc-quick-path-eyebrow">{quickPath.eyebrow}</span>
+      <h2>{quickPath.title}</h2>
+    </div>
+    <div class="doc-quick-path-grid">
+      {quickPath.steps.map(step => (
+        <a
+          href={getDocsRouteUrl(locale, step.slug, routeVersion)}
+          class="doc-quick-step"
+        >
+          <span class="doc-quick-step-num">{step.num}</span>
+          <h3>{step.title}</h3>
+          <p>{step.desc}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Foundation tier -->
+  <div class="doc-index-tier">
+    <div class="doc-index-tier-badge">
+      {getDocsTierLabel(locale, "foundation")}
+    </div>
+    {foundationGroups.map((group, groupIndex) => (
+      <section class="doc-index-group">
+        <div class="doc-index-group-heading">
+          <div>
+            <span>{String(groupIndex + 1).padStart(2, "0")}</span>
+            <h2>{group.label}</h2>
+          </div>
+          <span>{group.docs.length}</span>
         </div>
-        <span>{groupDocs.length}</span>
-      </div>
-      <div class="doc-index-grid">
-        {groupDocs.map((doc, index) => (
-          <a href={getDocUrl(doc, routeVersion)} class="doc-index-card">
-            <span class="doc-index-card-number">{String(index + 1).padStart(2, "0")}</span>
-            <h3>{doc.data.title}</h3>
-            {doc.data.description && <p>{doc.data.description}</p>}
-            <span class="doc-index-card-arrow" aria-hidden="true">↗</span>
-          </a>
-        ))}
-      </div>
-    </section>
-  ))}
+        <div class="doc-index-grid">
+          {group.docs.map((doc, index) => (
+            <a href={getDocUrl(doc, routeVersion)} class="doc-index-card">
+              <span class="doc-index-card-number">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <h3>{doc.data.title}</h3>
+              {doc.data.description && <p>{doc.data.description}</p>}
+              <span class="doc-index-card-arrow" aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+
+  <!-- Advanced tier -->
+  <div class="doc-index-tier doc-index-tier-advanced">
+    <div class="doc-index-tier-badge doc-index-tier-badge-muted">
+      {getDocsTierLabel(locale, "advanced")}
+    </div>
+    {advancedGroups.map((group, groupIndex) => (
+      <section class="doc-index-group">
+        <div class="doc-index-group-heading">
+          <div>
+            <span>{String(foundationGroups.length + groupIndex + 1).padStart(2, "0")}</span>
+            <h2>{group.label}</h2>
+          </div>
+          <span>{group.docs.length}</span>
+        </div>
+        <div class="doc-index-grid">
+          {group.docs.map((doc, index) => (
+            <a href={getDocUrl(doc, routeVersion)} class="doc-index-card">
+              <span class="doc-index-card-number">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <h3>{doc.data.title}</h3>
+              {doc.data.description && <p>{doc.data.description}</p>}
+              <span class="doc-index-card-arrow" aria-hidden="true">↗</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
 </div>

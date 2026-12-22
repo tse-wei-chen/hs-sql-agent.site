@@ -1,0 +1,101 @@
+---
+title: Quick Start
+description: Start the isolated demo, standalone Docker, or distributed profile in minutes and connect your first AI client.
+sidebar:
+  label: Quick Start
+  group: Start & Docker
+  order: 20
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+Pick how you want to try it: choose the **Demo** to explore in 2 minutes, or **Standalone Docker** for your own environment.
+
+## Path A: Fastest sandbox (Demo, port `8081`)
+
+Uses an isolated Admin Store and a read-only sample database (does not issue an MCP key automatically):
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## Path B: Standalone Docker (recommended, port `8080`)
+
+Standalone uses SQLite and process-local providers.
+
+<Steps>
+  <Step title="Generate config and independent secrets">
+Run the initializer to create `appsettings.json` and five independent signing/protection secrets in `.env` (mode `600`):
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+```
+
+Edit `appsettings.json` before starting if needed.
+  </Step>
+  <Step title="Start the service">
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+For a compatible published image, set `HSSQLAGENT_IMAGE` and omit `-f docker-compose.build.yml`.
+  </Step>
+  <Step title="Open the Admin UI and complete first-run setup">
+Open `http://localhost:8080` (bound to loopback by default):
+
+1. Complete the initial admin setup.
+2. Add a database connection (**use a least-privileged target DB account**).
+3. Go to **Runtime → MCP Keys** and issue a key (new keys default to the 4 read/query tools).
+  </Step>
+  <Step title="Copy config into your AI client">
+In the one-time **Save and connect** dialog, pick **Claude Desktop / Cursor / Visual Studio Code / Generic HTTP** and paste the generated JSON into your client.
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Before exposing externally">
+Configure `AllowedHosts`, `Mcp.PublicEndpoint` (including `/mcp`), `PasswordReset.BaseUrl`, HTTPS/TLS, and trusted proxy/port routing, and set `Authentication:AllowLoopbackHttp=false`. **Do not publish the first-run signup page directly on the public internet.**
+</Callout>
+
+<details>
+<summary><strong>Advanced install: Distributed mode (PostgreSQL + Redis)</strong></summary>
+
+Distributed uses PostgreSQL and a single Redis primary. The initializer creates `appsettings.distributed.json` and `.env.distributed` (six secrets, including the PostgreSQL password). All six Redis capabilities are explicit, including `DmlApprovalStore`.
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+- PostgreSQL and Redis have persistent storage and no published host ports.
+- The example has no Redis password on its isolated network; configure authentication and TLS for external or shared networks.
+- This is a single-host reference, **not an HA or multi-replica guarantee**. Do not run both standalone and distributed profiles together.
+
+</details>
+
+<details>
+<summary><strong>Advanced reference: Non-root runtime (UID/GID 1654) and production transport</strong></summary>
+
+- **Non-root runtime**: The image uses UID/GID `1654:1654`. Prepare only application-owned data paths (SQLite WAL/SHM, audit, and Data Protection rings). **Never recursively `chown` the entire distributed tree or regenerate keys.** Preserve the old host/root-home ring and discriminator for legacy MFA. For rootless Docker, Desktop, or user namespaces, verify the effective identity. Before startup, verify readable config and writable data.
+- **Production transport**: Set `Authentication:AllowLoopbackHttp=false` and configure HTTPS/trusted forwarding before the middleware. Protected Admin REST, MCP, host-session, and OIDC callback reject HTTP with `403`, without redirect. The explicit `localhost`/`127.0.0.1` exception requires actual loopback isolation. Webhook has a separate HTTPS policy. `AdminDatabase:RequireTls` requires PostgreSQL `VerifyFull` without Unix sockets/GSS; `RequireRedisTls` checks all six enabled Redis consumers. Actual handshakes still need verification.
+
+</details>
+
+## Next steps
+
+<CardGrid columns={2}>
+  <DocCard title="Docker Deployment & Kubernetes" icon="OPS" href="/docs/operations/deployment" description="See config validate / doctor, health probes, and the Kubernetes manifest." />
+  <DocCard title="Connect an AI Client" icon="MCP" href="/docs/mcp/client-onboarding" description="Claude Desktop, Cursor, VS Code setup, and MCP Playground testing." />
+</CardGrid>
+
+References: [deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [Configuration Reference](/docs/operations/configuration) · [Upgrade Guide](/docs/reference/upgrade-guide) · [ASP.NET Core](/docs/integration/aspnet-core)

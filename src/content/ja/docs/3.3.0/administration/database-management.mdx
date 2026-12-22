@@ -1,0 +1,73 @@
+---
+title: データベースの接続と管理
+description: 管理画面でデータベース接続を登録し、接続テストと TLS トランスポート設定を行って MCP キーの境界を定義します。
+sidebar:
+  label: データベース管理
+  group: Admin 管理画面ガイド
+  order: 60
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**Database Management はデータベース接続を管理する場所です。** 発行するすべての MCP キーはここに登録した 1 つの接続に紐付けられます。AI クライアントが任意の接続文字列を渡すことは**一切ありません**。
+
+対応する 6 つのデータベース：**PostgreSQL、MySQL、SQL Server、Oracle、SQLite、Firebird**。
+
+## データベース接続を追加する
+
+<Steps>
+  <Step title="安定した管理名を付ける" description="環境と用途が分かる名前（例：prod-orders-ro）を付け、キー紐付け後の安易な変更を避けてください。" />
+  <Step title="データベース種別（SqlProvider）を選ぶ" description="SQL コンパイル方言と機能プロファイルもここで決まります。" />
+  <Step title="接続情報と最小権限アカウントを入力する" description="SQLite 以外はパスワード必須です。必要な権限だけを持つ専用 DB アカウントを使用してください。" />
+  <Step title="保存後にすぐ接続テストを実行する" description="サーバーは保存パスワードを復号し接続文字列を再構成して実接続します。失敗時は MCP より先にネットワーク・認証・TLS を確認してください。" />
+</Steps>
+
+<Callout type="info" title="テーブルホワイトリストはここでは設定しません">
+ここで定義するのは「**どのデータベースに接続するか**」です。「どのテーブル・ツールを使えるか」は [MCP キー](/ja/docs/administration/mcp-keys) 側で設定するため、複数キーで同一接続を共有しつつ異なる権限を付与できます。
+</Callout>
+
+## よくある接続失敗の原因
+
+- hs-sql-agent コンテナ／ホストから `Host` / `Port` へ到達できない、またはファイアウォールで遮断されている。
+- データベース名（`Database` / catalog）または認証情報が誤っている。
+- `ExtraSettings` に必要な TLS／暗号化パラメータが不足している。
+
+## トランスポートセキュリティ（`ExtraSettings`）
+
+新規 UI の構造化接続では対応する検証付き通信を既定とし、既存データの省略設定ではドライバー既定を維持します。
+
+| Provider | 推奨 `ExtraSettings` |
+| --- | --- |
+| PostgreSQL / MySQL | `{"SslMode":"VerifyFull"}` / `{"SslMode":"DriverDefault"}` |
+| SQL Server | `{"Encrypt":true,"TrustServerCertificate":false}` |
+| Oracle | `{"OracleTls":"Tcps"}` / `{"OracleTls":"DriverDefault"}` |
+| Firebird | `{"WireCrypt":"Required"}` / `{"WireCrypt":"DriverDefault"}` |
+| SQLite | Local file |
+
+<Callout type="warning" title="接続先を変更する場合はパスワードを再入力してください">
+保存とテストは編集後の同じ接続先を使用します。`provider`、ホスト、ポート、ユーザー、DB、トランスポートを変更した場合は**置換パスワードが必須**です（Bootstrap 更新にも適用）。SQLite は他の provider のパスワードを継承しません。Firebird の `WireCrypt` は証明書 TLS ではなく、Oracle `TCPS` DN 照合には制約があります。
+</Callout>
+
+<details>
+<summary><strong>詳細リファレンス：接続フィールド、メタデータ参照と権限</strong></summary>
+
+| フィールド | 用途 |
+| --- | --- |
+| `Name` | 表示名（空欄不可） |
+| `SqlProvider` | データベースプロバイダー／方言 |
+| `Host` / `Port` | ホスト位置とポート（文字列） |
+| `Username` / `Password` | ログイン認証情報（SQLite のみパスワード不要） |
+| `Database` | database / catalog / ファイルパス |
+| `ExtraSettings` | プロバイダー固有の接続／TLS 設定 |
+
+| 操作 | 権限 |
+| --- | --- |
+| 接続・物理スキーマメタデータの一覧／参照 | `/runtime/db-management` → `view` |
+| 作成／編集／削除 | `/runtime/db-management` → `create` / `edit` / `delete` |
+| セマンティックメタデータの参照／編集 | `/runtime/db-management/semantic` → `view` / `edit` |
+
+DB ワークスペースはメタデータ、カスタムツール、キー、セマンティック、監査を連携しますが、ショートカットの表示は**権限拡張を意味しません**。関連：[セマンティックメタデータ](/ja/docs/administration/semantic-metadata) · [Management API キー](/ja/docs/integration/management-api-keys)。
+
+</details>

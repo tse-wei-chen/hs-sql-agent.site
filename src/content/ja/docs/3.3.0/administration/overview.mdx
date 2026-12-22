@@ -1,0 +1,61 @@
+---
+title: Admin 管理画面ガイド概要
+description: ワークスペース、データベース管理、MCP キー、カスタムツールスタジオ、SQL Inspector、MCP Playground、Safe DML 結果レビューを把握できます。
+sidebar:
+  label: 管理画面の概要
+  group: Admin 管理画面ガイド
+  order: 50
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**Admin 管理画面は hs-sql-agent の操作コントロールセンターです。** タスク単位でナビゲーションされ（既存の canonical 権限とルートを維持）、管理者アカウントと MCP キーは独立した境界として扱われます。
+
+<Flow items={["1. DB を登録", "2. MCP キー発行", "3. ツール/表を制限", "4. 意味情報を補強", "5. 接続と試用", "6. 監視と監査"]} />
+
+## よく使うワークスペース
+
+<CardGrid columns={2}>
+  <DocCard title="データベース管理" icon="DB" href="/ja/docs/administration/database-management" description="接続の登録、物理スキーマ確認、コンテキストショートカット（表示は権限拡張を意味しません）。" />
+  <DocCard title="MCP キー" icon="KEY" href="/ja/docs/administration/mcp-keys" description="キーの発行・ローテーション・失効。新規キーは既定で 4 つの読み取り専用ツールのみ有効です。" />
+  <DocCard title="カスタムツールスタジオ" icon="SQL" href="/ja/docs/administration/custom-tools" description="スキーマとパラメータ診断を参照し、下書きをテストして公開。GitOps plan/apply にも対応。" />
+  <DocCard title="セマンティックメタデータ" icon="AI" href="/ja/docs/administration/semantic-metadata" description="表示名、説明、同義語、リレーション、メトリクスを追加して AI の理解精度を高めます。" />
+</CardGrid>
+
+## 組み込みのデバッグ・テストツール
+
+<CardGrid columns={2}>
+  <DocCard title="SQL Inspector" icon="INS" description="データベース、スコープ、検証済み runtime profile を選び、診断スパン・機能証跡・ポリシーを確認します。コンパイルは実行認可や承認ではありません。" />
+  <DocCard title="MCP Playground" icon="TRY" description="同一オリジンの試用画面。読み取り専用 MCP キー（メモリ保持のみ・ブラウザー保存なし）で実 Streamable HTTP を検証。Elicitation 非対応のため読み取り・クエリツールを使ってください。" />
+</CardGrid>
+
+## Safe DML の結果レビュー
+
+- プレビュー件数とコミット済み件数は分けて表示され、明示的なコミット確認が必要です。
+- 結果が不明な `commit` / `rollback` は**自動再試行してはいけません**。調停リクエストに従って独立した witness 証跡を検証してください。検査エラーは人間による証明と同等ではありません。
+- カスタムツールスタジオの DML テストは**文ごとのプレビューサンプルと生 JSON のみ表示し、データは書き込みません**。
+
+## チーム管理・ポリシー・API
+
+<CardGrid columns={3}>
+  <DocCard title="メンバーとロール" icon="USR" href="/ja/docs/administration/members-roles" description="管理アカウント、ロール、セッション失効の管理。" />
+  <DocCard title="権限モデル" icon="RBAC" href="/ja/docs/administration/permissions" description="「権限パス + アクション」の認可モデル。" />
+  <DocCard title="監査ログ" icon="AUD" href="/ja/docs/administration/audit" description="監査ログの検索・集計・エクスポートと保持ポリシー。" />
+  <DocCard title="セキュリティポリシー" icon="POL" href="/ja/docs/administration/security-policies" description="クエリ、DML、レート、同時実行数の上限。" />
+  <DocCard title="運用状態" icon="P95" href="/ja/docs/administration/operability" description="実行メトリクス、DB ヘルス、Doctor。" />
+  <DocCard title="Admin HTTP API" icon="API" href="/ja/docs/reference/api-reference" description="コントローラールートと認可境界の確認。" />
+</CardGrid>
+
+<Callout type="info" title="管理画面認証と MCP 認証は別の境界です">
+管理者アカウントは管理画面へのサインイン用、MCP クライアントは MCP キーで `/mcp` に接続します。両者は相互に流用できません。
+</Callout>
+
+<details>
+<summary><strong>開発者向けメモ：組み込み UI と既存認証基盤はオプションです</strong></summary>
+
+ASP.NET Core ホストは `UseHsSqlAgentAdminApi()` を単独でマウントし（`MapControllers()` を呼び出し）、組み込み UI が必要な場合のみ `UseHsSqlAgentAdminUi()` を追加できます。`AddHsSqlAgentHostAuthorization(...)` を使えば既存の認証・権限基盤をそのまま利用できます。MCP は `AddHsSqlAgentMcp(...)` / `UseHsSqlAgentMcp()` で独立してマウントできます。詳細は [ASP.NET Core 統合](/ja/docs/integration/aspnet-core) をご覧ください。
+
+</details>

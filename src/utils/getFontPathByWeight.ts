@@ -13,8 +13,9 @@ export function getFontPathByWeight(
 
   for (const font of fonts) {
     if (font.weight === String(weight) && font.style === style) {
-      const src = font.src.find(file => file.format === format) ?? font.src[0];
+      const src = font.src.find(file => file.format === format);
       if (src) return src.url;
+      if (!options?.format && font.src[0]) return font.src[0].url;
     }
   }
 

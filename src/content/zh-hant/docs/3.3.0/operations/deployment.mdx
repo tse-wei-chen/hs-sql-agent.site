@@ -1,0 +1,118 @@
+---
+title: 部署（Docker 與 Kubernetes）
+description: 單機 Docker、分散式 PostgreSQL/Redis 範本、設定驗證診斷、健康探針與 Kubernetes 部署指南。
+sidebar:
+  label: Docker 部署
+  group: 快速開始與 Docker
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+本頁整理目前版本的正式部署流程。第一次試用建議先看[快速開始](/zh-hant/docs/getting-started/quick-start)。
+
+## 1. 全新安裝（Docker Compose）
+
+### 單機模式（SQLite，預設僅綁定本機 `8080`）
+
+`init-env.sh` 會建立 `appsettings.json` 與包含 5 組獨立簽署／加密金鑰的 `.env`（權限 `600`）：
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+使用相容正式映像時，請設定 `HSSQLAGENT_IMAGE` 並省略 `-f docker-compose.build.yml`。
+
+### 分散式模式（PostgreSQL + 單一 Redis）
+
+產生 `appsettings.distributed.json` 與 `.env.distributed`（6 組機密，含 PostgreSQL 密碼），六種 Redis 能力皆明確選用（含 `DmlApprovalStore`）：
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+<Callout type="warning" title="單主機範本限制">
+PostgreSQL 與 Redis 皆不對主機公開連接埠；預設 Redis 僅位於隔離網路、未設密碼，外部或共享網路須另設驗證與 TLS。此範本不代表高可用或多副本支援，也請勿同時執行單機與分散式模式。
+</Callout>
+
+### Demo 展示環境（port `8081`）
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## 2. 啟動前驗證與啟動後診斷
+
+```bash
+# 啟動前檢查設定（不開啟資料庫連線、不執行遷移）
+docker compose run --rm --no-deps hs-sql-agent config validate
+
+# 啟動後檢查連線（對管理 DB 執行 SELECT 1、對 Redis 執行 PING）
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+結束碼：`0` 通過、`1` 失敗、`2` 用法錯誤。分散式部署執行指令時須沿用啟動時的 Compose 參數。
+
+<details>
+<summary><strong>注意：config doctor 驗證範圍</strong></summary>
+
+`config doctor` 不會建立不存在的 SQLite 檔案（會直接回傳失敗），也不等同於完整 Schema、目標 SQL、核准結果、SMTP、OIDC 或對外路由驗證。
+
+</details>
+
+## 3. 非 root 執行與正式環境傳輸
+
+- **UID/GID `1654:1654`**：映像預設以非 root 身分執行。僅準備應用程式自有資料路徑（SQLite WAL/SHM、稽核、Data Protection 金鑰環），**禁止遞迴 `chown` 整個分散式資料樹或重新產生金鑰**。保留舊宿主／root 家目錄金鑰環與 discriminator 供舊 MFA 使用。
+- **HTTPS / TLS**：對外開放設定 `Authentication:AllowLoopbackHttp=false`，於 middleware 前配置 HTTPS 與可信代理轉送。受保護的 Admin REST、MCP、宿主工作階段及 OIDC 回呼拒絕 HTTP（`403`，不重導）。
+- **資料庫與 Redis TLS**：`AdminDatabase:RequireTls` 要求 PostgreSQL `VerifyFull`（不使用 Unix socket/GSS）；`RequireRedisTls` 檢查全部六種已啟用 Redis 使用端。
+- **對外網址**：設定 `AllowedHosts`、包含 `/mcp` 的 `Mcp.PublicEndpoint`、`PasswordReset.BaseUrl`；目標資料庫一律使用最小權限帳號。
+
+## 4. 健康探針與停機預算
+
+| 端點 | 說明 |
+| --- | --- |
+| `GET /health/live` | HTTP 可用時回傳 `200`，不依賴資料庫狀態 |
+| `GET /health/ready` | 管理 DB 與選用 Redis 通過檢查時回傳 `200`，否則（含結果過期或停止中）回傳 `503`（背景每 10 秒檢查、25 秒失效） |
+
+宿主停機預算為 45 秒，Compose / Kubernetes 允許 60 秒。維護前請先停止新工作、處理待核准與結果不明的執行。
+
+<details>
+<summary><strong>進階部署：Kubernetes 範本</strong></summary>
+
+範本採單副本、`Recreate`、PVC、ConfigMap、唯讀 Secret 掛載、UID/GID `1654`、唯讀根檔案系統及原生探針：
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+套用前先將 `deploy/kubernetes/deployment.yaml` 的映像佔位值換成相容的官方 GHCR 映像（建議鎖定摘要）：
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+`AllowedHosts` 請保留 `localhost` 供探針使用。未驗證遷移與工作階段路由前，勿擴副本或改用滾動升級。PVC 與金鑰請一併備份。
+
+</details>
+
+<CardGrid columns={2}>
+  <DocCard title="設定參考" icon="CFG" href="/zh-hant/docs/operations/configuration" description="所有環境變數與進階組態說明。" />
+  <DocCard title="分散式部署" icon="NET" href="/zh-hant/docs/operations/distributed-deployment" description="多服務共享狀態與協調說明。" />
+</CardGrid>
+
+參考來源：[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [升級指南](/zh-hant/docs/reference/upgrade-guide)

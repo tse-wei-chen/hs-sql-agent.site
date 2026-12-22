@@ -1,0 +1,34 @@
+---
+title: Custom Tools
+description: Geprüfte SQL-Templates als benannte KI-Tools veröffentlichen, damit KI-Clients nur noch Parameter übergeben.
+sidebar:
+  label: Custom Tools
+  group: Admin-UI-Anleitung
+  order: 80
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+Wenn Ihr Team täglich dieselben Abfragen stellt (z. B. „Bestellungen eines Kunden“ oder „Retouren des Vormonats“), **muss die KI das SQL nicht jedes Mal neu erraten**. Verpacken Sie geprüfte SQL-Templates als **Custom Tools** — die KI übergibt nur noch die deklarierten Parameter.
+
+<Flow items={["SQL-Template schreiben", "Parameter deklarieren", "Entwurf testen", "Veröffentlichen", "Im MCP-Schlüssel freigeben"]} />
+
+## Zwei Tooltypen
+
+<CardGrid columns={2}>
+  <DocCard title="Query (Abfragetool)" icon="SQL" description="Am häufigsten genutzt: liefert strukturierte Ergebniszeilen innerhalb von Tabellen-Whitelist und Query-Richtlinien." />
+  <DocCard title="DML (Änderungstool)" icon="DML" description="Für kontrollierte Datenänderungen über denselben Vorschau- und Freigabeablauf wie execute_dml_sql." />
+</CardGrid>
+
+## Vorteile und Grundregeln
+
+1. **Entwurf und Veröffentlichung getrennt**: Unfertige Entwürfe bleiben intern. **Erst nach der Veröffentlichung** ist das Tool unter seinem MCP-Namen erreichbar.
+2. **Kein Sicherheits-Bypass**: Custom Tools durchlaufen weiterhin Berechtigungsprüfung, Tabellen-Whitelist, Rate Limits, SQL-Validierung und Audit-Logging.
+3. **Gezielte Freigabe**: Veröffentlichte Tools können in [MCP-Schlüssel](/de/docs/administration/mcp-keys) einzeln erlaubt werden — auf Wunsch auch ohne freies `execute_query_sql`.
+
+<Callout type="tip" title="Womit starten?">
+Nehmen Sie eine häufig genutzte Reporting-Abfrage, ersetzen Sie feste Werte durch Parameter, testen und veröffentlichen Sie das Tool und binden Sie es an einen schreibgeschützten MCP-Schlüssel.
+</Callout>

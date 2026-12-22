@@ -1,0 +1,57 @@
+---
+title: Berechtigungen
+description: Verstehen, wie die Admin-UI über „Berechtigungspfad + Aktion“ steuert, wer welche Bereiche sehen und ändern darf.
+sidebar:
+  label: Berechtigungen
+  group: Admin-UI-Anleitung
+  order: 130
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+Die Admin-Autorisierung nutzt das klare Modell **„Berechtigungspfad + Aktion“**. Die effektiven Rechte eines Mitglieds ergeben sich aus der Vereinigung seiner Rollen:
+
+```text
+Member (Mitglied)
+  └─ Role(s) (Rolle)
+       └─ Permission path (z. B. /runtime/audit) + Action (z. B. view / export)
+```
+
+<CardGrid columns={3}>
+  <DocCard title="Permission Path" icon="PATH" description="Kennzeichnet die geschützte Ressource, etwa /runtime/db-management oder /auth/user." />
+  <DocCard title="Action" icon="ACT" description="Kennzeichnet die erlaubte Operation, etwa view, create, edit, delete oder export." />
+  <DocCard title="Gültige Templates" icon="RBAC" description="Nur Paare aus permission-action-templates des Servers sind zulässig." />
+</CardGrid>
+
+<Callout type="warning" title="Berechtigungspfad ≠ URL-Route">
+Kennungen wie `/runtime/db-management` sind stabile Autorisierungs-IDs, keine Admin-UI- oder HTTP-API-Pfade. Öffentliche Mounts sind getrennt: MCP `/mcp`, Admin-API `/api`, Admin-UI `/`.
+</Callout>
+
+<Callout type="tip" title="Rollen nach Aufgabe statt SuperUser kopieren">
+Wer nur Audit-Einträge oder Metriken einsieht, braucht nur `view` auf `audit` / `operability` — keine Rechte zum Bearbeiten von Datenbanken oder Sicherheitsrichtlinien.
+</Callout>
+
+## Häufige Berechtigungspaare
+
+| Operation | Erforderliches Paar |
+| --- | --- |
+| Datenbankverbindung anzeigen / anlegen | `/runtime/db-management` → `view` / `create` |
+| Semantische Metadaten bearbeiten | `/runtime/db-management/semantic` → `edit` |
+| MCP-Schlüssel verwalten | `/runtime/mcp-keys` + passende Aktion |
+| Audit anzeigen / exportieren | `/runtime/audit` → `view` / `export` |
+| Sicherheitsrichtlinie bearbeiten | `/runtime/security` → `edit` |
+| Ausgehende Zustellung erneut senden | `/runtime/operability` → `edit` |
+| Benutzer anzeigen / Rollen bearbeiten | `/auth/user` → `view` / `/auth/role` → `edit` |
+
+<details>
+<summary><strong>Erweiterte Referenz: Zwei Modi & Cache-Invalidierung</strong></summary>
+
+- **Integrierte Identität**: HsSqlAgent-Mitglieder und -Rollen lösen `permission-action-templates` auf. `{ PermissionId, ActionId }` werden validiert und dedupliziert; `SuperUser` ist geschützt.
+- **Host-Autorisierung**: In ASP.NET Core werden dieselben kanonischen Permission Keys über `HsSqlAgentPermissionResource.Permissions` an das Policy-Modell der Host-Anwendung übergeben.
+- **Sofortige Wirkung**: Rollenänderungen erhöhen die `security version` betroffener Mitglieder und greifen über die Cache-Barriere für Auth-Laufzeitzustand sofort.
+
+</details>
+
+Siehe auch: [Mitglieder & Rollen](/de/docs/administration/members-roles) · [Sicherheitsrichtlinien](/de/docs/administration/security-policies)

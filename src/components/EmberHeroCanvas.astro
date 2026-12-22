@@ -1,0 +1,324 @@
+<div class="ph-canvas-wrap" aria-hidden="true">
+  <canvas id="ph-ember-canvas" class="ph-ember-canvas"></canvas>
+</div>
+
+<script>
+  type Trace = {
+    points: [number, number][];
+    totalLen: number;
+    segs: number[];
+  };
+  type Pulse = {
+    traceIdx: number;
+    dist: number;
+    speed: number;
+    tail: number;
+    warm: boolean;
+  };
+
+  function initEmberCircuit() {
+    const canvas = document.getElementById(
+      "ph-ember-canvas"
+    ) as HTMLCanvasElement | null;
+    if (!canvas || canvas.dataset.emberInit === "true") return;
+    canvas.dataset.emberInit = "true";
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const reduceMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let rafId = 0;
+    let running = true;
+
+    // Soft cursor highlight (zero rotation, pure tactile glow)
+    let pointerX = -9999;
+    let pointerY = -9999;
+    let traces: Trace[] = [];
+    let pulses: Pulse[] = [];
+
+    function buildTrace(points: [number, number][]): Trace {
+      const segs: number[] = [];
+      let totalLen = 0;
+      for (let i = 0; i < points.length - 1; i++) {
+        const dx = points[i + 1][0] - points[i][0];
+        const dy = points[i + 1][1] - points[i][1];
+        const len = Math.hypot(dx, dy);
+        segs.push(len);
+        totalLen += len;
+      }
+      return { points, totalLen, segs };
+    }
+
+    function sampleTrace(trace: Trace, dist: number): [number, number] {
+      let remaining = Math.max(0, Math.min(trace.totalLen, dist));
+      for (let i = 0; i < trace.segs.length; i++) {
+        if (remaining <= trace.segs[i] || i === trace.segs.length - 1) {
+          const t = trace.segs[i] === 0 ? 0 : remaining / trace.segs[i];
+          const [x1, y1] = trace.points[i];
+          const [x2, y2] = trace.points[i + 1];
+          return [x1 + (x2 - x1) * t, y1 + (y2 - y1) * t];
+        }
+        remaining -= trace.segs[i];
+      }
+      return trace.points[trace.points.length - 1];
+    }
+
+    function buildScene() {
+      const cx = width * 0.5;
+      const hubY = height * 0.44;
+      const span = Math.min(width * 0.48, 620);
+
+      // Symmetrical static circuit paths radiating from left/right into the center gateway
+      const paths: [number, number][][] = [
+        // Left upper -> center
+        [[cx - span * 1.05, hubY - 190], [cx - span * 0.55, hubY - 190], [cx - span * 0.34, hubY - 78], [cx, hubY - 78]],
+        [[cx - span * 1.1, hubY - 95], [cx - span * 0.62, hubY - 95], [cx - span * 0.46, hubY - 18], [cx, hubY - 18]],
+        // Left mid -> center
+        [[cx - span * 1.15, hubY + 24], [cx - span * 0.5, hubY + 24], [cx - span * 0.36, hubY + 58], [cx, hubY + 58]],
+        [[cx - span * 0.95, hubY + 130], [cx - span * 0.56, hubY + 130], [cx - span * 0.32, hubY + 86], [cx, hubY + 86]],
+        // Right upper -> center
+        [[cx + span * 1.05, hubY - 190], [cx + span * 0.55, hubY - 190], [cx + span * 0.34, hubY - 78], [cx, hubY - 78]],
+        [[cx + span * 1.1, hubY - 95], [cx + span * 0.62, hubY - 95], [cx + span * 0.46, hubY - 18], [cx, hubY - 18]],
+        // Right mid -> center
+        [[cx + span * 1.15, hubY + 24], [cx + span * 0.5, hubY + 24], [cx + span * 0.36, hubY + 58], [cx, hubY + 58]],
+        [[cx + span * 0.95, hubY + 130], [cx + span * 0.56, hubY + 130], [cx + span * 0.32, hubY + 86], [cx, hubY + 86]],
+        // Vertical backbone drop to flow stage
+        [[cx - 90, hubY + 120], [cx - 90, hubY + 250]],
+        [[cx, hubY + 86], [cx, hubY + 290]],
+        [[cx + 90, hubY + 120], [cx + 90, hubY + 250]],
+      ];
+
+      traces = paths.map(buildTrace);
+      pulses = traces.flatMap((_, idx) => [
+        {
+          traceIdx: idx,
+          dist: Math.random() * traces[idx].totalLen,
+          speed: 1.55 + Math.random() * 1.35,
+          tail: 56 + Math.random() * 44,
+          warm: idx % 2 === 0,
+        },
+        ...(idx < 8
+          ? [
+              {
+                traceIdx: idx,
+                dist: Math.random() * traces[idx].totalLen,
+                speed: 1.1 + Math.random() * 1.1,
+                tail: 42 + Math.random() * 34,
+                warm: idx % 2 === 1,
+              },
+            ]
+          : []),
+      ]);
+    }
+
+    function resize() {
+      if (!canvas || !ctx) return;
+      const rect = canvas.parentElement?.getBoundingClientRect();
+      width = Math.max(320, rect?.width ?? window.innerWidth);
+      height = Math.max(420, rect?.height ?? 680);
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      buildScene();
+    }
+
+    function isDark() {
+      return document.documentElement.getAttribute("data-theme") !== "light";
+    }
+
+    function drawFrame() {
+      if (!ctx) return;
+      ctx.clearRect(0, 0, width, height);
+
+      const dark = isDark();
+      const cx = width * 0.5;
+      const hubY = height * 0.44;
+
+      // 1. Crisp architectural dot-matrix field + cursor illumination
+      const step = 44;
+      for (let x = (width % step) * 0.5; x < width; x += step) {
+        for (let y = (height % step) * 0.5; y < height; y += step) {
+          const distCenter = Math.hypot((x - cx) * 0.72, y - hubY);
+          const fade = Math.max(0, 1 - distCenter / Math.max(380, width * 0.48));
+          if (fade <= 0.02) continue;
+
+          const distPtr = Math.hypot(x - pointerX, y - pointerY);
+          const boost = Math.max(0, 1 - distPtr / 190);
+          const radius = 1.05 + boost * 1.75;
+          const alpha = dark
+            ? fade * 0.2 + boost * 0.65
+            : fade * 0.14 + boost * 0.45;
+
+          ctx.beginPath();
+          ctx.arc(x, y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = boost > 0.1
+            ? `rgba(255, 148, 52, ${Math.min(0.95, alpha).toFixed(3)})`
+            : dark
+              ? `rgba(255, 180, 120, ${alpha.toFixed(3)})`
+              : `rgba(180, 74, 18, ${alpha.toFixed(3)})`;
+          ctx.fill();
+        }
+      }
+
+      // 2. Dramatic stationary ember horizon glow (pure depth, zero motion sickness)
+      const horizon = ctx.createRadialGradient(
+        cx,
+        hubY - 40,
+        24,
+        cx,
+        hubY,
+        Math.min(width * 0.55, 560)
+      );
+      if (dark) {
+        horizon.addColorStop(0, "rgba(255, 122, 34, 0.24)");
+        horizon.addColorStop(0.42, "rgba(255, 78, 22, 0.10)");
+        horizon.addColorStop(1, "rgba(255, 78, 22, 0)");
+      } else {
+        horizon.addColorStop(0, "rgba(244, 108, 24, 0.16)");
+        horizon.addColorStop(0.5, "rgba(244, 108, 24, 0.05)");
+        horizon.addColorStop(1, "rgba(244, 108, 24, 0)");
+      }
+      ctx.fillStyle = horizon;
+      ctx.fillRect(0, 0, width, height);
+
+      // 3. Static precision circuit rails
+      traces.forEach(trace => {
+        ctx.beginPath();
+        trace.points.forEach(([x, y], i) => {
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = dark
+          ? "rgba(255, 152, 74, 0.18)"
+          : "rgba(206, 86, 22, 0.16)";
+        ctx.lineWidth = 1.15;
+        ctx.stroke();
+
+        // Start & bend anchor dots
+        const [sx, sy] = trace.points[0];
+        ctx.beginPath();
+        ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+        ctx.fillStyle = dark
+          ? "rgba(255, 178, 102, 0.45)"
+          : "rgba(218, 92, 22, 0.35)";
+        ctx.fill();
+      });
+
+      // 4. Crisp glowing amber/orange data packets zipping straight along static rails
+      pulses.forEach(p => {
+        const trace = traces[p.traceIdx];
+        if (!trace) return;
+        if (!reduceMotion) {
+          p.dist += p.speed;
+          if (p.dist > trace.totalLen + p.tail) {
+            p.dist = -p.tail * 0.2;
+          }
+        }
+
+        const headDist = Math.max(0, Math.min(trace.totalLen, p.dist));
+        const tailDist = Math.max(0, p.dist - p.tail);
+        if (headDist <= tailDist) return;
+
+        const [hx, hy] = sampleTrace(trace, headDist);
+        const [tx, ty] = sampleTrace(trace, tailDist);
+
+        const grad = ctx.createLinearGradient(tx, ty, hx, hy);
+        const rgb = p.warm ? "255, 184, 77" : "255, 102, 34";
+        grad.addColorStop(0, `rgba(${rgb}, 0)`);
+        grad.addColorStop(0.75, `rgba(${rgb}, ${dark ? 0.65 : 0.48})`);
+        grad.addColorStop(1, `rgba(255, 232, 188, ${dark ? 0.98 : 0.85})`);
+
+        ctx.beginPath();
+        const steps = 10;
+        for (let i = 0; i <= steps; i++) {
+          const d = tailDist + ((headDist - tailDist) * i) / steps;
+          const [px, py] = sampleTrace(trace, d);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = "round";
+        ctx.stroke();
+
+        // Bright head spark
+        const spark = ctx.createRadialGradient(hx, hy, 0, hx, hy, 8);
+        spark.addColorStop(0, `rgba(255, 238, 200, ${dark ? 0.95 : 0.8})`);
+        spark.addColorStop(0.4, `rgba(${rgb}, ${dark ? 0.65 : 0.45})`);
+        spark.addColorStop(1, `rgba(${rgb}, 0)`);
+        ctx.fillStyle = spark;
+        ctx.beginPath();
+        ctx.arc(hx, hy, 8, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function loop() {
+      if (!running) return;
+      drawFrame();
+      rafId = window.requestAnimationFrame(loop);
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      pointerX = e.clientX - rect.left;
+      pointerY = e.clientY - rect.top;
+    };
+
+    const onPointerLeave = () => {
+      pointerX = -9999;
+      pointerY = -9999;
+    };
+
+    const onResize = () => {
+      resize();
+      if (reduceMotion) drawFrame();
+    };
+
+    const observer = new IntersectionObserver(
+      entries => {
+        const visible = entries.some(entry => entry.isIntersecting);
+        if (visible && !running) {
+          running = true;
+          if (!reduceMotion) loop();
+        } else if (!visible && running) {
+          running = false;
+          window.cancelAnimationFrame(rafId);
+        }
+      },
+      { threshold: 0.01 }
+    );
+
+    resize();
+    drawFrame();
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerleave", onPointerLeave);
+    window.addEventListener("resize", onResize);
+    observer.observe(canvas);
+    if (!reduceMotion) loop();
+
+    document.addEventListener(
+      "astro:before-swap",
+      () => {
+        running = false;
+        window.cancelAnimationFrame(rafId);
+        window.removeEventListener("pointermove", onPointerMove);
+        document.removeEventListener("pointerleave", onPointerLeave);
+        window.removeEventListener("resize", onResize);
+        observer.disconnect();
+      },
+      { once: true }
+    );
+  }
+
+  document.addEventListener("astro:page-load", initEmberCircuit);
+  initEmberCircuit();
+</script>

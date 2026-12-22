@@ -3,347 +3,451 @@ import { getRelativeLocaleUrl } from "astro:i18n";
 import Layout from "@/layouts/Layout.astro";
 import Header from "@/components/Header.astro";
 import Footer from "@/components/Footer.astro";
+import EmberHeroCanvas from "@/components/EmberHeroCanvas.astro";
 import config from "@/config";
+import "@/styles/product-home.css";
 
 type Props = { locale: string };
 const { locale } = Astro.props;
 
 const copies = {
   en: {
-    title:
-      "Give AI access to your data, not unlimited access to your database.",
+    pill: "v3.3.0 · Open-source MCP SQL gateway",
+    titleStart: "Give AI access to your data,",
+    titleHighlight: "not your whole database.",
     description:
-      "An open-source AI database gateway for MCP clients and existing applications. Connect your database, publish trusted SQL as reusable tools, and control what AI agents can read or change.",
-    kicker: "AI database gateway · Open source · Six database providers",
+      "An open-source AI database gateway for MCP clients and existing apps. Connect PostgreSQL, MySQL, SQL Server, Oracle, SQLite, or Firebird, publish trusted SQL as reusable tools, and keep every query governed.",
     primary: "Get started",
     secondary: "View on GitHub",
-    useTitle: "Choose what you want to do",
+    copy: "Copy",
+    copied: "Copied",
+    flowClientKicker: "AI Client",
+    flowClientTitle: "Claude · Cursor · VS Code",
+    flowClientSub: "Calls scoped tools over MCP",
+    flowCoreKicker: "hs-sql-agent",
+    flowCoreTitle: "Ember Policy Gateway",
+    flowCoreSub: "Every query is parsed, scoped & verified before execution.",
+    flowDbKicker: "6 Dialects",
+    flowDbTitle: "Your Databases",
+    flowDbSub: "Read-only by default · Safe DML opt-in",
+    bentoEyebrow: "Built for real teams",
+    bentoTitle: "Choose what you want to do",
+    bentoLead:
+      "Start safely in minutes, then turn repetitive SQL into governed tools your whole team can trust.",
     connectTitle: "Connect a database",
     connectDesc:
-      "Let your MCP client explore schemas and run scoped read-only queries. Start with four default read/query tools.",
+      "Let your MCP client explore schemas and run scoped read-only queries with four safe default tools.",
     buildTitle: "Build reusable AI tools",
     buildDesc:
-      "Turn engineer-defined SQL into typed MCP tools. Test and publish them in the Admin UI without writing MCP server code.",
+      "Turn engineer-defined SQL into typed MCP tools directly in the Admin UI—no MCP server code required.",
     governTitle: "Govern database access",
     governDesc:
-      "Limit keys to databases, tables and tools. Preview supported data changes and require approval before execution.",
-    factoryTitle: "Write the SQL once. Reuse it from any MCP client.",
+      "Limit every key to specific databases, tables, and tools. Require human approval before data changes.",
+    compiler: "Fail-closed SQL compiler",
+    compilerDesc:
+      "Parse, bind, validate, and prove semantics before SQL ever reaches the database.",
+    dml: "Human-approved Safe DML",
+    dmlDesc: "Preview affected rows, approve, revalidate, and commit atomically.",
+    dmlSteps: ["Preview", "Approve", "Revalidate", "Commit"],
+    factoryEyebrow: "SQL → MCP Tool Factory",
+    factoryTitle: "Write SQL once. Reuse it from any AI client.",
     factoryDesc:
-      "Define the SQL template, declare value parameters, test the draft and publish it. AI supplies arguments rather than regenerating the query.",
+      "Define the template, declare value parameters, test and publish. AI passes arguments instead of hallucinating SQL.",
+    tabSql: "1. SQL Template",
+    tabCall: "2. AI Call",
+    tabJson: "3. Structured Result",
+    sqlTitle: "Define a trusted query once",
+    sqlDesc:
+      "Engineers write parameterized SQL inside the Admin UI. No string concatenation, no accidental table scans.",
+    callTitle: "AI only supplies typed arguments",
+    callDesc:
+      "Claude, Cursor, or any MCP client invokes get_customer_orders with validated parameters.",
+    jsonTitle: "Get clean, typed JSON back",
+    jsonDesc:
+      "Structured payloads make answers reliable and easy to verify—without fragile text parsing.",
     steps: [
       "Write SQL",
       "Declare parameters",
       "Test & publish",
-      "Call from an AI client",
+      "Call from AI",
     ],
-    safeTitle: "Control what happens before SQL reaches the database.",
-    safeDesc:
-      "Raw SQL and published tools share the same validation and access policies. Supported DML uses preview, approval, revalidation and transaction controls. Use a least-privileged database account; unsupported or unproven SQL is rejected.",
-    compiler: "Fail-closed SQL compiler",
-    compilerDesc: "Parse, bind, validate and compile",
-    access: "Scoped access",
-    accessDesc: "Databases, tables, tools, limits and audit",
-    dml: "Human-approved Safe DML",
-    dmlDesc: "Preview, approve, revalidate and commit",
     six: "Six database providers",
     sixDesc:
-      "Provider-aware SQL validation and lowering; support depends on the proven semantics of each dialect.",
-    integrationTitle: "Integrate with your existing application",
+      "Provider-aware SQL validation and lowering across the dialects your teams already run.",
+    integrationTitle: "Ready for standalone or embedded deployment",
     integrationDesc:
-      "Run the standalone Docker service or embed the gateway in ASP.NET Core with the standard hosting package or modular capabilities.",
+      "Run the official Docker image in minutes or embed directly into ASP.NET Core with HsSqlAgent.Hosting.",
     integrationAction: "ASP.NET Core integration",
-    docs: "Documentation",
-    schema: "customerId: number → MCP input argument",
+    docs: "Read docs",
   },
   "zh-hant": {
-    title: "讓 AI 使用你的資料，而不是無限制地操作資料庫。",
+    pill: "v3.3.0 · 開源 MCP SQL 閘道",
+    titleStart: "讓 AI 使用你的資料，",
+    titleHighlight: "而不是接管整個資料庫。",
     description:
-      "開源 AI 資料庫閘道，適用於 MCP 用戶端與既有應用程式。連接資料庫、將可信 SQL 發布為可重用的工具，並控制 AI 代理程式可以讀取或異動的資料。",
-    kicker: "AI 資料庫閘道 · 開源 · 六種資料庫",
-    primary: "快速開始",
+      "專為 MCP 用戶端與既有系統打造的開源 AI 資料庫閘道。支援 PostgreSQL、MySQL、SQL Server、Oracle、SQLite 與 Firebird，將可信 SQL 發布為可重用工具，每一筆查詢都受控。",
+    primary: "5 分鐘快速開始",
     secondary: "查看 GitHub",
-    useTitle: "從你想完成的任務開始",
+    copy: "複製",
+    copied: "已複製",
+    flowClientKicker: "AI 用戶端",
+    flowClientTitle: "Claude · Cursor · VS Code",
+    flowClientSub: "透過 MCP 呼叫受控工具",
+    flowCoreKicker: "hs-sql-agent",
+    flowCoreTitle: "安全閘道核心",
+    flowCoreSub: "執行前自動完成解析、權限檢查與安全驗證。",
+    flowDbKicker: "6 種資料庫",
+    flowDbTitle: "你的資料庫",
+    flowDbSub: "預設唯讀 · 寫入需人工核准",
+    bentoEyebrow: "為真實團隊設計",
+    bentoTitle: "從你想完成的任務開始",
+    bentoLead:
+      "先安全地連上資料庫跑第一次查詢，再把常用 SQL 變成整個團隊都能重用的 AI 工具。",
     connectTitle: "連接資料庫",
     connectDesc:
-      "讓 MCP 用戶端探索結構描述並執行受限的唯讀查詢。新金鑰預設提供四個讀取與查詢工具。",
+      "讓 MCP 用戶端探索資料表並執行受限的唯讀查詢。新金鑰預設僅開啟四個安全讀取工具。",
     buildTitle: "建立可重用的 AI 工具",
     buildDesc:
-      "將工程師定義的 SQL 轉成具型別的 MCP 工具，直接在管理介面測試及發布，不必撰寫 MCP 伺服器程式碼。",
-    governTitle: "管理資料庫存取",
+      "在管理介面把工程師寫好的 SQL 轉成具型別的 MCP 工具，完全不必自己寫 MCP Server。",
+    governTitle: "管理資料庫存取範圍",
     governDesc:
-      "限制金鑰可使用的資料庫、資料表與工具。預覽支援的資料異動，核准後才執行。",
-    factoryTitle: "SQL 只需定義一次，即可供 MCP 用戶端重複使用。",
-    factoryDesc:
-      "撰寫 SQL 範本、宣告值參數、測試草稿並發布。AI 只需提供引數，不必反覆產生查詢語句。",
-    steps: ["撰寫 SQL", "宣告參數", "測試並發布", "由 AI 用戶端呼叫"],
-    safeTitle: "在 SQL 到達資料庫之前，控制可執行的操作。",
-    safeDesc:
-      "原始 SQL 與已發布工具共用驗證及存取政策。支援的 DML 必須經過預覽、核准、重新驗證與交易控制。仍須使用最低權限的資料庫帳號；不支援或無法證明語意的 SQL 會遭拒絕。",
+      "針對每把金鑰限制可用資料庫、資料表與工具。支援的資料異動必須經人工核准後才執行。",
     compiler: "預設拒絕不安全語法的 SQL 編譯器",
-    compilerDesc: "剖析、繫結、驗證及編譯",
-    access: "存取範圍控制",
-    accessDesc: "資料庫、資料表、工具、限制與稽核",
+    compilerDesc: "在 SQL 到達資料庫之前，完成剖析、繫結、驗證與語意證明。",
     dml: "人工核准的 Safe DML",
-    dmlDesc: "預覽、核准、重新驗證及提交",
-    six: "支援六種資料庫",
-    sixDesc:
-      "依資料庫方言進行 SQL 驗證及轉譯，支援範圍取決於各方言已驗證的語意。",
-    integrationTitle: "整合至既有應用程式",
+    dmlDesc: "異動前先預覽受影響資料列，核准、重新驗證後才在交易內提交。",
+    dmlSteps: ["預覽", "人工核准", "重新驗證", "原子提交"],
+    factoryEyebrow: "SQL → MCP 工具工廠",
+    factoryTitle: "SQL 只需寫一次，就能讓所有 AI 用戶端重複使用。",
+    factoryDesc:
+      "定義查詢範本、宣告參數、測試並發布。AI 只需傳入參數，不必每次現場亂猜 SQL。",
+    tabSql: "1. SQL 範本",
+    tabCall: "2. AI 呼叫",
+    tabJson: "3. 結構化回傳",
+    sqlTitle: "一次定義可信任的查詢",
+    sqlDesc:
+      "工程師直接在管理介面撰寫參數化 SQL，避免字串拼接與意外的全表掃描。",
+    callTitle: "AI 只需要提供參數",
+    callDesc:
+      "Claude、Cursor 或任何 MCP 用戶端只要傳入受驗證的參數即可呼叫工具。",
+    jsonTitle: "回傳乾淨的結構化 JSON",
+    jsonDesc:
+      "型別明確的回傳結果讓 AI 回答更穩定、更容易核對數字。",
+    steps: ["撰寫 SQL", "宣告參數", "測試並發布", "由 AI 呼叫"],
+    six: "支援六種主流資料庫",
+    sixDesc: "依各方言進行 SQL 驗證與轉譯，涵蓋團隊既有的資料庫環境。",
+    integrationTitle: "獨立部署或嵌入既有應用程式",
     integrationDesc:
-      "可獨立部署 Docker 服務，也可使用標準 Hosting 套件或模組化能力嵌入 ASP.NET Core。",
+      "可用官方 Docker 映像檔快速啟動，也能透過 HsSqlAgent.Hosting 直接嵌入 ASP.NET Core。",
     integrationAction: "ASP.NET Core 整合",
     docs: "閱讀文件",
-    schema: "customerId: number → MCP 輸入引數",
   },
   "zh-hans": {
-    title: "让 AI 使用你的数据，而不是无限制地操作数据库。",
+    pill: "v3.3.0 · 开源 MCP SQL 网关",
+    titleStart: "让 AI 使用你的数据，",
+    titleHighlight: "而不是接管整个数据库。",
     description:
-      "面向 MCP 客户端和现有应用的开源 AI 数据库网关。连接数据库，将可信 SQL 发布为可复用工具，并控制 AI 智能体可以读取或修改的数据。",
-    kicker: "AI 数据库网关 · 开源 · 六种数据库",
-    primary: "快速开始",
+      "面向 MCP 客户端与现有应用的开源 AI 数据库网关。支持 PostgreSQL、MySQL、SQL Server、Oracle、SQLite 与 Firebird，将可信 SQL 发布为可复用工具。",
+    primary: "5 分钟快速开始",
     secondary: "查看 GitHub",
-    useTitle: "从你想完成的任务开始",
+    copy: "复制",
+    copied: "已复制",
+    flowClientKicker: "AI 客户端",
+    flowClientTitle: "Claude · Cursor · VS Code",
+    flowClientSub: "通过 MCP 调用受控工具",
+    flowCoreKicker: "hs-sql-agent",
+    flowCoreTitle: "安全网关核心",
+    flowCoreSub: "执行前自动完成解析、权限检查与安全验证。",
+    flowDbKicker: "6 种数据库",
+    flowDbTitle: "你的数据库",
+    flowDbSub: "默认只读 · 写入需人工审批",
+    bentoEyebrow: "为真实团队设计",
+    bentoTitle: "从你想完成的任务开始",
+    bentoLead:
+      "先安全地连接数据库完成首次查询，再把常用 SQL 发布为团队可复用的 AI 工具。",
     connectTitle: "连接数据库",
     connectDesc:
-      "让 MCP 客户端探索数据库结构并执行受限的只读查询。新密钥默认提供四个读取和查询工具。",
+      "让 MCP 客户端探索表结构并执行受限的只读查询。新密钥默认仅开启四个读取工具。",
     buildTitle: "创建可复用的 AI 工具",
     buildDesc:
-      "将工程师定义的 SQL 转换为带类型的 MCP 工具，在管理界面测试和发布，无需编写 MCP 服务器代码。",
-    governTitle: "管理数据库访问",
+      "在管理界面把工程师定义的 SQL 转换为带类型的 MCP 工具，无需编写 MCP 服务器代码。",
+    governTitle: "管理数据库访问范围",
     governDesc:
-      "限制密钥可使用的数据库、表和工具。预览受支持的数据修改，并在执行前要求审批。",
-    factoryTitle: "SQL 只需定义一次，即可供 MCP 客户端复用。",
-    factoryDesc:
-      "编写 SQL 模板、声明值参数、测试草稿并发布。AI 只需传入参数，无需反复生成查询语句。",
-    steps: ["编写 SQL", "声明参数", "测试并发布", "由 AI 客户端调用"],
-    safeTitle: "在 SQL 到达数据库之前控制可执行的操作。",
-    safeDesc:
-      "原始 SQL 和已发布工具共享验证和访问策略。受支持的 DML 经过预览、审批、重新验证和事务控制。仍需使用最小权限的数据库账户；不受支持或无法证明语义的 SQL 会被拒绝。",
+      "按密钥限制可访问的数据库、表与工具。数据修改须经人工审批后执行。",
     compiler: "默认拒绝未验证语义的 SQL 编译器",
-    compilerDesc: "解析、绑定、验证和编译",
-    access: "访问范围控制",
-    accessDesc: "数据库、表、工具、限制和审计",
+    compilerDesc: "在 SQL 到达数据库前完成解析、绑定、验证与编译。",
     dml: "人工审批的 Safe DML",
-    dmlDesc: "预览、审批、重新验证和提交",
-    six: "支持六种数据库",
-    sixDesc:
-      "针对各数据库方言进行 SQL 验证和转换，支持范围取决于已验证的语义。",
-    integrationTitle: "集成到现有应用",
+    dmlDesc: "预览受影响行、人工审批、重新验证并原子提交。",
+    dmlSteps: ["预览", "人工审批", "重新验证", "原子提交"],
+    factoryEyebrow: "SQL → MCP 工具工厂",
+    factoryTitle: "SQL 只需定义一次，即可供所有 AI 客户端复用。",
+    factoryDesc:
+      "编写模板、声明参数、测试并发布。AI 只需传入参数，无需反复生成查询语句。",
+    tabSql: "1. SQL 模板",
+    tabCall: "2. AI 调用",
+    tabJson: "3. 结构化返回",
+    sqlTitle: "一次定义可信查询",
+    sqlDesc: "工程师在管理界面编写参数化 SQL，杜绝字符串拼接与误操作。",
+    callTitle: "AI 只需传入类型安全参数",
+    callDesc: "Claude、Cursor 或任何 MCP 客户端直接调用已发布工具。",
+    jsonTitle: "返回清晰的结构化 JSON",
+    jsonDesc: "明确的输出结构让结果更可靠、更易核对。",
+    steps: ["编写 SQL", "声明参数", "测试并发布", "由 AI 调用"],
+    six: "支持六种主流数据库",
+    sixDesc: "针对各数据库方言进行 SQL 验证与转换。",
+    integrationTitle: "独立部署或嵌入现有应用",
     integrationDesc:
-      "独立部署 Docker 服务，或通过标准 Hosting 软件包及模块化能力嵌入 ASP.NET Core。",
+      "使用官方 Docker 镜像快速启动，或通过 HsSqlAgent.Hosting 嵌入 ASP.NET Core。",
     integrationAction: "ASP.NET Core 集成",
     docs: "阅读文档",
-    schema: "customerId: number → MCP 输入参数",
   },
   ja: {
-    title:
-      "AI にデータへのアクセスを。データベースへの無制限な操作権限は与えない。",
+    pill: "v3.3.0 · オープンソース MCP SQL ゲートウェイ",
+    titleStart: "AI にデータへのアクセスを。",
+    titleHighlight: "無制限な DB 権限は与えない。",
     description:
-      "MCP クライアントと既存アプリケーション向けのオープンソース AI データベースゲートウェイ。データベースを接続し、信頼できる SQL を再利用可能なツールとして公開し、AI が読み取り・変更できる範囲を管理します。",
-    kicker: "AI データベースゲートウェイ · オープンソース · 6 種のデータベース",
-    primary: "はじめる",
+      "MCP クライアントと既存アプリ向けのオープンソース AI データベースゲートウェイ。PostgreSQL、MySQL、SQL Server、Oracle、SQLite、Firebird に対応。",
+    primary: "クイックスタート",
     secondary: "GitHub で見る",
-    useTitle: "目的に合わせて始める",
+    copy: "コピー",
+    copied: "コピー済",
+    flowClientKicker: "AI クライアント",
+    flowClientTitle: "Claude · Cursor · VS Code",
+    flowClientSub: "MCP 経由でツールを呼び出す",
+    flowCoreKicker: "hs-sql-agent",
+    flowCoreTitle: "ポリシーゲートウェイ",
+    flowCoreSub: "実行前に解析・権限確認・安全検証を実施。",
+    flowDbKicker: "6 種の DB",
+    flowDbTitle: "あなたのデータベース",
+    flowDbSub: "既定は読み取り専用 · DML は承認制",
+    bentoEyebrow: "実運用チームのために",
+    bentoTitle: "目的に合わせて始める",
+    bentoLead: "安全に接続して最初のクエリを実行し、定型 SQL を再利用ツールに。",
     connectTitle: "データベースを接続",
     connectDesc:
-      "MCP クライアントからスキーマを調べ、範囲を制限した読み取り専用クエリを実行。新しいキーでは読み取り用の 4 ツールが既定で選択されます。",
-    buildTitle: "再利用できる AI ツールを作成",
+      "MCP クライアントからスキーマ確認と範囲制限付きの読み取りクエリを実行。",
+    buildTitle: "再利用可能な AI ツールを作成",
     buildDesc:
-      "エンジニアが定義した SQL を型付き MCP ツールに変換し、管理画面からテスト・公開。MCP サーバーのコードを書く必要はありません。",
+      "管理画面から SQL を型付き MCP ツールとしてテスト・公開。サーバーコードは不要。",
     governTitle: "データベースアクセスを管理",
     governDesc:
-      "キーごとにデータベース、テーブル、ツールを制限。対応するデータ変更は事前に確認し、承認を得て実行します。",
-    factoryTitle: "SQL を一度定義し、MCP クライアントから再利用。",
-    factoryDesc:
-      "SQL テンプレートと値パラメーターを定義し、テストして公開。AI はクエリを毎回生成する代わりに引数を渡します。",
-    steps: [
-      "SQL を記述",
-      "パラメーターを定義",
-      "テスト・公開",
-      "AI クライアントから呼び出す",
-    ],
-    safeTitle: "SQL がデータベースに届く前に、実行できる操作を制御。",
-    safeDesc:
-      "生の SQL も公開済みツールも同じ検証とアクセスポリシーを適用。対応する DML はプレビュー、承認、再検証、トランザクション制御を経ます。最小権限の DB アカウントが必要で、未対応・未検証の SQL は拒否されます。",
+      "キーごとに DB・テーブル・ツールを制限。データ変更は事前承認を要求。",
     compiler: "未検証の SQL を拒否するコンパイラー",
-    compilerDesc: "解析・名前解決・検証・コンパイル",
-    access: "アクセス範囲の制御",
-    accessDesc: "データベース、テーブル、ツール、制限、監査",
+    compilerDesc: "解析・名前解決・検証・コンパイルを実行前に実施。",
     dml: "人による承認を伴う Safe DML",
-    dmlDesc: "プレビュー・承認・再検証・コミット",
+    dmlDesc: "プレビュー・承認・再検証・アトミックコミット。",
+    dmlSteps: ["プレビュー", "承認", "再検証", "コミット"],
+    factoryEyebrow: "SQL → MCP ツール工場",
+    factoryTitle: "SQL を一度定義し、すべての AI クライアントで再利用。",
+    factoryDesc:
+      "テンプレートと引数を定義して公開。AI はクエリ生成ではなく引数を渡すだけ。",
+    tabSql: "1. SQL テンプレート",
+    tabCall: "2. AI 呼び出し",
+    tabJson: "3. 構造化 JSON",
+    sqlTitle: "信頼できるクエリを一度だけ定義",
+    sqlDesc: "パラメーター化 SQL を管理画面で作成。",
+    callTitle: "AI は型付き引数を渡すだけ",
+    callDesc: "Claude や Cursor から安全にツールを呼び出せます。",
+    jsonTitle: "クリーンな JSON を返却",
+    jsonDesc: "検証済みの構造化データで回答の精度を高めます。",
+    steps: ["SQL 記述", "引数定義", "テスト・公開", "AI から呼出"],
     six: "6 種のデータベースに対応",
-    sixDesc:
-      "各 SQL 方言に応じて検証と変換を実施。対応範囲は検証済みのセマンティクスに基づきます。",
-    integrationTitle: "既存アプリケーションに統合",
+    sixDesc: "各 SQL 方言に応じて検証と変換を行います。",
+    integrationTitle: "独立稼働にも既存アプリ組み込みにも",
     integrationDesc:
-      "Docker サービスとして独立稼働させるか、標準ホスティングパッケージやモジュールで ASP.NET Core に組み込めます。",
+      "Docker で即起動、または HsSqlAgent.Hosting で ASP.NET Core に統合。",
     integrationAction: "ASP.NET Core 統合",
     docs: "ドキュメント",
-    schema: "customerId: number → MCP 入力引数",
   },
   ko: {
-    title:
-      "AI에 데이터 접근을 허용하되, 데이터베이스의 무제한 조작은 허용하지 마세요.",
+    pill: "v3.3.0 · 오픈 소스 MCP SQL 게이트웨이",
+    titleStart: "AI에게 데이터 접근을,",
+    titleHighlight: "전체 DB 권한은 주지 마세요.",
     description:
-      "MCP 클라이언트와 기존 애플리케이션을 위한 오픈 소스 AI 데이터베이스 게이트웨이입니다. 데이터베이스를 연결하고 신뢰할 수 있는 SQL을 재사용 가능한 도구로 게시하며 AI 에이전트의 읽기와 변경 범위를 제어합니다.",
-    kicker: "AI 데이터베이스 게이트웨이 · 오픈 소스 · 6개 데이터베이스",
+      "MCP 클라이언트와 기존 앱을 위한 오픈 소스 AI 데이터베이스 게이트웨이. PostgreSQL, MySQL, SQL Server, Oracle, SQLite, Firebird를 지원합니다.",
     primary: "시작하기",
     secondary: "GitHub 보기",
-    useTitle: "원하는 작업부터 시작하세요",
+    copy: "복사",
+    copied: "복사됨",
+    flowClientKicker: "AI 클라이언트",
+    flowClientTitle: "Claude · Cursor · VS Code",
+    flowClientSub: "MCP로 제어된 도구 호출",
+    flowCoreKicker: "hs-sql-agent",
+    flowCoreTitle: "정책 게이트웨이",
+    flowCoreSub: "실행 전 구문 분석, 권한 및 안전 검증.",
+    flowDbKicker: "6개 DB",
+    flowDbTitle: "데이터베이스",
+    flowDbSub: "기본 읽기 전용 · 변경은 승인 필요",
+    bentoEyebrow: "실무 팀을 위한 설계",
+    bentoTitle: "원하는 작업부터 시작하세요",
+    bentoLead: "안전하게 첫 쿼리를 실행하고, 자주 쓰는 SQL을 재사용 도구로 게시하세요.",
     connectTitle: "데이터베이스 연결",
     connectDesc:
-      "MCP 클라이언트에서 스키마를 탐색하고 범위가 제한된 읽기 전용 쿼리를 실행합니다. 새 키에는 읽기 및 조회 도구 네 개가 기본 선택됩니다.",
+      "MCP 클라이언트에서 스키마를 탐색하고 제한된 읽기 전용 쿼리를 실행합니다.",
     buildTitle: "재사용 가능한 AI 도구 만들기",
     buildDesc:
-      "개발자가 정의한 SQL을 타입이 지정된 MCP 도구로 변환하고 관리 화면에서 테스트 및 게시합니다. MCP 서버 코드를 작성할 필요가 없습니다.",
-    governTitle: "데이터베이스 접근 관리",
+      "관리 화면에서 SQL을 타입이 지정된 MCP 도구로 테스트·게시합니다.",
+    governTitle: "데이터베이스 접근 제어",
     governDesc:
-      "키별 데이터베이스, 테이블 및 도구 범위를 제한합니다. 지원되는 데이터 변경을 미리 확인하고 실행 전에 승인합니다.",
-    factoryTitle: "SQL을 한 번 정의하고 MCP 클라이언트에서 재사용하세요.",
+      "키별 DB·테이블·도구를 제한하고 변경 전 사람의 승인을 요구합니다.",
+    compiler: "검증되지 않은 SQL 차단 컴파일러",
+    compilerDesc: "실행 전 구문 분석, 바인딩, 검증 및 컴파일.",
+    dml: "사람 승인 기반 Safe DML",
+    dmlDesc: "미리보기, 승인, 재검증 및 원자적 커밋.",
+    dmlSteps: ["미리보기", "승인", "재검증", "커밋"],
+    factoryEyebrow: "SQL → MCP 도구 팩토리",
+    factoryTitle: "SQL은 한 번만 정의하고 모든 AI 클라이언트에서 재사용하세요.",
     factoryDesc:
-      "SQL 템플릿과 값 매개변수를 정의하고 테스트한 뒤 게시합니다. AI는 쿼리를 매번 생성하지 않고 인수만 전달합니다.",
-    steps: [
-      "SQL 작성",
-      "매개변수 정의",
-      "테스트 및 게시",
-      "AI 클라이언트에서 호출",
-    ],
-    safeTitle:
-      "SQL이 데이터베이스에 도달하기 전에 실행 가능한 작업을 제어합니다.",
-    safeDesc:
-      "원시 SQL과 게시된 도구 모두 동일한 검증 및 접근 정책을 적용합니다. 지원되는 DML은 미리 보기, 승인, 재검증 및 트랜잭션 제어를 거칩니다. 최소 권한 DB 계정이 필요하며 지원되지 않거나 검증되지 않은 SQL은 거부됩니다.",
-    compiler: "검증되지 않은 SQL을 거부하는 컴파일러",
-    compilerDesc: "구문 분석, 바인딩, 검증, 컴파일",
-    access: "접근 범위 제어",
-    accessDesc: "데이터베이스, 테이블, 도구, 제한, 감사",
-    dml: "사람의 승인을 거치는 Safe DML",
-    dmlDesc: "미리 보기, 승인, 재검증, 커밋",
+      "템플릿과 매개변수를 정의하면 AI는 쿼리를 생성하지 않고 인수만 전달합니다.",
+    tabSql: "1. SQL 템플릿",
+    tabCall: "2. AI 호출",
+    tabJson: "3. 구조화 JSON",
+    sqlTitle: "신뢰할 수 있는 쿼리를 한 번 정의",
+    sqlDesc: "관리 화면에서 매개변수화된 SQL을 작성합니다.",
+    callTitle: "AI는 인수만 전달",
+    callDesc: "Claude, Cursor 등에서 안전하게 도구를 호출합니다.",
+    jsonTitle: "정돈된 JSON 응답",
+    jsonDesc: "명확한 출력 스키마로 결과를 쉽게 검증합니다.",
+    steps: ["SQL 작성", "매개변수 정의", "테스트·게시", "AI에서 호출"],
     six: "6개 데이터베이스 지원",
-    sixDesc:
-      "각 SQL 방언에 맞춰 검증 및 변환하며 검증된 의미 체계에 따라 지원 범위가 달라집니다.",
-    integrationTitle: "기존 애플리케이션에 통합",
+    sixDesc: "각 SQL 방언에 맞춘 검증과 변환을 제공합니다.",
+    integrationTitle: "독립 실행 또는 기존 앱 통합",
     integrationDesc:
-      "독립적인 Docker 서비스로 실행하거나 표준 호스팅 패키지 및 모듈형 기능으로 ASP.NET Core에 통합할 수 있습니다.",
+      "Docker로 바로 실행하거나 HsSqlAgent.Hosting으로 ASP.NET Core에 통합하세요.",
     integrationAction: "ASP.NET Core 통합",
     docs: "문서 보기",
-    schema: "customerId: number → MCP 입력 인수",
   },
   fr: {
-    title:
-      "Donnez à l’IA accès à vos données, pas un accès illimité à votre base.",
+    pill: "v3.3.0 · Passerelle MCP SQL open source",
+    titleStart: "Donnez accès aux données,",
+    titleHighlight: "pas à toute votre base.",
     description:
-      "Une passerelle open source entre vos bases de données, les clients MCP et vos applications. Connectez une base, publiez du SQL de confiance sous forme d’outils réutilisables et contrôlez ce que les agents IA peuvent lire ou modifier.",
-    kicker:
-      "Passerelle de données pour l’IA · Open source · Six bases de données",
+      "Passerelle open source entre vos bases (PostgreSQL, MySQL, SQL Server, Oracle, SQLite, Firebird) et vos clients MCP.",
     primary: "Démarrer",
     secondary: "Voir sur GitHub",
-    useTitle: "Choisissez votre objectif",
-    connectTitle: "Connecter une base de données",
+    copy: "Copier",
+    copied: "Copié",
+    flowClientKicker: "Client IA",
+    flowClientTitle: "Claude · Cursor · VS Code",
+    flowClientSub: "Appelle des outils MCP limités",
+    flowCoreKicker: "hs-sql-agent",
+    flowCoreTitle: "Passerelle de politiques",
+    flowCoreSub: "Analyse, portée et vérification avant exécution.",
+    flowDbKicker: "6 moteurs",
+    flowDbTitle: "Vos bases",
+    flowDbSub: "Lecture seule par défaut · DML sur approbation",
+    bentoEyebrow: "Pensé pour les équipes",
+    bentoTitle: "Choisissez votre objectif",
+    bentoLead:
+      "Connectez votre base en toute sécurité, puis publiez vos SQL comme outils réutilisables.",
+    connectTitle: "Connecter une base",
     connectDesc:
-      "Explorez les schémas et exécutez des requêtes en lecture seule à portée limitée depuis un client MCP. Quatre outils de lecture sont sélectionnés par défaut pour les nouvelles clés.",
+      "Explorez les schémas et lancez des requêtes en lecture seule depuis MCP.",
     buildTitle: "Créer des outils IA réutilisables",
     buildDesc:
-      "Transformez le SQL défini par vos développeurs en outils MCP typés, testés et publiés dans l’interface d’administration, sans écrire de code serveur MCP.",
-    governTitle: "Contrôler les accès aux données",
+      "Transformez votre SQL en outils MCP typés sans coder de serveur MCP.",
+    governTitle: "Contrôler les accès",
     governDesc:
-      "Limitez chaque clé aux bases, tables et outils autorisés. Prévisualisez les modifications prises en charge et exigez une approbation avant leur exécution.",
-    factoryTitle:
-      "Définissez votre SQL une fois, réutilisez-le depuis les clients MCP.",
-    factoryDesc:
-      "Définissez le modèle SQL et ses paramètres de valeur, testez le brouillon puis publiez-le. L’IA fournit les arguments au lieu de régénérer la requête.",
-    steps: [
-      "Écrire le SQL",
-      "Déclarer les paramètres",
-      "Tester et publier",
-      "Appeler depuis un client IA",
-    ],
-    safeTitle: "Contrôlez les opérations avant que le SQL n’atteigne la base.",
-    safeDesc:
-      "Le SQL brut et les outils publiés partagent les mêmes règles de validation et d’accès. Le DML pris en charge passe par une prévisualisation, une approbation, une nouvelle validation et un contrôle transactionnel. Utilisez un compte aux privilèges minimaux ; le SQL non pris en charge ou non vérifié est refusé.",
+      "Limitez chaque clé aux bases, tables et outils autorisés.",
     compiler: "Compilateur SQL à refus par défaut",
-    compilerDesc: "Analyse, liaison, validation et compilation",
-    access: "Contrôle du périmètre d’accès",
-    accessDesc: "Bases, tables, outils, limites et audit",
+    compilerDesc: "Analyse, liaison, validation et compilation.",
     dml: "Safe DML avec approbation humaine",
-    dmlDesc: "Prévisualiser, approuver, revalider et valider la transaction",
+    dmlDesc: "Prévisualiser, approuver, revalider et valider.",
+    dmlSteps: ["Aperçu", "Approuver", "Revalider", "Valider"],
+    factoryEyebrow: "Usine SQL → MCP",
+    factoryTitle: "Écrivez le SQL une fois, réutilisez-le partout.",
+    factoryDesc:
+      "L’IA fournit les arguments au lieu de régénérer la requête.",
+    tabSql: "1. Modèle SQL",
+    tabCall: "2. Appel IA",
+    tabJson: "3. JSON structuré",
+    sqlTitle: "Définissez une requête fiable",
+    sqlDesc: "Écrivez du SQL paramétré dans l’interface d’administration.",
+    callTitle: "L’IA transmet uniquement les arguments",
+    callDesc: "Invocation sûre depuis Claude, Cursor ou VS Code.",
+    jsonTitle: "Réponse JSON typée",
+    jsonDesc: "Des données propres et vérifiables.",
+    steps: ["Écrire SQL", "Paramètres", "Tester & publier", "Appeler via IA"],
     six: "Six moteurs de base de données",
-    sixDesc:
-      "Validation et traduction adaptées au dialecte SQL ; les fonctionnalités prises en charge dépendent de la sémantique vérifiée.",
-    integrationTitle: "Intégrer vos applications existantes",
+    sixDesc: "Validation et traduction adaptées à chaque dialecte SQL.",
+    integrationTitle: "Autonome ou intégré à ASP.NET Core",
     integrationDesc:
-      "Déployez un service Docker autonome ou intégrez la passerelle dans ASP.NET Core via le package d’hébergement standard ou des modules.",
+      "Déployez via Docker ou intégrez avec HsSqlAgent.Hosting.",
     integrationAction: "Intégration ASP.NET Core",
     docs: "Documentation",
-    schema: "customerId: number → argument d’entrée MCP",
   },
   de: {
-    title:
-      "Geben Sie KI Zugriff auf Ihre Daten, nicht unbegrenzten Zugriff auf Ihre Datenbank.",
+    pill: "v3.3.0 · Open-Source-MCP-SQL-Gateway",
+    titleStart: "KI-Zugriff auf Daten,",
+    titleHighlight: "nicht auf die ganze Datenbank.",
     description:
-      "Ein quelloffenes KI-Datenbank-Gateway für MCP-Clients und bestehende Anwendungen. Verbinden Sie Datenbanken, veröffentlichen Sie vertrauenswürdiges SQL als wiederverwendbare Tools und steuern Sie, welche Daten KI-Agenten lesen oder ändern dürfen.",
-    kicker: "KI-Datenbank-Gateway · Open Source · Sechs Datenbanken",
+      "Quelloffenes KI-Datenbank-Gateway für PostgreSQL, MySQL, SQL Server, Oracle, SQLite und Firebird über MCP.",
     primary: "Jetzt starten",
     secondary: "Auf GitHub ansehen",
-    useTitle: "Wählen Sie Ihr Ziel",
+    copy: "Kopieren",
+    copied: "Kopiert",
+    flowClientKicker: "KI-Client",
+    flowClientTitle: "Claude · Cursor · VS Code",
+    flowClientSub: "Ruft begrenzte MCP-Tools auf",
+    flowCoreKicker: "hs-sql-agent",
+    flowCoreTitle: "Richtlinien-Gateway",
+    flowCoreSub: "Prüft, begrenzt und verifiziert jede Abfrage vorab.",
+    flowDbKicker: "6 Dialekte",
+    flowDbTitle: "Ihre Datenbanken",
+    flowDbSub: "Standardmäßig schreibgeschützt · DML nur mit Freigabe",
+    bentoEyebrow: "Für echte Teams gebaut",
+    bentoTitle: "Wählen Sie Ihr Ziel",
+    bentoLead:
+      "Starten Sie sicher mit Leseabfragen und veröffentlichen Sie SQL als wiederverwendbare Tools.",
     connectTitle: "Datenbank verbinden",
     connectDesc:
-      "Erkunden Sie Schemas und führen Sie eingeschränkte Leseabfragen über MCP-Clients aus. Neue Schlüssel erhalten standardmäßig vier Lese- und Abfragetools.",
-    buildTitle: "Wiederverwendbare KI-Tools erstellen",
+      "Schemas erkunden und eingeschränkte Leseabfragen über MCP ausführen.",
+    buildTitle: "Wiederverwendbare KI-Tools",
     buildDesc:
-      "Verwandeln Sie von Entwicklern definiertes SQL in typisierte MCP-Tools. Testen und veröffentlichen Sie diese in der Verwaltungsoberfläche, ohne MCP-Server-Code zu schreiben.",
-    governTitle: "Datenbankzugriff kontrollieren",
+      "SQL im Admin-UI als typisierte MCP-Tools testen und veröffentlichen.",
+    governTitle: "Zugriffe steuern",
     governDesc:
-      "Beschränken Sie Schlüssel auf Datenbanken, Tabellen und Tools. Prüfen Sie unterstützte Datenänderungen vorab und verlangen Sie eine Freigabe vor der Ausführung.",
-    factoryTitle: "SQL einmal definieren und über MCP-Clients wiederverwenden.",
-    factoryDesc:
-      "Definieren Sie SQL-Vorlagen und Wertparameter, testen und veröffentlichen Sie den Entwurf. Die KI übergibt Argumente, statt die Abfrage neu zu erzeugen.",
-    steps: [
-      "SQL schreiben",
-      "Parameter definieren",
-      "Testen und veröffentlichen",
-      "Vom KI-Client aufrufen",
-    ],
-    safeTitle:
-      "Kontrollieren Sie Operationen, bevor SQL die Datenbank erreicht.",
-    safeDesc:
-      "Direktes SQL und veröffentlichte Tools verwenden dieselben Prüfungen und Zugriffsrichtlinien. Unterstützte DML-Operationen durchlaufen Vorschau, Freigabe, erneute Validierung und Transaktionskontrolle. Ein DB-Konto mit minimalen Rechten bleibt erforderlich; nicht unterstütztes oder ungeprüftes SQL wird abgelehnt.",
+      "Schlüssel auf Datenbanken, Tabellen und Tools begrenzen.",
     compiler: "SQL-Compiler mit sicherer Ablehnung",
-    compilerDesc: "Parsen, binden, validieren und kompilieren",
-    access: "Begrenzter Zugriff",
-    accessDesc: "Datenbanken, Tabellen, Tools, Limits und Audit",
-    dml: "Safe DML mit menschlicher Freigabe",
-    dmlDesc: "Vorschau, Freigabe, erneute Prüfung und Commit",
+    compilerDesc: "Parsen, binden, validieren und kompilieren.",
+    dml: "Safe DML mit Freigabe",
+    dmlDesc: "Vorschau, Freigabe, erneute Prüfung und Commit.",
+    dmlSteps: ["Vorschau", "Freigabe", "Prüfen", "Commit"],
+    factoryEyebrow: "SQL → MCP Tool Factory",
+    factoryTitle: "SQL einmal schreiben, in jedem KI-Client nutzen.",
+    factoryDesc:
+      "Die KI übergibt nur noch Argumente statt Abfragen neu zu erfinden.",
+    tabSql: "1. SQL-Vorlage",
+    tabCall: "2. KI-Aufruf",
+    tabJson: "3. JSON-Ergebnis",
+    sqlTitle: "Vertrauenswürdiges SQL definieren",
+    sqlDesc: "Parametrisiertes SQL direkt im Admin-UI erstellen.",
+    callTitle: "KI übergibt typisierte Argumente",
+    callDesc: "Sicherer Aufruf aus Claude, Cursor oder VS Code.",
+    jsonTitle: "Sauberes JSON zurückbekommen",
+    jsonDesc: "Strukturierte Antworten, leicht überprüfbar.",
+    steps: ["SQL schreiben", "Parameter", "Testen & veröff.", "Von KI aufrufen"],
     six: "Sechs unterstützte Datenbanken",
-    sixDesc:
-      "Dialektspezifische SQL-Prüfung und Übersetzung; der Funktionsumfang richtet sich nach nachgewiesener Semantik.",
-    integrationTitle: "In bestehende Anwendungen integrieren",
+    sixDesc: "Dialektspezifische Prüfung und Übersetzung.",
+    integrationTitle: "Standalone oder in ASP.NET Core",
     integrationDesc:
-      "Betreiben Sie das Gateway als eigenständigen Docker-Dienst oder integrieren Sie es über das Standard-Hosting-Paket bzw. modulare Funktionen in ASP.NET Core.",
+      "Per Docker starten oder mit HsSqlAgent.Hosting einbetten.",
     integrationAction: "ASP.NET Core-Integration",
     docs: "Dokumentation",
-    schema: "customerId: number → MCP-Eingabeargument",
   },
 } as const;
 
 const copy = copies[locale as keyof typeof copies] ?? copies.en;
-const startUrl = getRelativeLocaleUrl(
-  locale,
-  "docs/getting-started/quick-start"
-);
+const startUrl = getRelativeLocaleUrl(locale, "docs/getting-started/quick-start");
 const connectUrl = getRelativeLocaleUrl(locale, "docs/mcp/client-onboarding");
-const docsUrl = getRelativeLocaleUrl(
-  locale,
-  "docs/administration/custom-tools"
-);
-const integrationUrl = getRelativeLocaleUrl(
-  locale,
-  "docs/integration/aspnet-core"
-);
+const docsUrl = getRelativeLocaleUrl(locale, "docs/administration/custom-tools");
+const integrationUrl = getRelativeLocaleUrl(locale, "docs/integration/aspnet-core");
 const compilerUrl = getRelativeLocaleUrl(locale, "features/sql-compiler");
 const dmlUrl = getRelativeLocaleUrl(locale, "features/safe-dml");
 const accessUrl = getRelativeLocaleUrl(locale, "features/access-control");
-const pageUrl = new URL(getRelativeLocaleUrl(locale), Astro.site ?? Astro.url)
-  .href;
+const databasesUrl = getRelativeLocaleUrl(locale, "databases");
+const pageUrl = new URL(getRelativeLocaleUrl(locale), Astro.site ?? Astro.url).href;
+
 const structuredData = {
   "@context": "https://schema.org",
   "@graph": [
@@ -375,10 +479,19 @@ const structuredData = {
     },
   ],
 };
+
+const databases = [
+  "PostgreSQL",
+  "MySQL",
+  "SQL Server",
+  "Oracle",
+  "SQLite",
+  "Firebird",
+];
 ---
 
 <Layout
-  title={`${config.site.title} — ${copy.title}`}
+  title={`${config.site.title} — ${copy.titleStart} ${copy.titleHighlight}`}
   description={copy.description}
 >
   <Fragment slot="head">
@@ -391,100 +504,317 @@ const structuredData = {
 
   <Header />
 
-  <main id="main-content" class="product-home">
-    <section class="hero">
-      <p class="kicker">{copy.kicker}</p>
-      <h1>{copy.title}</h1>
-      <p class="lead">{copy.description}</p>
-      <div class="actions">
-        <a class="primary" href={startUrl} data-home-task="start">
-          {copy.primary} →
-        </a>
-        <a href="https://github.com/tse-wei-chen/hs-sql-agent" rel="external">
-          {copy.secondary} ↗
-        </a>
+  <main id="main-content" class="ph-page" data-copy-label={copy.copy} data-copied-label={copy.copied}>
+    <!-- ===== HERO ===== -->
+    <section class="ph-hero">
+      <div class="ph-hero-bg" aria-hidden="true">
+        <div class="ph-grid"></div>
+        <div class="ph-aurora"></div>
       </div>
-    </section>
+      <EmberHeroCanvas />
 
-    <section class="shell task-section">
-      <h2>{copy.useTitle}</h2>
-      <div class="cards">
-        <a href={connectUrl} data-home-task="connect">
-          <strong>{copy.connectTitle} →</strong>
-          <span>{copy.connectDesc}</span>
+      <div class="ph-hero-inner">
+        <a class="ph-pill" href={startUrl}>
+          <span class="ph-pill-dot" aria-hidden="true"></span>
+          <span>{copy.pill}</span>
+          <span aria-hidden="true">→</span>
         </a>
-        <a href={docsUrl} data-home-task="build">
-          <strong>{copy.buildTitle} →</strong>
-          <span>{copy.buildDesc}</span>
-        </a>
-        <a href={dmlUrl} data-home-task="govern">
-          <strong>{copy.governTitle} →</strong>
-          <span>{copy.governDesc}</span>
-        </a>
-      </div>
-    </section>
 
-    <section class="shell">
-      <p class="kicker">SQL → MCP</p>
-      <h2>{copy.factoryTitle}</h2>
-      <p class="section-lead">{copy.factoryDesc}</p>
-      <div class="sql-card">
-        <div class="tool-name">get_customer_orders</div>
-        <pre><code>SELECT id, total, status
-FROM orders
-WHERE customer_id = {`{{ customerId }}`}</code></pre>
-        <div class="schema">{copy.schema}</div>
-      </div>
-      <div class="steps">
-        {
-          copy.steps.map((step, index) => (
-            <article>
-              <span>{String(index + 1).padStart(2, "0")}</span>
-              <strong>{step}</strong>
-            </article>
-          ))
-        }
-      </div>
-    </section>
+        <h1 class="ph-h1">
+          {copy.titleStart}<br />
+          <span class="ph-gradient-text">{copy.titleHighlight}</span>
+        </h1>
 
-    <section class="band">
-      <div class="shell">
-        <p class="kicker">{copy.governTitle}</p>
-        <h2>{copy.safeTitle}</h2>
-        <p class="section-lead">{copy.safeDesc}</p>
-        <div class="cards">
-          <a href={compilerUrl}>
-            <strong>{copy.compiler}</strong>
-            <span>{copy.compilerDesc}</span>
+        <p class="ph-lead">{copy.description}</p>
+
+        <div class="ph-actions">
+          <a class="ph-btn ph-btn-primary" href={startUrl} data-home-task="start">
+            {copy.primary} →
           </a>
-          <a href={accessUrl}>
-            <strong>{copy.access}</strong>
-            <span>{copy.accessDesc}</span>
+          <a
+            class="ph-btn ph-btn-ghost"
+            href="https://github.com/tse-wei-chen/hs-sql-agent"
+            rel="external"
+          >
+            {copy.secondary} ↗
           </a>
-          <a href={dmlUrl}>
-            <strong>{copy.dml}</strong>
-            <span>{copy.dmlDesc}</span>
-          </a>
+        </div>
+
+        <!-- Quick Command Tabs -->
+        <div class="ph-cmd-strip" role="region" aria-label="Quick install commands">
+          <div class="ph-cmd-tabs" role="tablist">
+            <button
+              type="button"
+              class="ph-cmd-tab"
+              role="tab"
+              aria-selected="true"
+              data-cmd="docker compose up -d"
+            >
+              Docker
+            </button>
+            <button
+              type="button"
+              class="ph-cmd-tab"
+              role="tab"
+              aria-selected="false"
+              data-cmd="dotnet add package HsSqlAgent.Hosting"
+            >
+              .NET Hosting
+            </button>
+            <button
+              type="button"
+              class="ph-cmd-tab"
+              role="tab"
+              aria-selected="false"
+              data-cmd="https://your-host/mcp"
+            >
+              MCP URL
+            </button>
+          </div>
+          <div class="ph-cmd-row">
+            <pre class="ph-cmd-code"><span class="ph-cmd-prompt">$</span><code id="ph-cmd-text">docker compose up -d</code></pre>
+            <button type="button" class="ph-copy-btn" id="ph-cmd-copy">
+              {copy.copy}
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Animated Flow Stage (3D tilt) -->
+        <div class="ph-stage-wrap">
+          <div class="ph-stage" id="ph-stage" aria-label="hs-sql-agent request flow">
+            <div class="ph-flow">
+              <div class="ph-node">
+                <div class="ph-node-kicker">{copy.flowClientKicker}</div>
+                <div class="ph-node-title">{copy.flowClientTitle}</div>
+                <div class="ph-node-sub">{copy.flowClientSub}</div>
+              </div>
+
+              <div class="ph-rail" aria-hidden="true"></div>
+
+              <div class="ph-node ph-node-core">
+                <div class="ph-node-kicker">{copy.flowCoreKicker}</div>
+                <div class="ph-node-title">{copy.flowCoreTitle}</div>
+                <div class="ph-node-sub">{copy.flowCoreSub}</div>
+                <div class="ph-core-chips">
+                  <span>Parse</span>
+                  <span>Scope</span>
+                  <span>Approve</span>
+                  <span>Audit</span>
+                </div>
+              </div>
+
+              <div class="ph-rail ph-rail-delay" aria-hidden="true"></div>
+
+              <div class="ph-node">
+                <div class="ph-node-kicker">{copy.flowDbKicker}</div>
+                <div class="ph-node-title">{copy.flowDbTitle}</div>
+                <div class="ph-node-sub">{copy.flowDbSub}</div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="shell">
-      <h2>{copy.six}</h2>
-      <p class="section-lead">
-        PostgreSQL · MySQL · SQL Server · Oracle · SQLite · Firebird
-      </p>
-      <p class="section-lead">{copy.sixDesc}</p>
+    <!-- ===== BENTO GRID ===== -->
+    <section class="ph-section" data-reveal>
+      <div class="ph-section-head">
+        <p class="ph-eyebrow">{copy.bentoEyebrow}</p>
+        <h2 class="ph-h2">{copy.bentoTitle}</h2>
+        <p class="ph-section-lead">{copy.bentoLead}</p>
+      </div>
+
+      <div class="ph-bento" data-spotlight-group>
+        <a href={connectUrl} class="ph-card ph-span-2" data-home-task="connect">
+          <div>
+            <span class="ph-card-tag">01 · MCP</span>
+            <h3>{copy.connectTitle}</h3>
+            <p>{copy.connectDesc}</p>
+          </div>
+          <span class="ph-card-link">{copy.connectTitle} →</span>
+        </a>
+
+        <a href={docsUrl} class="ph-card ph-span-2" data-home-task="build">
+          <div>
+            <span class="ph-card-tag">02 · Tools</span>
+            <h3>{copy.buildTitle}</h3>
+            <p>{copy.buildDesc}</p>
+          </div>
+          <span class="ph-card-link">{copy.buildTitle} →</span>
+        </a>
+
+        <a href={accessUrl} class="ph-card ph-span-2">
+          <div>
+            <span class="ph-card-tag">03 · Policy</span>
+            <h3>{copy.governTitle}</h3>
+            <p>{copy.governDesc}</p>
+            <div class="ph-mini-scope" aria-hidden="true">
+              <div class="ph-scope-row ph-scope-allow">
+                <span>orders</span>
+                <span class="ph-scope-badge">ALLOW</span>
+              </div>
+              <div class="ph-scope-row ph-scope-allow">
+                <span>products</span>
+                <span class="ph-scope-badge">ALLOW</span>
+              </div>
+              <div class="ph-scope-row ph-scope-deny">
+                <span>payroll</span>
+                <span>DENY</span>
+              </div>
+            </div>
+          </div>
+          <span class="ph-card-link">{copy.governTitle} →</span>
+        </a>
+
+        <a href={compilerUrl} class="ph-card ph-span-3">
+          <div>
+            <span class="ph-card-tag">Compiler</span>
+            <h3>{copy.compiler}</h3>
+            <p>{copy.compilerDesc}</p>
+            <div class="ph-mini-steps" aria-hidden="true">
+              <span class="is-hot">Parse</span>
+              <span>Bind</span>
+              <span>Validate</span>
+              <span>Prove</span>
+              <span>Compile</span>
+            </div>
+          </div>
+          <span class="ph-card-link">{copy.docs} →</span>
+        </a>
+
+        <a href={dmlUrl} class="ph-card ph-span-3" data-home-task="govern">
+          <div>
+            <span class="ph-card-tag">Safe DML</span>
+            <h3>{copy.dml}</h3>
+            <p>{copy.dmlDesc}</p>
+            <div class="ph-mini-steps" aria-hidden="true">
+              {copy.dmlSteps.map((s, i) => (
+                <span class:list={{ "is-hot": i === 1 }}>{s}</span>
+              ))}
+            </div>
+          </div>
+          <span class="ph-card-link">{copy.docs} →</span>
+        </a>
+      </div>
     </section>
 
-    <section class="shell">
-      <h2>{copy.integrationTitle}</h2>
-      <p class="section-lead">{copy.integrationDesc}</p>
-      <div class="actions">
-        <a class="primary" href={integrationUrl} data-home-task="integrate">
-          {copy.integrationAction} →
-        </a>
-        <a href={startUrl}>{copy.docs} →</a>
+    <!-- ===== INTERACTIVE SQL -> MCP SHOWCASE ===== -->
+    <section class="ph-section" data-reveal>
+      <div class="ph-section-head">
+        <p class="ph-eyebrow">{copy.factoryEyebrow}</p>
+        <h2 class="ph-h2">{copy.factoryTitle}</h2>
+        <p class="ph-section-lead">{copy.factoryDesc}</p>
+      </div>
+
+      <div class="ph-showcase">
+        <div class="ph-showcase-bar">
+          <div class="ph-showcase-tabs" role="tablist" aria-label="SQL to MCP workflow">
+            <button type="button" class="ph-showcase-tab" role="tab" aria-selected="true" data-panel="sql">
+              {copy.tabSql}
+            </button>
+            <button type="button" class="ph-showcase-tab" role="tab" aria-selected="false" data-panel="call">
+              {copy.tabCall}
+            </button>
+            <button type="button" class="ph-showcase-tab" role="tab" aria-selected="false" data-panel="json">
+              {copy.tabJson}
+            </button>
+          </div>
+          <span class="ph-card-tag">get_customer_orders</span>
+        </div>
+
+        <div class="ph-showcase-body" data-showcase-panel="sql">
+          <div class="ph-code-box">
+            <pre><code><span class="ph-tok-kw">SELECT</span> id, total_cents, status
+<span class="ph-tok-kw">FROM</span> orders
+<span class="ph-tok-kw">WHERE</span> customer_id = <span class="ph-tok-str">{`{{ customerId }}`}</span>
+<span class="ph-tok-kw">ORDER BY</span> created_at <span class="ph-tok-kw">DESC</span>;</code></pre>
+          </div>
+          <div class="ph-showcase-copy">
+            <h3>{copy.sqlTitle}</h3>
+            <p>{copy.sqlDesc}</p>
+          </div>
+        </div>
+
+        <div class="ph-showcase-body" data-showcase-panel="call" hidden>
+          <div class="ph-code-box">
+            <pre><code><span class="ph-tok-dim">// MCP tool invocation</span>
+{`{`}
+  <span class="ph-tok-key">"tool"</span>: <span class="ph-tok-str">"get_customer_orders"</span>,
+  <span class="ph-tok-key">"arguments"</span>: {`{`}
+    <span class="ph-tok-key">"customerId"</span>: <span class="ph-tok-kw">42</span>
+  {`}`}
+{`}`}</code></pre>
+          </div>
+          <div class="ph-showcase-copy">
+            <h3>{copy.callTitle}</h3>
+            <p>{copy.callDesc}</p>
+          </div>
+        </div>
+
+        <div class="ph-showcase-body" data-showcase-panel="json" hidden>
+          <div class="ph-code-box">
+            <pre><code>{`{`}
+  <span class="ph-tok-key">"success"</span>: <span class="ph-tok-kw">true</span>,
+  <span class="ph-tok-key">"provider"</span>: <span class="ph-tok-str">"PostgreSQL"</span>,
+  <span class="ph-tok-key">"rowCount"</span>: <span class="ph-tok-kw">2</span>,
+  <span class="ph-tok-key">"rows"</span>: [
+    {`{ `}<span class="ph-tok-key">"id"</span>: 1084, <span class="ph-tok-key">"total_cents"</span>: 12900, <span class="ph-tok-key">"status"</span>: <span class="ph-tok-str">"paid"</span>{` }`}
+  ]
+{`}`}</code></pre>
+          </div>
+          <div class="ph-showcase-copy">
+            <h3>{copy.jsonTitle}</h3>
+            <p>{copy.jsonDesc}</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="ph-step-pills">
+        {copy.steps.map((step, index) => (
+          <div class="ph-step-pill">
+            <span>{String(index + 1).padStart(2, "0")}</span>
+            <strong>{step}</strong>
+          </div>
+        ))}
+      </div>
+    </section>
+
+    <!-- ===== DATABASES ===== -->
+    <section class="ph-section" data-reveal>
+      <div class="ph-section-head">
+        <p class="ph-eyebrow">Providers</p>
+        <h2 class="ph-h2">{copy.six}</h2>
+        <p class="ph-section-lead">{copy.sixDesc}</p>
+      </div>
+      <div class="ph-db-grid">
+        {databases.map(db => (
+          <a class="ph-db-pill" href={databasesUrl}>
+            {db}
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <!-- ===== FINAL CTA ===== -->
+    <section class="ph-cta-band">
+      <div class="ph-cta-glow" aria-hidden="true"></div>
+      <div class="ph-section">
+        <h2 class="ph-h2">{copy.integrationTitle}</h2>
+        <p class="ph-section-lead" style="max-width:640px;margin-inline:auto;">
+          {copy.integrationDesc}
+        </p>
+        <div class="ph-actions">
+          <a
+            class="ph-btn ph-btn-primary"
+            href={integrationUrl}
+            data-home-task="integrate"
+          >
+            {copy.integrationAction} →
+          </a>
+          <a class="ph-btn ph-btn-ghost" href={startUrl}>
+            {copy.docs} →
+          </a>
+        </div>
       </div>
     </section>
   </main>
@@ -492,144 +822,98 @@ WHERE customer_id = {`{{ customerId }}`}</code></pre>
   <Footer />
 </Layout>
 
-<style>
-  .product-home {
-    --max: 1120px;
-  }
-  .hero,
-  .shell {
-    max-width: var(--max);
-    margin: 0 auto;
-    padding: 6rem 1.5rem;
-  }
-  .hero {
-    padding-top: 7rem;
-    padding-bottom: 3rem;
-    text-align: center;
-  }
-  .kicker {
-    font:
-      600 0.78rem/1.2 ui-monospace,
-      monospace;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--color-accent);
-  }
-  h1 {
-    max-width: 1000px;
-    margin: 1rem auto;
-    font-size: clamp(2.5rem, 6vw, 4.8rem);
-    line-height: 1.1;
-    letter-spacing: -0.055em;
-  }
-  h2 {
-    font-size: clamp(2rem, 4vw, 3.5rem);
-    line-height: 1.05;
-    letter-spacing: -0.035em;
-  }
-  .lead,
-  .section-lead {
-    max-width: 820px;
-    margin: 1.4rem auto;
-    color: var(--color-foreground-muted);
-    font-size: 1.12rem;
-    line-height: 1.75;
-  }
-  .actions {
-    display: flex;
-    gap: 0.8rem;
-    justify-content: center;
-    flex-wrap: wrap;
-    margin-top: 2rem;
-  }
-  .actions a {
-    border: 1px solid var(--color-border);
-    border-radius: 999px;
-    padding: 0.8rem 1.1rem;
-    text-decoration: none;
-  }
-  .actions .primary {
-    background: var(--color-foreground);
-    color: var(--color-background);
-  }
-  .sql-card {
-    max-width: 760px;
-    margin: 3.5rem auto 0;
-    text-align: left;
-    border: 1px solid var(--color-border);
-    border-radius: 18px;
-    padding: 1.25rem;
-    background: var(--color-card);
-  }
-  .tool-name,
-  .schema {
-    font:
-      600 0.8rem ui-monospace,
-      monospace;
-    color: var(--color-foreground-muted);
-  }
-  pre {
-    overflow: auto;
-    margin: 1rem 0;
-    padding: 1rem;
-    border-radius: 12px;
-    background: var(--color-background);
-  }
-  .band {
-    border-block: 1px solid var(--color-border);
-    background: color-mix(in srgb, var(--color-card) 55%, transparent);
-  }
-  .steps,
-  .cards {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 1rem;
-    margin-top: 2.5rem;
-  }
-  .steps article,
-  .cards > a,
-  .cards article {
-    border: 1px solid var(--color-border);
-    border-radius: 16px;
-    padding: 1.25rem;
-    text-decoration: none;
-    color: inherit;
-    background: var(--color-card);
-  }
-  .steps span {
-    display: block;
-    font:
-      600 0.75rem ui-monospace,
-      monospace;
-    color: var(--color-foreground-muted);
-    margin-bottom: 2rem;
-  }
-  .cards {
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .cards strong,
-  .cards span {
-    display: block;
-  }
-  .cards span {
-    margin-top: 0.7rem;
-    color: var(--color-foreground-muted);
-    line-height: 1.55;
-  }
-  .task-section {
-    padding-top: 1rem;
-  }
-  @media (max-width: 800px) {
-    .hero,
-    .shell {
-      padding: 4rem 1rem;
+<script>
+  function initProductHome() {
+    const root = document.querySelector<HTMLElement>(".ph-page");
+    if (!root || root.dataset.phInit === "true") return;
+    root.dataset.phInit = "true";
+
+    // Command switcher + copy
+    const cmdText = root.querySelector<HTMLElement>("#ph-cmd-text");
+    const cmdCopy = root.querySelector<HTMLButtonElement>("#ph-cmd-copy");
+    const cmdTabs = root.querySelectorAll<HTMLButtonElement>(".ph-cmd-tab");
+    const copyLabel = root.dataset.copyLabel ?? "Copy";
+    const copiedLabel = root.dataset.copiedLabel ?? "Copied";
+
+    cmdTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        cmdTabs.forEach(t => t.setAttribute("aria-selected", "false"));
+        tab.setAttribute("aria-selected", "true");
+        if (cmdText && tab.dataset.cmd) {
+          cmdText.textContent = tab.dataset.cmd;
+        }
+      });
+    });
+
+    cmdCopy?.addEventListener("click", async () => {
+      const text = cmdText?.textContent ?? "";
+      try {
+        await navigator.clipboard.writeText(text);
+        cmdCopy.textContent = copiedLabel;
+        cmdCopy.dataset.copied = "true";
+        window.setTimeout(() => {
+          cmdCopy.textContent = copyLabel;
+          delete cmdCopy.dataset.copied;
+        }, 1600);
+      } catch {
+        cmdCopy.textContent = copyLabel;
+      }
+    });
+
+    // SQL -> MCP showcase tabs
+    const showcaseTabs =
+      root.querySelectorAll<HTMLButtonElement>(".ph-showcase-tab");
+    const panels = root.querySelectorAll<HTMLElement>("[data-showcase-panel]");
+    showcaseTabs.forEach(tab => {
+      tab.addEventListener("click", () => {
+        const target = tab.dataset.panel;
+        showcaseTabs.forEach(t => t.setAttribute("aria-selected", "false"));
+        tab.setAttribute("aria-selected", "true");
+        panels.forEach(panel => {
+          panel.hidden = panel.dataset.showcasePanel !== target;
+        });
+      });
+    });
+
+    // Subtle cursor spotlight on Bento cards
+    root.querySelectorAll<HTMLElement>(".ph-card").forEach(card => {
+      card.addEventListener("pointermove", event => {
+        const rect = card.getBoundingClientRect();
+        card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+        card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+      });
+    });
+
+    // Soft cursor glass sheen on Hero Flow Stage (no tilting)
+    const stage = root.querySelector<HTMLElement>("#ph-stage");
+    if (stage) {
+      stage.addEventListener("pointermove", event => {
+        const rect = stage.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        stage.style.setProperty("--sx", `${(x * 100).toFixed(1)}%`);
+        stage.style.setProperty("--sy", `${(y * 100).toFixed(1)}%`);
+      });
     }
-    .hero {
-      padding-top: 6rem;
-    }
-    .steps,
-    .cards {
-      grid-template-columns: 1fr;
+
+    // Scroll reveal for below-the-fold sections
+    const reveals = root.querySelectorAll<HTMLElement>("[data-reveal]");
+    if (reveals.length > 0) {
+      const observer = new IntersectionObserver(
+        entries => {
+          entries.forEach(entry => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add("is-visible");
+              observer.unobserve(entry.target);
+            }
+          });
+        },
+        { threshold: 0.12 }
+      );
+      reveals.forEach(el => observer.observe(el));
     }
   }
-</style>
+
+  document.addEventListener("astro:page-load", initProductHome);
+  initProductHome();
+</script>

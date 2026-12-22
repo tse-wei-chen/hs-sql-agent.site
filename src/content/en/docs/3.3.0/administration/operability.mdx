@@ -1,0 +1,55 @@
+---
+title: Operability & Health
+description: Monitor execution metrics, database health probes, MCP key usage, and outbound webhook/SIEM deliveries.
+sidebar:
+  label: Operability
+  group: Admin UI Guide
+  order: 110
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**Operability answers: "Is the system healthy right now?"** It complements Audit (individual events) and external Prometheus / OTLP monitoring.
+
+<CardGrid columns={2}>
+  <DocCard title="Execution metrics" icon="P95" description="Query/DML counts, success rate, sampled latency (p50/p95), slow queries, and rate-limit rejections." />
+  <DocCard title="Database health" icon="DB" description="Latest probe status, latency, failure streak, outage start, and latest error." />
+  <DocCard title="MCP key usage" icon="KEY" description="Spot stale keys, noisy agents, or credentials hitting rate limits." />
+  <DocCard title="Outbound deliveries" icon="OUT" description="Inspect alert/SIEM webhook delivery state and retry failed records manually." />
+</CardGrid>
+
+## Two things to keep in mind
+
+- **Latency may be sampled**: Responses report sample size and whether sampling was used. Do not treat sampled `p50/p95` as an exhaustive latency distribution.
+- **Database health depends on `HEALTH_PROBE_*`**: If background probing is disabled, do not rely on this page as continuously refreshed external monitoring.
+
+## Retrying failed deliveries
+
+The delivery list defaults to the latest `100` records (category, status, attempt count, timestamps, and latest error). After fixing the network or destination issue, authorized operators can retry manually.
+
+<Callout type="warning" title="Retries can deliver duplicate events">
+Confirm the destination can tolerate duplicate or delayed delivery and that the original attempt did not already succeed before retrying.
+</Callout>
+
+<details>
+<summary><strong>Advanced reference: Database health fields and permissions</strong></summary>
+
+| Field | Meaning |
+| --- | --- |
+| `Status` | Current health state |
+| `LastCheckedAt` / `LastSuccessAt` | Latest probe and last success timestamps |
+| `LatencyMs` | Probe latency (ms) |
+| `ConsecutiveFailures` | Current failure streak |
+| `OutageStartedAt` | Start of the current outage when known |
+| `LastError` | Most recent provider/probe error |
+
+| Operation | Permission |
+| --- | --- |
+| Metrics / DB health / key usage / delivery list | `/runtime/operability` → `view` |
+| Retry delivery | `/runtime/operability` → `edit` |
+
+</details>
+
+See also: [Audit](/docs/administration/audit) · [Security Policies](/docs/administration/security-policies) · [Observability](/docs/operations/observability)

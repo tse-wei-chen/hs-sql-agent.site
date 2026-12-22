@@ -1,0 +1,52 @@
+---
+title: Audit
+description: KI-Abfragen, DML-Freigaben und Admin-Aktionen durchsuchen, zusammenfassen, sicher exportieren und per Aufbewahrungsrichtlinie verwalten.
+sidebar:
+  label: Audit
+  group: Admin-UI-Anleitung
+  order: 100
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**Das Audit-Log beantwortet: „Wer hat wann mit welchem Schlüssel auf welcher Datenbank was getan — und mit welchem Ergebnis?“** Es ergänzt Leistungsmetriken (Metrics / Traces) für Sicherheitsanalyse und Nachvollziehbarkeit.
+
+<CardGrid columns={3}>
+  <DocCard title="Suche" icon="Q" description="Nach Aktion, Ergebnis, Akteur, Zeitraum, Datenbank, MCP-Schlüssel, Tool und Stichwort filtern." />
+  <DocCard title="Sicherer Export" icon="EXP" description="CSV oder JSON (max. 100.000 Zeilen); CSV schützt automatisch vor Formelinjektion." />
+  <DocCard title="Aufbewahrung" icon="RET" description="Archive (erst archivieren, dann löschen) oder Purge (direkt löschen) — immer zuerst per Dry Run." />
+</CardGrid>
+
+## Abfragen und Export
+
+- **Gefilterte Abfrage**: `GET /api/runtime/audit` (Standard: Seite `1`, `20` Einträge pro Seite).
+- **Tageszusammenfassung**: `GET /api/runtime/audit/daily-summary` (Standard: letzte `7` Tage).
+- **Export**: `format=csv` oder `format=json`; Mengen über `100.000` Zeilen werden abgelehnt.
+
+<Callout type="info" title="Schutz vor CSV-Formelinjektion">
+CSV-Werte, die mit `=`, `+`, `-` oder `@` beginnen, erhalten beim Export ein Präfix, damit Tabellenkalkulationen sie nicht als Formel ausführen.
+</Callout>
+
+## Sicherer Aufbewahrungsablauf
+
+1. Aktive Aufbewahrungsrichtlinie prüfen (Aktivstatus, Tage, Modus, UTC-Stunde).
+2. **Immer zuerst einen Dry Run ausführen** und Stichtag sowie Trefferzahl kontrollieren.
+3. Modus bestätigen: `Archive` (vor dem Löschen in den Archivpfad schreiben) oder `Purge` (ohne Archiv löschen).
+4. Erst danach ausführen. Bei `AUDIT_RETENTION_DAYS=0` ist die automatische und manuelle Aufbewahrung deaktiviert.
+
+<details>
+<summary><strong>Erweiterte Referenz: Datensatzfelder & Berechtigungen</strong></summary>
+
+| Operation | Berechtigung |
+| --- | --- |
+| Abfrage / Zusammenfassung / Aufbewahrungsstatus | `/runtime/audit` → `view` |
+| Export als CSV / JSON | `/runtime/audit` → `export` |
+| Aufbewahrungs-Dry-Run / Ausführung | `/runtime/audit` → `edit` |
+
+Je nach Ereignistyp werden Felder aus folgenden Bereichen befüllt: Identität (`ActorType`, `ActorId`, `IpAddress`, `UserAgent`), Ereignis (`EventId`, `Action`, `Target`, `Detail`, `Result`, `CreatedAt`), Request/Session (`RequestId`, `SessionId`), SQL-Umfang (`AccessKeyId`, `DbManagementId`, `DatabaseName`, `ToolName`, `Operation`), Ausführung (`DurationMs`, `ReturnedRows`, `AffectedRows`) sowie DML/Fehler (`ApprovalStatus`, `ErrorCategory`, `Definition`).
+
+</details>
+
+Siehe auch: [Betriebszustand](/de/docs/administration/operability) · [Observability](/de/docs/operations/observability)

@@ -1,0 +1,52 @@
+---
+title: 멤버 및 역할
+description: 동료의 관리 화면 계정을 만들고 역할을 배정하며 세션을 강제 로그아웃하고 역할 삭제·변경을 안전하게 관리합니다.
+sidebar:
+  label: 멤버 및 역할
+  group: Admin 관리 화면 가이드
+  order: 120
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**이 화면은 「누가 웹 관리 화면에 로그인할 수 있는지」를 관리하며, AI용 MCP 키와는 완전히 분리되어 있습니다.**
+
+<CardGrid columns={3}>
+  <DocCard title="멤버" icon="USR" description="관리 화면 계정을 생성·활성화·비활성화하고 현재 활성 세션을 확인합니다." />
+  <DocCard title="역할" icon="ROL" description="유효한 권한 조합을 재사용 가능한 역할로 묶고 다대다(N:M) 배정을 지원합니다." />
+  <DocCard title="즉시 무효화" icon="REV" description="역할 권한이 바뀌면 영향을 받는 멤버의 인가 상태가 재로그인 없이 즉시 무효화됩니다." />
+</CardGrid>
+
+<Flow items={["멤버 생성", "역할 배정", "관리 화면 사용", "권한 조정", "필요 시 세션 폐기"]} />
+
+## 주요 작업 및 실수 방지 보호
+
+멤버를 만들 때는 유효한 `email`과 최소 `8`자 이상의 암호만 있으면 됩니다(`Username` 생략 가능, 최대 `100`자). 역할 ID를 지정하거나 전체 역할을 한 번에 배정할 수 있습니다.
+
+<Callout type="warning" title="스스로 잠기는 일을 시스템이 막아 줍니다">
+관리자는 관리 화면 엔드포인트를 통해 **자기 자신의 역할을 변경하거나, 자기 계정을 비활성화하거나, 자신을 삭제할 수 없습니다.**
+</Callout>
+
+- **보호되는 `SuperUser` 역할**: 내장 최고 권한 역할은 수정·삭제할 수 없으며, 다른 역할 이름을 `SuperUser`로 바꿀 수도 없습니다.
+- **역할 삭제 전 의존성 목록 확인**: 아직 멤버가 연결된 역할은 기본적으로 삭제가 거부됩니다. `force=true` 강제 삭제가 있더라도 해당 인원이 다른 역할로 필요한 권한을 유지하는지 먼저 확인하세요.
+- **다음 로그인 시 암호 변경 요구 / 강제 로그아웃**: 특정 멤버의 모든 세션을 한 번에 폐기하거나 다음 로그인 때 암호를 바꾸도록 강제할 수 있습니다.
+
+<details>
+<summary><strong>고급 참조: 멤버 액션 권한표</strong></summary>
+
+| 액션 | 필요 권한 | 보호 장치 |
+| --- | --- | --- |
+| 멤버 생성 | `/auth/user` → `create` | email 및 암호 검증 |
+| 멤버 목록 / 검색 | `/auth/user` → `view` | 상태, 역할, 텍스트 필터 및 페이징 지원 |
+| 역할 교체 / 활성·비활성 | `/auth/user` → `edit` | 자기 자신 수정·비활성화 불가 |
+| 전체 세션 폐기 / 다음 로그인 암호 변경 | `/auth/user` → `edit` | 인가 상태 즉시 갱신 |
+| 멤버 삭제 | `/auth/user` → `delete` | 자기 자신 삭제 불가 |
+
+배정된 역할을 수정하거나 삭제하면 영향받는 멤버의 `security version`이 증가하며 auth runtime-state cache barrier를 통해 기존 인가가 즉시 무효화됩니다.
+
+</details>
+
+함께 보기: [권한 모델](/ko/docs/administration/permissions)

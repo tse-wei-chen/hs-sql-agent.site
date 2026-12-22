@@ -1,0 +1,54 @@
+---
+title: 語意中繼資料
+description: 替資料表與欄位補上白話名稱、說明、同義詞、關聯與指標，讓 AI 查詢更準確。
+sidebar:
+  label: 幫 AI 補充欄位說明
+  group: Admin 管理介面用法
+  order: 90
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+如果資料庫裡都是 `ord_amt`、`cust_stat` 這種縮寫欄位，AI 常常會猜錯意思。**語意中繼資料**讓你在**不修改真實資料庫 Schema** 的前提下，替資料表與欄位加上中文／業務名稱、說明、同義詞、關聯與指標。
+
+<CardGrid columns={3}>
+  <DocCard title="實體（Entities）" icon="Aa" description="替資料表與欄位加上顯示名稱、說明與最多 100 個同義詞。" />
+  <DocCard title="關聯（Relationships）" icon="↔" description="告訴 AI 兩張表怎麼 JOIN（來源／目標欄位、基數與方向）。" />
+  <DocCard title="指標（Metrics）" icon="∑" description="用公式、彙總方式與篩選條件說明「已付款營收」等業務指標。" />
+</CardGrid>
+
+## AI 是怎麼看到這些說明的？
+
+當 AI 用戶端呼叫內建的探索工具時，hs-sql-agent 會自動把你填好的說明帶進去（**不需要額外新增 MCP 工具**）：
+
+- `get_tables`：附加資料表顯示名稱、說明、同義詞與該表的指標說明。
+- `get_columns`：附加欄位顯示名稱、說明、同義詞與關聯說明。
+
+<Callout type="info" title="不會擴大權限範圍">
+語意中繼資料仍遵守 MCP 金鑰的資料表白名單——**只有在白名單同時允許關聯兩端的資料表時**，該關聯說明才會提供給 AI。
+</Callout>
+
+<Callout type="warning" title="指標是說明文字，不是可執行巨集">
+指標模型中的 `Executable` 固定為 `false`。它只協助 AI 理解公式與口徑，不會變成可執行的 SQL macro，也不會繞過 SQL 編譯器或授權。
+</Callout>
+
+## 填寫建議（什麼最值得寫？）
+
+- 和實體表名／欄位名不同的**業務中文名稱**。
+- 部門常用的**縮寫與同義詞**（系統會自動去空白、不分大小寫去重）。
+- 容易搞錯的**跨表關聯**與 JOIN 鍵。
+- 容易算錯口徑的**指標定義**（例如金額單位是分還是元、要不要排除取消訂單）。
+
+切記：**不要把憑證、密碼或授權指令寫進說明欄**。
+
+<details>
+<summary><strong>進階參考：欄位結構與 Admin API 權限</strong></summary>
+
+- **實體**：`DbManagementId`、`SchemaName`、`TableName`、`ColumnName`（未填代表資料表層級）、`DisplayName`、`Description`、`Synonyms`（上限 100）。
+- **關聯**：`Name`、`SourceSchema/Table/Column`、`TargetSchema/Table/Column`、`Cardinality`（預設 `many-to-one`）、`Direction`（預設 `source-to-target`）、`Description`。
+- **指標**：`Name`、`DisplayName`、`Description`、`Formula`、`Aggregation`（預設 `custom`）、`Grain`、`Filter`、`Synonyms`、`Executable`（固定 `false`）。
+- **API 權限（`api/DbSemantic`）**：查看需 `/runtime/db-management/semantic` → `view`；新增／修改／刪除需 `edit`。
+
+</details>

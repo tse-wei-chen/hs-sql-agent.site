@@ -1,0 +1,118 @@
+---
+title: デプロイ（Docker と Kubernetes）
+description: 単体 Docker、分散 PostgreSQL/Redis 構成、設定検証と診断、ヘルスプローブ、Kubernetes デプロイ手順をまとめました。
+sidebar:
+  label: Docker デプロイ
+  group: はじめに・Docker
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+このページでは現行バージョンの正式なデプロイ手順を整理しています。初めて試す場合は先に[クイックスタート](/ja/docs/getting-started/quick-start)をご覧ください。
+
+## 1. 新規インストール（Docker Compose）
+
+### 単体構成（SQLite、既定はループバック `8080` のみ）
+
+`init-env.sh` により `appsettings.json` と、独立した署名・暗号鍵 5 個を含む `.env`（権限 `600`）が作成されます。
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+互換性のある公式公開イメージを使う場合は、`HSSQLAGENT_IMAGE` を設定して `-f docker-compose.build.yml` を省略します。
+
+### 分散構成（PostgreSQL + 単一 Redis）
+
+`appsettings.distributed.json` と `.env.distributed`（PostgreSQL パスワードを含む秘密情報 6 個）が生成され、`DmlApprovalStore` を含む 6 つの Redis 機能を明示的に選択します。
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+<Callout type="warning" title="単一ホスト向け参考構成の制約">
+PostgreSQL と Redis はホストにポートを公開しません。隔離ネットワーク内の Redis は既定でパスワードなしです。外部・共有ネットワークでは認証と TLS を設定してください。これは HA や複数レプリカの保証ではなく、単体構成と同時起動しないでください。
+</Callout>
+
+### デモ環境（ポート `8081`）
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## 2. 設定検証と起動後診断
+
+```bash
+# 起動前の設定検証（依存先への接続・移行・リソース作成なし）
+docker compose run --rm --no-deps hs-sql-agent config validate
+
+# 起動後の疎通診断（管理 DB に SELECT 1、Redis に PING）
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+終了コード：`0` 成功、`1` 失敗、`2` 使用法の誤り。分散構成では起動時と同じ Compose オプションを指定してください。
+
+<details>
+<summary><strong>注意：config doctor の検証範囲</strong></summary>
+
+`config doctor` は SQLite ファイルが存在しない場合に失敗し、新規作成しません。完全なスキーマ、対象 SQL、承認結果、SMTP、OIDC、外部経路の正常性までは保証しません。
+
+</details>
+
+## 3. 非 root 実行と本番トランスポート
+
+- **UID/GID `1654:1654`**：イメージは非 root で動作します。SQLite WAL/SHM、監査、Data Protection 鍵リングなどアプリ所有のパスだけを準備し、**分散データ全体の再帰的 `chown` や鍵の再生成は禁止**です。旧 MFA 用にホスト/root ホームの鍵リングと discriminator を保持してください。
+- **HTTPS / TLS**：外部公開時は `Authentication:AllowLoopbackHttp=false` とし、ミドルウェアの前に HTTPS と信頼済み転送を構成します。保護対象の Admin REST、MCP、ホストセッション、OIDC コールバックは HTTP をリダイレクトせず `403` で拒否します。
+- **DB・Redis TLS**：`AdminDatabase:RequireTls` は PostgreSQL `VerifyFull`（Unix ソケット/GSS なし）を要求し、`RequireRedisTls` は有効な 6 種の Redis 利用機能を検査します。
+- **外部 URL**：`AllowedHosts`、`/mcp` を含む `Mcp.PublicEndpoint`、`PasswordReset.BaseUrl` を設定し、対象 DB は最小権限アカウントを使用してください。
+
+## 4. ヘルスプローブと停止猶予
+
+| エンドポイント | 説明 |
+| --- | --- |
+| `GET /health/live` | HTTP が応答可能なら依存先に関係なく `200` を返す |
+| `GET /health/ready` | 初期化済み管理 DB と選択済み Redis の確認成功後に `200`、それ以外（期限切れ・停止中を含む）は `503`（バックグラウンド確認は 10 秒ごと、25 秒で失効） |
+
+ホストの停止猶予は 45 秒、Compose / Kubernetes は 60 秒です。保守前に新規作業を止め、承認と不確定な実行結果を照合してください。
+
+<details>
+<summary><strong>高度なデプロイ：Kubernetes マニフェスト</strong></summary>
+
+単一レプリカ、`Recreate`、PVC、ConfigMap、読み取り専用 Secret、UID/GID `1654`、読み取り専用ルート、ネイティブプローブを使用する参考構成です。
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+適用前に `deploy/kubernetes/deployment.yaml` のイメージのプレースホルダーを互換性のある公式 GHCR イメージに置き換えてください（ダイジェスト固定を推奨）。
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+プローブ用に `AllowedHosts` に `localhost` を残します。移行とセッション経路を別途検証するまでスケールやローリング更新を行わないでください。PVC と鍵は一緒に保全します。
+
+</details>
+
+<CardGrid columns={2}>
+  <DocCard title="設定リファレンス" icon="CFG" href="/ja/docs/operations/configuration" description="すべての環境変数と詳細構成の説明。" />
+  <DocCard title="分散デプロイ" icon="NET" href="/ja/docs/operations/distributed-deployment" description="複数サービス間の共有状態と調整について。" />
+</CardGrid>
+
+参考：[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [アップグレードガイド](/ja/docs/reference/upgrade-guide)

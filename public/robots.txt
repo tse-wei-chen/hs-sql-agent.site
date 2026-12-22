@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
 
+# LLM & AI crawler index files
+# https://sql-agent.net/llms.txt
+# https://sql-agent.net/llms-full.txt
+
 Sitemap: https://sql-agent.net/sitemap-index.xml

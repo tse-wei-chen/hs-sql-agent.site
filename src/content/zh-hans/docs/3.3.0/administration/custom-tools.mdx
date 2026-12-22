@@ -1,0 +1,34 @@
+---
+title: 自定义工具（Custom Tools）
+description: 把你已经验证过的 SQL 模板发布成具名 AI 工具，让 AI 只要带参数就能稳定查数据。
+sidebar:
+  label: 把 SQL 做成 AI 工具
+  group: Admin 管理界面用法
+  order: 80
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+如果团队每天都会问同样的问题（例如“查某位客户的订单”或“统计上个月退货金额”），**不要让 AI 每次都重新猜 SQL**。直接用 **Custom Tools** 把写好的 SQL 包成工具，AI 只需要传参数就能调用，又快又准。
+
+<Flow items={["编写 SQL 模板", "声明参数", "测试草稿", "发布上线", "勾选进 MCP 密钥"]} />
+
+## 两种工具类型
+
+<CardGrid columns={2}>
+  <DocCard title="Query（查询工具）" icon="SQL" description="最常用。返回结构化的查询结果行，同样受限于表白名单与查询安全策略。" />
+  <DocCard title="DML（变更工具）" icon="DML" description="用于受控的数据修改，执行时会走和内置 execute_dml_sql 完全相同的预览与人工审批流程。" />
+</CardGrid>
+
+## 使用方式与好处
+
+1. **草稿与发布分离**：还没测试完的 SQL 可以先存成草稿。**只有按下发布后，AI 客户端才看得到这个工具**。
+2. **不会绕过安全限制**：自定义工具一样会经过权限检查、表白名单、速率限制与 SQL 验证，每次调用也都会写入审计记录。
+3. **精准授权**：发布后，你可以到 [MCP 密钥](/zh-hans/docs/administration/mcp-keys) 把这个具名工具加进允许清单，甚至可以只开放自定义工具、完全不让 AI 自由下原始 SQL。
+
+<Callout type="tip" title="不知道怎么开始？">
+先选一个团队最常查的报表 SQL，换上参数后测试发布，再挂到只读 MCP 密钥上用 Claude 或 Cursor 试问一次，马上就能体会到“回答稳定度”的差别。
+</Callout>

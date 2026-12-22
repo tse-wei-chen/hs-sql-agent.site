@@ -1,0 +1,52 @@
+---
+title: Qu’est-ce que c’est ? (Présentation)
+description: Comprendre en 1 minute comment hs-sql-agent permet à l’IA d’interroger vos bases en toute sécurité, sans risque de suppression accidentelle.
+sidebar:
+  label: Présentation
+  group: Démarrer & Docker
+  order: 10
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**hs-sql-agent est un « garde-fou de sécurité » placé entre l’IA et vos bases de données.**
+
+Connectez directement Claude, Cursor, VS Code ou d’autres outils IA à **PostgreSQL, MySQL, SQL Server, Oracle, SQLite ou Firebird** pour interroger vos données et préparer des rapports, tout en garantissant que chaque requête reste dans le périmètre que vous avez défini.
+
+<Callout type="tip" title="Inutile de maîtriser une architecture complexe">
+Par défaut, les clés délivrées à l’IA sont **en lecture seule** et vous choisissez précisément **quelles tables sont visibles**. Pour commencer tout de suite, suivez simplement le [Démarrage rapide](/fr/docs/getting-started/quick-start).
+</Callout>
+
+## Ce que vous pouvez faire avec
+
+<CardGrid columns={3}>
+  <DocCard title="Interroger vos vraies données" icon="SQL" description="Posez des questions en langage naturel sur vos ventes, commandes ou anomalies sans écrire chaque requête vous-même." />
+  <DocCard title="Transformer vos requêtes en outils" icon="TOOL" description="Préparez un modèle SQL une fois ; l’IA passe ensuite les paramètres et répond plus fiablement sans deviner la syntaxe." />
+  <DocCard title="Contrôler qui lit et qui modifie" icon="LOCK" description="Chaque clé limite ses tables et ses outils. Toute modification de données exige un aperçu et une approbation humaine." />
+</CardGrid>
+
+## Trois modes d’utilisation, choisissez le plus simple
+
+| Votre situation | Approche recommandée |
+| --- | --- |
+| **Le plus simple et le plus rapide** (recommandé pour débuter) | Lancer un service autonome avec **Docker Compose** et l’interface Admin complète |
+| **Vous avez déjà une application .NET** | Installer `HsSqlAgent.Hosting`, avec le même contrat de configuration que l’image Docker |
+| **Vous voulez personnaliser l’auth, les droits ou l’approbation** | Utiliser `HsSqlAgent.Server` et assembler uniquement les modules nécessaires |
+
+## Pourquoi ne pas donner un compte SQL directement à l’IA ?
+
+Un modèle IA peut mal interpréter une consigne ou produire un SQL dangereux. hs-sql-agent garde le contrôle côté serveur :
+
+- **L’IA ne peut pas contourner les limites** : chaque requête passe par la vérification des permissions, la liste blanche de tables et la validation syntaxique ; tout cas incertain est refusé (fail closed).
+- **Lecture seule par défaut** : une nouvelle clé n’obtient que 4 outils de lecture/découverte, sans aucun droit d’écriture.
+- **Modifier des données ? Validation humaine obligatoire** : avec Safe DML, le serveur prévisualise l’impact et attend une approbation explicite avant d’exécuter la transaction.
+- **Traçabilité complète** : chaque appel et chaque approbation sont consignés dans l’audit pour savoir qui a fait quoi.
+
+## Pour continuer
+
+<CardGrid columns={2}>
+  <DocCard title="Démarrage rapide en 5 min" icon="GO" href="/fr/docs/getting-started/quick-start" description="Démarrer avec Docker, ouvrir l’Admin UI et créer votre première clé MCP en lecture seule." />
+  <DocCard title="Connecter un client IA" icon="MCP" href="/fr/docs/mcp/client-onboarding" description="Copier la configuration prête à l’emploi dans Claude Desktop, Cursor ou VS Code." />
+</CardGrid>

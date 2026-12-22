@@ -1,0 +1,52 @@
+---
+title: Audit
+description: Query, summarize, export, and apply retention to every AI query, approval, and admin action record.
+sidebar:
+  label: Audit
+  group: Admin UI Guide
+  order: 100
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**Audit records answer: "Who did what, when, with which key, against which database, and with what result?"** They complement runtime telemetry (Metrics / Traces) for security tracking and incident review.
+
+<CardGrid columns={3}>
+  <DocCard title="Search" icon="Q" description="Filter by action, result, actor, time range, database, MCP key, tool, and keyword." />
+  <DocCard title="Safe export" icon="EXP" description="Export CSV or JSON (max 100,000 rows per export); CSV guards against formula injection." />
+  <DocCard title="Retention" icon="RET" description="Supports Archive (write before delete) and Purge (delete directly). Always dry-run first." />
+</CardGrid>
+
+## Common queries and exports
+
+- **Filtered search**: `GET /api/runtime/audit` (default page `1`, `20` records per page).
+- **Daily summary**: `GET /api/runtime/audit/daily-summary` (default last 7 days, ideal for spotting broad changes).
+- **Export**: pass `format=csv` or `format=json`; sets over `100,000` rows are rejected.
+
+<Callout type="info" title="CSV formula-injection protection">
+Values starting with `=`, `+`, `-`, or `@` are prefixed before CSV export to reduce formula-injection risk when opened in spreadsheet software.
+</Callout>
+
+## Retention workflow (safe path)
+
+1. Inspect the active retention policy (enabled state, day count, mode, and scheduled UTC hour).
+2. **Always run dry-run first** to review the cutoff and matching row count.
+3. Confirm the mode: `Archive` (write expired records to the configured archive path before deleting) or `Purge` (delete without archiving).
+4. Execute retention only after review. If `AUDIT_RETENTION_DAYS=0`, automatic retention is disabled and manual execution is rejected.
+
+<details>
+<summary><strong>Advanced reference: Record fields and permissions</strong></summary>
+
+| Operation | Permission |
+| --- | --- |
+| Query / summary / retention status | `/runtime/audit` → `view` |
+| Export CSV or JSON | `/runtime/audit` → `export` |
+| Retention dry-run / execute | `/runtime/audit` → `edit` |
+
+Fields vary by event type and cover identity (`ActorType`, `ActorId`, `IpAddress`, `UserAgent`), event (`EventId`, `Action`, `Target`, `Detail`, `Result`, `CreatedAt`), tracking (`RequestId`, `SessionId`), SQL scope (`AccessKeyId`, `DbManagementId`, `DatabaseName`, `ToolName`, `Operation`), execution (`DurationMs`, `ReturnedRows`, `AffectedRows`), and DML/error details (`ApprovalStatus`, `ErrorCategory`, `Definition`).
+
+</details>
+
+See also: [Operability](/docs/administration/operability) · [Observability](/docs/operations/observability)

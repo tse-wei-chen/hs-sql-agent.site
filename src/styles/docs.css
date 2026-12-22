@@ -21,7 +21,80 @@
 }
 
 .doc-sidebar-group + .doc-sidebar-group {
-  margin-top: 1.5rem;
+  margin-top: 0.75rem;
+}
+
+.doc-tier-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0.2rem 0 0.75rem;
+  padding: 0 0.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+}
+
+.doc-tier-label::before {
+  content: "";
+  width: 0.36rem;
+  height: 0.36rem;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.doc-tier-label-advanced {
+  margin-top: 1.65rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted-foreground);
+}
+
+.doc-tier-label-advanced::before {
+  background: var(--muted-foreground);
+}
+
+.doc-sidebar-details > summary {
+  list-style: none;
+}
+
+.doc-sidebar-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc-sidebar-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.42rem 0.5rem;
+  border-radius: 0.5rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--foreground);
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.doc-sidebar-summary:hover {
+  background: color-mix(in oklab, var(--muted) 75%, transparent);
+}
+
+.doc-sidebar-chevron {
+  display: inline-block;
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--muted-foreground);
+  transition: transform 0.18s ease;
+}
+
+.doc-sidebar-details[open] > .doc-sidebar-summary .doc-sidebar-chevron {
+  transform: rotate(90deg);
+  color: var(--primary);
 }
 
 .doc-sidebar-title {
@@ -62,14 +135,14 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  margin-bottom: 3.2rem;
-  border: 1px solid color-mix(in oklab, var(--border) 70%, transparent);
+  margin-bottom: 3rem;
+  border: 1px solid var(--border);
   border-radius: 1.25rem;
   background:
-    linear-gradient(135deg, color-mix(in oklab, var(--card) 92%, transparent), color-mix(in oklab, var(--background) 98%, transparent));
+    linear-gradient(145deg, color-mix(in oklab, var(--card) 92%, transparent), color-mix(in oklab, var(--background) 96%, transparent));
   box-shadow:
-    0 1.5rem 5rem color-mix(in oklab, var(--foreground) 4%, transparent),
-    inset 0 1px color-mix(in oklab, white 8%, transparent);
+    0 1.25rem 3.5rem color-mix(in oklab, black 18%, transparent),
+    inset 0 1px color-mix(in oklab, white 6%, transparent);
 }
 
 .doc-hero::before {
@@ -86,17 +159,119 @@
 
 .doc-hero::after {
   position: absolute;
-  inset: -30% -10% auto auto;
+  inset: -35% -8% auto auto;
   z-index: -1;
-  width: 24rem;
-  height: 24rem;
+  width: 26rem;
+  height: 26rem;
   border-radius: 50%;
   content: "";
-  background: color-mix(in oklab, var(--primary) 12%, transparent);
-  filter: blur(70px);
+  background: radial-gradient(
+    circle,
+    oklch(0.69 0.21 44 / 0.24),
+    oklch(0.79 0.17 68 / 0.08) 52%,
+    transparent 72%
+  );
+  filter: blur(55px);
+}
+
+/* Static subtle ember circuit accent bar along bottom of DocHero */
+.doc-hero-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  mask-image: linear-gradient(to left, black 35%, transparent 96%);
+}
+
+.doc-hero-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0.92;
+}
+
+.doc-reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  height: 2px;
+  pointer-events: none;
+  background: transparent;
+}
+
+.doc-reading-progress-bar {
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: linear-gradient(
+    90deg,
+    oklch(0.58 0.21 29),
+    oklch(0.69 0.21 44),
+    oklch(0.81 0.16 70)
+  );
+  box-shadow: 0 0 10px oklch(0.69 0.21 44 / 0.65);
+}
+
+.doc-hero-circuit {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    oklch(0.62 0.2 32 / 0.65) 28%,
+    oklch(0.78 0.17 65 / 0.78) 50%,
+    oklch(0.62 0.2 32 / 0.65) 72%,
+    transparent 100%
+  );
+  opacity: 0.75;
+}
+
+.doc-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+  margin-top: 1.35rem;
+}
+
+.doc-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.42rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--background) 80%, transparent);
+  color: var(--muted-foreground);
+  font-size: 0.76rem;
+  font-weight: 600;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.doc-action-btn:hover {
+  border-color: color-mix(in oklab, oklch(0.69 0.21 44) 55%, var(--border));
+  color: var(--foreground);
+}
+
+.doc-action-btn-primary {
+  border-color: color-mix(in oklab, oklch(0.69 0.21 44) 38%, var(--border));
+  background: oklch(0.69 0.21 44 / 0.09);
+  color: var(--foreground);
+}
+
+.doc-action-btn[data-copied="true"] {
+  border-color: oklch(0.69 0.21 44);
+  color: oklch(0.69 0.21 44);
 }
 
 .doc-hero-copy {
+  position: relative;
+  z-index: 1;
   padding: clamp(1.6rem, 3vw, 2.5rem);
 }
 
@@ -197,7 +372,7 @@
 
 .doc-svg-mono {
   fill: color-mix(in oklab, var(--foreground) 84%, var(--muted-foreground));
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 10px;
 }
 
@@ -507,7 +682,7 @@
   align-items: center;
   gap: .45rem;
   color: var(--muted-foreground);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: .68rem;
   font-weight: 750;
   letter-spacing: .06em;

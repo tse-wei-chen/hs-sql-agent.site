@@ -1,0 +1,52 @@
+---
+title: 成員與角色
+description: 替同事開後台帳號、分配角色、強制登出工作階段，以及安全管理角色的刪除與變更。
+sidebar:
+  label: 成員與角色
+  group: Admin 管理介面用法
+  order: 120
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**這裡管理的是「誰能登入網頁後台」，跟給 AI 用的 MCP 金鑰完全分開。**
+
+<CardGrid columns={3}>
+  <DocCard title="成員" icon="USR" description="建立後台帳號、啟用／停用，並查看目前有效的工作階段。" />
+  <DocCard title="角色" icon="ROL" description="把合法的權限組合打包成可重用的角色，支援多對多指派。" />
+  <DocCard title="即時失效" icon="REV" description="角色權限一改，受影響成員的授權狀態會立刻失效，不必等重登。" />
+</CardGrid>
+
+<Flow items={["建立成員", "指派角色", "操作管理介面", "調整權限", "需要時撤銷工作階段"]} />
+
+## 常用操作與防呆保護
+
+建立成員只需填入有效 `email` 與至少 `8` 字元的密碼（`Username` 可省略，上限 `100` 字元），可同時指定角色 ID 或指派所有角色。
+
+<Callout type="warning" title="系統防止你把自己鎖在門外">
+管理員**不能**透過後台管理端點修改自己的角色、停用自己的帳號，或刪除自己。
+</Callout>
+
+- **受保護的 `SuperUser` 角色**：內建最高權限角色不能修改或刪除，也不能把其他角色改名成 `SuperUser`。
+- **刪除角色前必先看相依清單**：如果還有成員綁著這個角色，預設刪除會被拒絕。雖然有 `force=true` 強制刪除，請務必先確認這些人透過其他角色仍保有必要權限。
+- **要求下次登入改密碼／強制登出**：支援一鍵撤銷指定成員的所有工作階段，或強制對方下次登入時變更密碼。
+
+<details>
+<summary><strong>進階參考：成員動作權限表</strong></summary>
+
+| 動作 | 所需權限 | 保護機制 |
+| --- | --- | --- |
+| 建立成員 | `/auth/user` → `create` | 驗證 email 與密碼 |
+| 列出 / 搜尋成員 | `/auth/user` → `view` | 支援狀態、角色、文字篩選與分頁 |
+| 取代角色 / 啟用停用 | `/auth/user` → `edit` | 不可修改或停用自己 |
+| 撤銷全部工作階段 / 下次改密碼 | `/auth/user` → `edit` | 立即更新授權狀態 |
+| 刪除成員 | `/auth/user` → `delete` | 不可刪除自己 |
+
+修改或刪除已指派的角色時，系統會遞增受影響成員的 `security version`，並透過 auth runtime-state cache barrier 讓舊授權立即失效。
+
+</details>
+
+另見：[權限模型](/zh-hant/docs/administration/permissions)

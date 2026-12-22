@@ -1,315 +1,582 @@
+/* Ember-orange Vite-inspired visual system for all non-docs marketing & section pages. */
+
 .marketing-page {
+  --ember: oklch(0.69 0.21 44);
+  --ember-deep: oklch(0.58 0.21 29);
+  --amber: oklch(0.81 0.16 70);
+  --ember-glow: oklch(0.69 0.21 44 / 0.28);
+  --ember-soft: oklch(0.69 0.21 44 / 0.11);
+  --mk-surface: color-mix(in oklab, var(--card) 82%, transparent);
   overflow: clip;
 }
+
+:root[data-theme="light"] .marketing-page {
+  --ember: oklch(0.6 0.2 40);
+  --ember-deep: oklch(0.52 0.2 28);
+  --amber: oklch(0.68 0.17 58);
+  --ember-glow: oklch(0.62 0.2 40 / 0.22);
+  --ember-soft: oklch(0.62 0.2 40 / 0.08);
+}
+
+/* ---------- Hero ---------- */
 .marketing-hero {
   position: relative;
   isolation: isolate;
-  border-bottom: 1px solid color-mix(in oklab, var(--border) 45%, transparent);
-  background:
-    radial-gradient(
-      circle at 78% 22%,
-      color-mix(in oklab, var(--info) 18%, transparent),
-      transparent 28rem
-    ),
-    radial-gradient(
-      circle at 22% 10%,
-      color-mix(in oklab, var(--primary) 16%, transparent),
-      transparent 32rem
-    );
+  border-bottom: 1px solid var(--border);
+  overflow: hidden;
 }
+
+.marketing-hero::before {
+  position: absolute;
+  top: -12rem;
+  left: 50%;
+  z-index: -2;
+  width: min(72rem, 130vw);
+  height: 38rem;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  content: "";
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 45% 52% at 62% 45%, oklch(0.69 0.21 44 / 0.30), transparent 70%),
+    radial-gradient(ellipse 35% 42% at 28% 52%, oklch(0.79 0.17 68 / 0.20), transparent 72%),
+    radial-gradient(ellipse 30% 38% at 78% 60%, oklch(0.56 0.22 25 / 0.20), transparent 72%);
+  filter: blur(60px);
+  animation: mk-aurora 9s ease-in-out infinite alternate;
+}
+
+:root[data-theme="light"] .marketing-hero::before {
+  opacity: 0.55;
+}
+
 .marketing-hero::after {
   position: absolute;
   inset: 0;
   z-index: -1;
   content: "";
+  pointer-events: none;
   background-image:
-    linear-gradient(
-      color-mix(in oklab, var(--border) 14%, transparent) 1px,
-      transparent 1px
-    ),
-    linear-gradient(
-      90deg,
-      color-mix(in oklab, var(--border) 14%, transparent) 1px,
-      transparent 1px
-    );
-  background-size: 48px 48px;
-  mask-image: linear-gradient(to bottom, black, transparent 90%);
+    linear-gradient(color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--foreground) 5%, transparent) 1px, transparent 1px);
+  background-size: 52px 52px;
+  mask-image: radial-gradient(ellipse 80% 75% at 50% 30%, black 22%, transparent 82%);
 }
+
+@keyframes mk-aurora {
+  0% { transform: translateX(-50%) scale(1); opacity: 0.9; }
+  100% { transform: translateX(-50%) scale(1.06) translateY(8px); opacity: 1; }
+}
+
 .marketing-shell {
-  width: min(100% - 2rem, 96rem);
+  width: min(100% - 2rem, 1180px);
   margin-inline: auto;
 }
+
 .marketing-hero-grid {
   display: grid;
   align-items: center;
-  gap: 4rem;
-  min-height: 38rem;
-  padding-block: 5rem;
+  gap: 3.5rem;
+  min-height: 35rem;
+  padding-block: 4.5rem 5rem;
 }
+
 .marketing-breadcrumb {
-  display: flex;
-  gap: 0.55rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--card) 65%, transparent);
+  backdrop-filter: blur(8px);
   color: var(--muted-foreground);
-  font-size: 0.75rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
 }
+
 .marketing-breadcrumb a {
   color: inherit;
   text-decoration: none;
+  transition: color 0.16s ease;
 }
+
 .marketing-breadcrumb a:hover {
-  color: var(--primary);
+  color: var(--ember);
 }
+
 .marketing-eyebrow {
-  margin-top: 2rem;
-  color: var(--primary);
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
+  margin-top: 1.65rem;
+  color: var(--ember);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
+
 .marketing-hero h1 {
-  max-width: 12ch;
-  margin-top: 0.9rem;
-  font-size: clamp(3rem, 6.5vw, 6.3rem);
-  font-weight: 760;
-  letter-spacing: -0.06em;
-  line-height: 0.96;
+  max-width: 14ch;
+  margin-top: 0.85rem;
+  font-size: clamp(2.65rem, 5.8vw, 4.9rem);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
   text-wrap: balance;
+  background: linear-gradient(125deg, var(--foreground) 25%, var(--ember) 78%, var(--amber) 110%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
+
 .marketing-lead {
-  max-width: 44rem;
-  margin-top: 1.5rem;
+  max-width: 42rem;
+  margin-top: 1.35rem;
   color: var(--muted-foreground);
-  font-size: clamp(1.05rem, 2vw, 1.22rem);
-  line-height: 1.75;
+  font-size: clamp(1.02rem, 1.8vw, 1.18rem);
+  line-height: 1.72;
 }
+
 .marketing-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: 0.8rem;
   margin-top: 2rem;
 }
+
 .marketing-button {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
-  padding: 0.78rem 1.05rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--card) 72%, transparent);
+  backdrop-filter: blur(8px);
+  padding: 0.75rem 1.35rem;
   color: var(--foreground);
-  font-size: 0.9rem;
-  font-weight: 750;
+  font-size: 0.92rem;
+  font-weight: 600;
   text-decoration: none;
-  transition:
-    transform 0.18s ease,
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.2s ease;
 }
+
 .marketing-button:hover {
   transform: translateY(-2px);
-  border-color: var(--info);
+  border-color: color-mix(in oklab, var(--ember) 55%, var(--border));
 }
+
 .marketing-button-primary {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: var(--primary-foreground);
-  box-shadow: 0 1rem 3rem color-mix(in oklab, var(--primary) 18%, transparent);
+  border-color: transparent;
+  background: linear-gradient(135deg, var(--ember-deep), var(--ember) 60%, oklch(0.74 0.18 55));
+  color: #fff;
+  box-shadow:
+    0 10px 28px -10px var(--ember-glow),
+    inset 0 1px 0 oklch(1 0 0 / 0.26);
 }
+
+.marketing-button-primary:hover {
+  box-shadow:
+    0 16px 36px -10px oklch(0.69 0.21 44 / 0.52),
+    inset 0 1px 0 oklch(1 0 0 / 0.34);
+}
+
+/* ---------- 3D Glowing Orbit Stage ---------- */
+.marketing-orbit-wrap {
+  perspective: 1100px;
+}
+
 .marketing-orbit {
   position: relative;
-  width: min(30rem, 75vw);
+  width: min(26rem, 74vw);
   aspect-ratio: 1;
   margin-inline: auto;
-  border: 1px solid color-mix(in oklab, var(--border) 35%, transparent);
+  border: 1px solid color-mix(in oklab, var(--ember) 28%, var(--border));
   border-radius: 999px;
-  animation: marketing-spin 28s linear infinite;
+  background: radial-gradient(circle at 50% 50%, oklch(0.69 0.21 44 / 0.10), transparent 62%);
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.2s ease-out;
+  box-shadow:
+    0 0 80px -30px var(--ember-glow),
+    inset 0 0 50px -25px var(--ember-glow);
 }
+
+.marketing-orbit-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  animation: marketing-spin 26s linear infinite;
+}
+
 .marketing-orbit::before,
 .marketing-orbit::after {
   position: absolute;
   inset: 17%;
-  border: 1px solid color-mix(in oklab, var(--border) 32%, transparent);
+  border: 1px dashed color-mix(in oklab, var(--ember) 28%, var(--border));
   border-radius: 999px;
   content: "";
 }
+
 .marketing-orbit::after {
   inset: 34%;
+  border-style: solid;
+  border-color: color-mix(in oklab, var(--amber) 30%, var(--border));
 }
+
 .marketing-orbit-core {
   position: absolute;
   inset: 50% auto auto 50%;
   display: grid;
-  width: 6rem;
+  width: 6.4rem;
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid var(--primary);
-  background: var(--background);
-  color: var(--primary);
-  font-size: 0.95rem;
-  font-weight: 850;
+  border: 1px solid color-mix(in oklab, var(--ember) 72%, var(--border));
+  border-radius: 22px;
+  background:
+    radial-gradient(circle at 50% 20%, oklch(0.75 0.19 52 / 0.28), transparent 70%),
+    color-mix(in oklab, var(--background) 92%, transparent);
+  color: var(--ember);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
   text-align: center;
-  transform: translate(-50%, -50%) rotate(0deg);
-  box-shadow: 0 0 3rem color-mix(in oklab, var(--primary) 22%, transparent);
+  padding: 0.5rem;
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow:
+    0 0 42px -6px var(--ember-glow),
+    inset 0 1px 0 oklch(1 0 0 / 0.18);
 }
-.marketing-orbit-dml .marketing-orbit-core {
-  border-color: var(--secondary);
-  color: var(--secondary);
-  box-shadow: 0 0 3rem color-mix(in oklab, var(--secondary) 24%, transparent);
+
+.marketing-orbit-core > span {
+  transform: rotate(-45deg);
 }
-.marketing-orbit-integration .marketing-orbit-core {
-  border-color: var(--info);
-  color: var(--info);
-  box-shadow: 0 0 3rem color-mix(in oklab, var(--info) 24%, transparent);
-}
+
 .orbit-node {
   position: absolute;
-  border: 1px solid color-mix(in oklab, var(--border) 52%, transparent);
-  background: color-mix(in oklab, var(--card) 88%, transparent);
-  padding: 0.5rem 0.7rem;
+  border: 1px solid color-mix(in oklab, var(--ember) 34%, var(--border));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--card) 90%, transparent);
+  padding: 0.42rem 0.8rem;
+  font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 750;
-  backdrop-filter: blur(10px);
-  animation: marketing-counterspin 28s linear infinite;
+  font-weight: 600;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 26px -12px oklch(0 0 0 / 0.45);
+  animation: marketing-counterspin 26s linear infinite;
 }
-.orbit-node-a {
-  top: 4%;
-  left: 48%;
-}
-.orbit-node-b {
-  top: 48%;
-  right: -7%;
-}
-.orbit-node-c {
-  bottom: 3%;
-  left: 41%;
-}
-.orbit-node-d {
-  top: 45%;
-  left: -8%;
-}
+
+.orbit-node-a { top: 2%; left: 43%; }
+.orbit-node-b { top: 46%; right: -6%; }
+.orbit-node-c { bottom: 2%; left: 39%; }
+.orbit-node-d { top: 46%; left: -6%; }
+
+/* ---------- Highlights Bento Grid w/ Spotlight ---------- */
 .marketing-highlights {
   display: grid;
-  gap: 1px;
-  margin-top: -1px;
-  border: 1px solid color-mix(in oklab, var(--border) 40%, transparent);
-  background: color-mix(in oklab, var(--border) 25%, transparent);
+  gap: 1rem;
+  margin-top: 2.5rem;
 }
+
 .marketing-highlights article {
-  background: var(--background);
-  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--mk-surface);
+  padding: 1.55rem;
+  transition: transform 0.2s ease, border-color 0.2s ease;
 }
+
+.marketing-highlights article::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    oklch(0.69 0.21 44 / 0.14),
+    transparent 62%
+  );
+}
+
+.marketing-highlights article:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in oklab, var(--ember) 48%, var(--border));
+}
+
+.marketing-highlights article:hover::before {
+  opacity: 1;
+}
+
 .marketing-highlights article > span {
-  color: var(--primary);
-  font-size: 0.67rem;
-  font-weight: 800;
+  color: var(--ember);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
   letter-spacing: 0.1em;
 }
+
 .marketing-highlights h2 {
-  margin-top: 2rem;
-  font-size: 1.05rem;
-  font-weight: 750;
+  margin-top: 1.5rem;
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
+
 .marketing-highlights p {
   margin-top: 0.5rem;
   color: var(--muted-foreground);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   line-height: 1.65;
 }
+
+/* ---------- Section Index Bento Cards (/features, /databases, /integrations) ---------- */
+.marketing-index-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .marketing-index-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .marketing-index-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.marketing-index-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--mk-surface);
+  padding: 1.65rem;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+}
+
+.marketing-index-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.28s ease;
+  background: radial-gradient(
+    380px circle at var(--mx, 50%) var(--my, 50%),
+    oklch(0.69 0.21 44 / 0.15),
+    transparent 62%
+  );
+}
+
+.marketing-index-card:hover {
+  transform: translateY(-3px);
+  border-color: color-mix(in oklab, var(--ember) 52%, var(--border));
+  box-shadow: 0 20px 44px -26px var(--ember-glow);
+}
+
+.marketing-index-card:hover::before {
+  opacity: 1;
+}
+
+.marketing-index-card-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ember);
+}
+
+.marketing-index-card h2 {
+  margin-top: 1.5rem;
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  transition: color 0.16s ease;
+}
+
+.marketing-index-card:hover h2 {
+  color: var(--ember);
+}
+
+.marketing-index-card p {
+  margin-top: 0.6rem;
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--muted-foreground);
+}
+
+.marketing-index-card-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 1.5rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--ember);
+}
+
+/* ---------- Main Content + Related Sidebar ---------- */
 .marketing-content-grid {
   display: grid;
   min-width: 0;
-  gap: 4rem;
-  padding-block: 6rem 8rem;
+  gap: 3.5rem;
+  padding-block: 4.5rem 7rem;
 }
+
 .marketing-content-grid > * {
   min-width: 0;
 }
+
 .marketing-prose {
   width: 100%;
   min-width: 0;
   max-width: 50rem;
 }
+
 .marketing-copy-section {
   min-width: 0;
 }
+
 .marketing-copy-section + .marketing-copy-section {
-  margin-top: 4rem;
+  margin-top: 3.5rem;
 }
+
 .marketing-copy-section > h2 {
   text-wrap: balance;
 }
+
 .marketing-code {
   width: 100%;
   min-width: 0;
   max-width: 100%;
   margin-top: 1.5rem;
   overflow: hidden;
-  border: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
-  background: color-mix(in oklab, var(--card) 82%, var(--background));
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--card) 85%, var(--background));
+  box-shadow: 0 18px 42px -28px oklch(0 0 0 / 0.45);
 }
+
 .marketing-code-label {
-  border-bottom: 1px solid color-mix(in oklab, var(--border) 55%, transparent);
-  padding: 0.6rem 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+  padding: 0.6rem 0.95rem;
+  background: color-mix(in oklab, var(--muted) 40%, transparent);
   color: var(--muted-foreground);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+
+.marketing-code-label::before {
+  content: "";
+  width: 0.42rem;
+  height: 0.42rem;
+  border-radius: 999px;
+  background: var(--ember);
+  box-shadow: 0.65rem 0 var(--amber), 1.3rem 0 color-mix(in oklab, var(--foreground) 24%, transparent);
+  margin-right: 1.2rem;
+}
+
 .marketing-code-scroll {
   width: 100%;
   max-width: 100%;
   margin: 0;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  padding: 1rem;
+  padding: 1rem 1.15rem;
   background: transparent;
   -webkit-overflow-scrolling: touch;
 }
+
 .marketing-code code {
   display: block;
   width: max-content;
   min-width: 100%;
+  font-family: var(--font-mono);
   font-size: 0.82rem;
 }
+
 .marketing-related {
   position: sticky;
   top: 6rem;
-  border-left: 1px solid var(--border);
-  padding-left: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--mk-surface);
+  padding: 1.2rem 1.15rem;
+  backdrop-filter: blur(10px);
 }
+
 .marketing-related > p {
-  color: var(--muted-foreground);
+  color: var(--ember);
+  font-family: var(--font-mono);
   font-size: 0.7rem;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+
 .marketing-related ul {
   margin-top: 0.75rem;
   list-style: none;
+  padding: 0;
 }
+
 .marketing-related a {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
-  padding-block: 0.5rem;
+  gap: 0.75rem;
+  padding: 0.5rem 0.45rem;
+  border-radius: 8px;
   color: var(--foreground);
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   text-decoration: none;
+  transition: background 0.16s ease, color 0.16s ease;
 }
+
 .marketing-related a:hover {
-  color: var(--primary);
+  background: var(--ember-soft);
+  color: var(--ember);
 }
+
+/* ---------- Scroll Reveal ---------- */
+[data-m-reveal] {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-m-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
 @keyframes marketing-spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
+
 @keyframes marketing-counterspin {
-  to {
-    transform: rotate(-360deg);
-  }
+  to { transform: rotate(-360deg); }
 }
+
 @media (min-width: 860px) {
   .marketing-hero-grid {
     grid-template-columns: minmax(0, 1.08fr) minmax(24rem, 0.92fr);
@@ -318,26 +585,33 @@
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .marketing-content-grid {
-    grid-template-columns: minmax(0, 1fr) 15rem;
+    grid-template-columns: minmax(0, 1fr) 16rem;
   }
 }
+
 @media (max-width: 859px) {
   .marketing-hero-grid {
     min-height: auto;
   }
   .marketing-orbit {
-    width: min(24rem, 80vw);
+    width: min(22rem, 78vw);
   }
   .marketing-highlights {
     grid-template-columns: 1fr;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  .marketing-orbit,
+  .marketing-hero::before,
+  .marketing-orbit-ring,
   .orbit-node {
     animation: none !important;
   }
-  .marketing-button {
-    transition: none;
+  .marketing-orbit {
+    transform: none !important;
+  }
+  [data-m-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

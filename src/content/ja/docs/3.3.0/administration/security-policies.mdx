@@ -1,0 +1,57 @@
+---
+title: セキュリティポリシー
+description: クエリ上限、タイムアウト、DML 防御、レート制限、SQL 同時実行数を管理画面から設定します。
+sidebar:
+  label: セキュリティポリシー
+  group: Admin 管理画面ガイド
+  order: 140
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**セキュリティポリシーはサーバー側で「強制実行」される防御線**であり、AI への単なるお願いではありません。変更は即座に反映され、監査ログに記録されます（分散構成では他ノードにも同期されます）。
+
+<CardGrid columns={3}>
+  <DocCard title="クエリ制限" icon="Q" description="1 回のクエリで返す最大行数と最大実行秒数を強制します。" />
+  <DocCard title="DML 防御" icon="DML" description="UPDATE / DELETE に WHERE 句を強制し、最大影響行数を制限します。" />
+  <DocCard title="流量と同時実行" icon="LIM" description="各 MCP キーの既定リクエストレートと同時実行 SQL 数を制御します。" />
+</CardGrid>
+
+## 主な既定値一覧
+
+| ポリシー項目 | 既定値 | 許容範囲・説明 |
+| --- | ---: | --- |
+| `QueryMaxRows` | `1000` | `1–100,000` 行（サーバー側で強制） |
+| `QueryTimeoutSeconds` | `30` | `1–600` 秒 |
+| `RequireWhereForUpdate` | `true` | UPDATE に条件句を必須化 |
+| `RequireWhereForDelete` | `true` | DELETE に条件句を必須化 |
+| `AllowFullTableUpdate` | `false` | 全表 UPDATE の許可有無 |
+| `AllowFullTableDelete` | `false` | 全表 DELETE の許可有無 |
+| `DmlMaxAffectedRows` | `100` | `1–1,000,000` 行（Safe DML 承認は別途必須） |
+| `KeyPermitLimit` | `120` | 時間枠あたり `1–1,000,000` リクエスト |
+| `KeyWindowSeconds` | `60` | `1–86,400` 秒 |
+| `MaxConcurrentSql` | `16` | 同時実行 SQL 数 `1–10,000` |
+
+範囲外の値はサーバー側でそのまま拒否され、暗黙に丸められることはありません。
+
+<Callout type="warning" title="オンライン変更は可用性と安全性に直結します">
+最大行数の拡大、`WHERE` チェックの無効化、同時実行上限の緩和は本番トラフィックへ即時反映されます。変更後は [監査ログ](/ja/docs/administration/audit) と [運用状態](/ja/docs/administration/operability) で影響を確認してください。
+</Callout>
+
+<Callout type="tip" title="このページだけに頼らない多層防御を">
+最小権限の DB アカウント、MCP キーのテーブルホワイトリスト、Safe DML の人間による承認と重ねて運用してください。
+</Callout>
+
+<details>
+<summary><strong>詳細リファレンス：権限・キー単位上書き・分散同時実行</strong></summary>
+
+- **権限**：参照は `/runtime/security` → `view`、更新は `edit`。
+- **キー単位の上書き**：個別の MCP キーで `Inherit`（このページの既定を継承）、`Custom`（個別指定）、`Unlimited`（無制限）を選択できます。詳細は [MCP キー](/ja/docs/administration/mcp-keys)。
+- **全表更新の意図**：`RequireWhereForUpdate` をオフにしても `AllowFullTableUpdate` を明示的にオンにしたことにはなりません。既定の保守的な設定を推奨します。
+- **ノード横断の上限**：`MaxConcurrentSql` が単体かクラスタ全体かは、設定した SQL concurrency provider に依存します。複数ノードでは distributed provider が必要です。
+
+</details>
+
+関連：[Safe DML](/ja/docs/sql-compiler/safe-dml)

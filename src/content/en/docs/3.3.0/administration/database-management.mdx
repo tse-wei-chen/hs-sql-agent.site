@@ -1,0 +1,73 @@
+---
+title: Database Management
+description: Register database connections, verify connectivity, and configure TLS transport as the database boundary for MCP keys.
+sidebar:
+  label: Database Management
+  group: Admin UI Guide
+  order: 60
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**Database Management is where you configure database connections.** Every MCP key you issue later binds to one of these entries; AI clients **never** supply arbitrary connection strings.
+
+Supported providers: **PostgreSQL, MySQL, SQL Server, Oracle, SQLite, and Firebird**.
+
+## Add a database connection
+
+<Steps>
+  <Step title="Pick a stable operator-facing name" description="For example, prod-orders-ro—avoid changing a connection's meaning underneath active keys." />
+  <Step title="Choose the provider (SqlProvider)" description="This also determines the SQL compilation dialect and capability profile." />
+  <Step title="Enter connection fields and a least-privileged account" description="Every provider except SQLite requires a password. Use a dedicated account with only the privileges needed." />
+  <Step title="Save and test connectivity immediately" description="The server decrypts the saved password, rebuilds the connection string, and runs a real test. Fix network, credential, or TLS issues here before debugging MCP." />
+</Steps>
+
+<Callout type="info" title="Table whitelists are not stored here">
+Database Management defines **which database** to connect to. **Which tables and tools** a client may use are configured on [MCP Keys](/docs/administration/mcp-keys)—so multiple keys can share one connection with different scopes.
+</Callout>
+
+## Common connectivity failures
+
+- Host or port is unreachable from the hs-sql-agent process or blocked by a firewall.
+- Wrong database/catalog name or invalid credentials.
+- Missing TLS/encryption settings in `ExtraSettings`.
+
+## Transport security (`ExtraSettings`)
+
+New structured UI connections default to verified transport where supported; existing omitted settings retain driver default behavior.
+
+| Provider | Recommended `ExtraSettings` |
+| --- | --- |
+| PostgreSQL / MySQL | `{"SslMode":"VerifyFull"}` / `{"SslMode":"DriverDefault"}` |
+| SQL Server | `{"Encrypt":true,"TrustServerCertificate":false}` |
+| Oracle | `{"OracleTls":"Tcps"}` / `{"OracleTls":"DriverDefault"}` |
+| Firebird | `{"WireCrypt":"Required"}` / `{"WireCrypt":"DriverDefault"}` |
+| SQLite | Local file |
+
+<Callout type="warning" title="Re-enter the password when changing the destination">
+Save and test the same edited destination. Changing `provider`, host, port, user, database, or transport settings **requires an explicit replacement password** (including bootstrap updates); SQLite must never inherit another provider's password. Firebird `WireCrypt` is not certificate TLS, and Oracle `TCPS` DN matching has bounded semantics.
+</Callout>
+
+<details>
+<summary><strong>Advanced reference: Connection fields, metadata browsing, and permissions</strong></summary>
+
+| Field | Purpose |
+| --- | --- |
+| `Name` | Operator-facing name (non-empty) |
+| `SqlProvider` | Database provider/dialect |
+| `Host` / `Port` | Database host and port (text) |
+| `Username` / `Password` | Login credentials (only SQLite does not require a password) |
+| `Database` | Database/catalog/file path |
+| `ExtraSettings` | Optional provider-specific connection/TLS settings |
+
+| Operation | Permission |
+| --- | --- |
+| List/read connections and physical schema metadata | `/runtime/db-management` → `view` |
+| Create / edit / delete | `/runtime/db-management` → `create` / `edit` / `delete` |
+| View / edit semantic metadata | `/runtime/db-management/semantic` → `view` / `edit` |
+
+The per-database workspace links metadata, custom tools, keys, semantics, and audit without expanding authorization. See [Semantic Metadata](/docs/administration/semantic-metadata) and [Management API keys](/docs/integration/management-api-keys).
+
+</details>

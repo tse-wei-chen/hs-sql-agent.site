@@ -1,0 +1,100 @@
+---
+title: 빠른 시작
+description: 가장 짧은 경로로 데모, 단일 Docker 또는 분산 구성을 실행하고 첫 번째 AI 클라이언트를 연결합니다.
+sidebar:
+  label: 빠른 시작
+  group: 시작하기 및 Docker
+  order: 20
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+원하는 방식을 먼저 고르세요. **2분 만에 체험해 보려면** 데모 환경을, **실제로 직접 사용하려면** 단일 Docker를 권장합니다.
+
+## 경로 A: 가장 빠른 체험 (데모 환경, port `8081`)
+
+독립 관리 DB와 읽기 전용 예제 DB가 포함되어 있으며 MCP 키를 자동으로 발급하지 않습니다.
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## 경로 B: 단일 Docker 설치 (권장, port `8080`)
+
+단일 인스턴스 구성은 SQLite와 프로세스 내부 조정 기능을 사용합니다.
+
+<Steps>
+  <Step title="설정 파일과 독립 키 생성">
+초기화 스크립트를 실행하면 `appsettings.json`과 독립적인 서명·암호화 키 5개가 들어 있는 `.env`(권한 `600`)가 생성됩니다.
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+```
+
+시작 전에 필요에 따라 `appsettings.json`을 먼저 편집할 수 있습니다.
+  </Step>
+  <Step title="서비스 시작">
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+호환되는 공식 출시 이미지를 사용하려면 `HSSQLAGENT_IMAGE`를 설정하고 `-f docker-compose.build.yml`을 생략하면 됩니다.
+  </Step>
+  <Step title="Admin UI를 열고 최초 설정 완료">
+브라우저에서 `http://localhost:8080`을 엽니다(기본 포트는 루프백에만 바인딩됩니다).
+
+1. 최초 관리자 설정을 완료합니다.
+2. 데이터베이스 연결을 추가합니다(**최소 권한 데이터베이스 계정을 사용하세요**).
+3. **Runtime → MCP Keys**에서 키를 발급합니다(새 키는 기본적으로 4개의 읽기 전용 도구만 열립니다).
+  </Step>
+  <Step title="AI 클라이언트에 한 번에 복사·붙여 넣기">
+한 번만 표시되는 **Save and connect** 대화상자에서 **Claude Desktop / Cursor / VS Code / Generic HTTP** 중 하나를 선택하고 JSON을 복사해 클라이언트 설정에 붙여 넣으면 끝납니다.
+  </Step>
+</Steps>
+
+<Callout type="warning" title="외부 공개 전 필수 확인">
+`AllowedHosts`, `/mcp`를 포함한 `Mcp.PublicEndpoint`, `PasswordReset.BaseUrl`, HTTPS/TLS와 신뢰할 수 있는 프록시 라우팅을 먼저 설정하고 `Authentication:AllowLoopbackHttp`를 `false`로 변경하세요. **최초 가입 화면을 공용 네트워크에 그대로 노출하지 마세요.**
+</Callout>
+
+<details>
+<summary><strong>고급 설치: 분산 구성 (PostgreSQL + Redis)</strong></summary>
+
+분산 구성은 PostgreSQL과 단일 Redis 기본 노드를 사용하며 `appsettings.distributed.json`과 `.env.distributed`(PostgreSQL 암호를 포함한 비밀값 6개)를 생성합니다. `DmlApprovalStore`를 포함한 6개 Redis 기능을 명시적으로 선택합니다.
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+- 격리된 네트워크의 Redis에는 기본 암호가 없으므로 외부·공유 네트워크에서는 인증과 TLS를 별도로 설정해야 합니다.
+- 단일 호스트 배포 템플릿이며 **고가용성이나 다중 복제본을 보장하지 않습니다.** 단일 구성과 분산 구성을 동시에 실행하지 마세요.
+
+</details>
+
+<details>
+<summary><strong>고급 참조: 비 root 실행 (UID/GID 1654) 및 운영 전송 보안</strong></summary>
+
+- **비 root 실행**: 이미지는 기본으로 UID/GID `1654:1654`로 실행됩니다. SQLite WAL/SHM, 감사, Data Protection 키 링 등 앱 소유 경로만 준비하고 **분산 데이터 전체의 재귀 `chown`이나 키 재생성을 금지합니다.** 기존 MFA를 위해 호스트/root 홈 키 링과 discriminator를 보존하세요.
+- **운영 전송 보안**: 외부 공개 시 `Authentication:AllowLoopbackHttp=false`로 설정하고 미들웨어 전에 HTTPS와 신뢰할 수 있는 프록시 전달을 구성하세요. 보호되는 Admin REST, MCP, 호스트 세션, OIDC 콜백은 HTTP를 리디렉션 없이 `403`으로 거부합니다. `AdminDatabase:RequireTls`는 PostgreSQL `VerifyFull`(Unix 소켓/GSS 미사용)을 요구하며 `RequireRedisTls`는 활성화된 6개 Redis 기능을 검사합니다.
+
+</details>
+
+## 다음 단계
+
+<CardGrid columns={2}>
+  <DocCard title="Docker 배포 및 Kubernetes" icon="OPS" href="/ko/docs/operations/deployment" description="config validate / doctor, 헬스 프로브, Kubernetes 참조 구성을 확인합니다." />
+  <DocCard title="AI 클라이언트 연결" icon="MCP" href="/ko/docs/mcp/client-onboarding" description="Claude Desktop, Cursor, VS Code 설정 및 Playground 테스트를 안내합니다." />
+</CardGrid>
+
+참고 출처: [deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [설정 참조](/ko/docs/operations/configuration) · [업그레이드 가이드](/ko/docs/reference/upgrade-guide) · [ASP.NET Core](/ko/docs/integration/aspnet-core)

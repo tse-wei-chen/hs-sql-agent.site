@@ -1,0 +1,52 @@
+---
+title: Was ist das? (Einführung)
+description: In 1 Minute verstehen, wie hs-sql-agent KI-Tools sicher auf Ihre Datenbank zugreifen lässt, ohne ungewollte Änderungen zu riskieren.
+sidebar:
+  label: Einführung
+  group: Start & Docker
+  order: 10
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**hs-sql-agent ist ein „Sicherheits-Gatekeeper“ zwischen KI und Datenbank.**
+
+Verbinden Sie KI-Tools wie Claude, Cursor oder VS Code direkt mit **PostgreSQL, MySQL, SQL Server, Oracle, SQLite oder Firebird**. Die KI fragt Daten ab und erstellt Auswertungen — während jede einzelne Abfrage innerhalb der von Ihnen definierten Grenzen bleibt.
+
+<Callout type="tip" title="Kein tiefes Sicherheitswissen nötig">
+Standardmäßig ausgestellte KI-Schlüssel sind **nur lesend** und können auf einzelne Tabellen beschränkt werden. Für den direkten Start folgen Sie einfach dem [Schnellstart](/de/docs/getting-started/quick-start).
+</Callout>
+
+## Was können Sie damit tun?
+
+<CardGrid columns={3}>
+  <DocCard title="Echte Daten abfragen" icon="SQL" description="Datenbank verbinden und Umsätze, Bestellstatus oder Auffälligkeiten in natürlicher Sprache abfragen — ohne manuelles SQL." />
+  <DocCard title="Wiederkehrende Abfragen kapseln" icon="TOOL" description="Einmal geprüfte SQL-Templates als benannte Tools veröffentlichen. Die KI übergibt nur noch Parameter und rät keine Syntax." />
+  <DocCard title="Zugriff genau steuern" icon="LOCK" description="Jeder Schlüssel begrenzt Tabellen und Tools eigenständig; echte Datenänderungen verlangen Vorschau und menschliche Freigabe." />
+</CardGrid>
+
+## Drei Nutzungswege
+
+| Ihr Szenario | Empfehlung |
+| --- | --- |
+| **Am schnellsten und einfachsten** (für den Einstieg) | Eigenständig per **Docker Compose** starten — inklusive Admin-UI |
+| **Bestehendes .NET-System erweitern** | `HsSqlAgent.Hosting` einbetten — identischer Konfigurationsvertrag wie Docker |
+| **Login, Rechte oder Freigaben voll anpassen** | `HsSqlAgent.Server` mit genau den benötigten Modulen zusammensetzen |
+
+## Warum den Datenbankzugang nicht direkt an die KI geben?
+
+Weil KI-Modelle Anweisungen missverstehen oder riskantes SQL erzeugen können. hs-sql-agent hält die Kontrolle auf dem Server:
+
+- **Keine Umgehung durch die KI**: Jede Abfrage durchläuft Berechtigungsprüfung, Tabellen-Whitelist, Policy-Validierung und Capability-Nachweis; nicht unterstützte Syntax oder Semantik wird fail closed abgelehnt.
+- **Standardmäßig schreibgeschützt**: Neue Schlüssel erhalten nur die 4 Lese-/Abfragetools und keine Schreibrechte.
+- **Ändern nur mit Freigabe**: Aktiviertes Safe DML zeigt vor dem Commit eine Vorschau der betroffenen Zeilen und erfordert eine menschliche Genehmigung.
+- **Vollständig nachvollziehbar**: Jeder Aufruf und jede Freigabe wird im Audit-Log protokolliert.
+
+## Nächste Schritte
+
+<CardGrid columns={2}>
+  <DocCard title="5-Minuten-Schnellstart" icon="GO" href="/de/docs/getting-started/quick-start" description="Mit Docker starten, Admin-UI öffnen und den ersten schreibgeschützten MCP-Schlüssel ausstellen." />
+  <DocCard title="MCP-Client verbinden" icon="MCP" href="/de/docs/mcp/client-onboarding" description="Fertige Konfiguration direkt in Claude Desktop, Cursor oder VS Code einfügen." />
+</CardGrid>

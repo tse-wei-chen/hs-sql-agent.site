@@ -1,0 +1,118 @@
+---
+title: 部署（Docker 与 Kubernetes）
+description: 单机 Docker、分布式 PostgreSQL/Redis 模板、配置验证诊断、健康探针与 Kubernetes 部署指南。
+sidebar:
+  label: Docker 部署
+  group: 快速开始与 Docker
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+本页整理当前版本的正式部署流程。第一次试用建议先看[快速开始](/zh-hans/docs/getting-started/quick-start)。
+
+## 1. 全新安装（Docker Compose）
+
+### 单机模式（SQLite，默认仅绑定本机 `8080`）
+
+`init-env.sh` 会创建 `appsettings.json` 与包含 5 组独立签名／加密密钥的 `.env`（权限 `600`）：
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+使用兼容正式镜像时，请设置 `HSSQLAGENT_IMAGE` 并省略 `-f docker-compose.build.yml`。
+
+### 分布式模式（PostgreSQL + 单个 Redis）
+
+生成 `appsettings.distributed.json` 与 `.env.distributed`（6 组机密，含 PostgreSQL 密码），六种 Redis 能力均显式选择（含 `DmlApprovalStore`）：
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+<Callout type="warning" title="单主机模板限制">
+PostgreSQL 与 Redis 均不向宿主机公开端口；默认 Redis 仅位于隔离网络、未设密码，外部或共享网络须另设认证与 TLS。此模板不代表高可用或多副本支持，也请勿同时运行单机与分布式模式。
+</Callout>
+
+### Demo 演示环境（端口 `8081`）
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## 2. 启动前验证与启动后诊断
+
+```bash
+# 启动前检查配置（不连接数据库、不执行迁移）
+docker compose run --rm --no-deps hs-sql-agent config validate
+
+# 启动后检查连接（对管理 DB 执行 SELECT 1、对 Redis 执行 PING）
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+退出码：`0` 通过、`1` 失败、`2` 用法错误。分布式部署执行命令时须沿用启动时的 Compose 参数。
+
+<details>
+<summary><strong>注意：config doctor 验证范围</strong></summary>
+
+`config doctor` 不会创建不存在的 SQLite 文件（会直接返回失败），也不等同于完整 Schema、目标 SQL、审批结果、SMTP、OIDC 或外部路由验证。
+
+</details>
+
+## 3. 非 root 运行与生产环境传输
+
+- **UID/GID `1654:1654`**：镜像默认以非 root 身份运行。仅准备应用自有数据路径（SQLite WAL/SHM、审计、Data Protection 密钥环），**禁止递归 `chown` 整个分布式数据树或重新生成密钥**。保留旧宿主／root 主目录密钥环与 discriminator 供旧 MFA 使用。
+- **HTTPS / TLS**：对外开放设置 `Authentication:AllowLoopbackHttp=false`，在 middleware 前配置 HTTPS 与可信代理转发。受保护的 Admin REST、MCP、宿主会话及 OIDC 回调拒绝 HTTP（`403`，不重定向）。
+- **数据库与 Redis TLS**：`AdminDatabase:RequireTls` 要求 PostgreSQL `VerifyFull`（不使用 Unix socket/GSS）；`RequireRedisTls` 检查全部六种已启用 Redis 使用端。
+- **对外网址**：配置 `AllowedHosts`、包含 `/mcp` 的 `Mcp.PublicEndpoint`、`PasswordReset.BaseUrl`；目标数据库一律使用最小权限账号。
+
+## 4. 健康探针与停机预算
+
+| 端点 | 说明 |
+| --- | --- |
+| `GET /health/live` | HTTP 可用时返回 `200`，不依赖数据库状态 |
+| `GET /health/ready` | 管理 DB 与选定 Redis 检查通过时返回 `200`，否则（含结果过期或停止中）返回 `503`（后台每 10 秒检查、25 秒失效） |
+
+宿主停机预算为 45 秒，Compose / Kubernetes 允许 60 秒。维护前请先停止新任务、处理待审批与不确定执行结果。
+
+<details>
+<summary><strong>进阶部署：Kubernetes 模板</strong></summary>
+
+模板采用单副本、`Recreate`、PVC、ConfigMap、只读 Secret 挂载、UID/GID `1654`、只读根文件系统及原生探针：
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+应用前先将 `deploy/kubernetes/deployment.yaml` 的镜像占位值换成兼容的官方 GHCR 镜像（建议锁定摘要）：
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+`AllowedHosts` 请保留 `localhost` 供探针使用。未验证迁移与会话路由前，勿扩副本或改用滚动升级。PVC 与密钥请一并备份。
+
+</details>
+
+<CardGrid columns={2}>
+  <DocCard title="配置参考" icon="CFG" href="/zh-hans/docs/operations/configuration" description="所有环境变量与进阶配置说明。" />
+  <DocCard title="分布式部署" icon="NET" href="/zh-hans/docs/operations/distributed-deployment" description="多服务共享状态与协调说明。" />
+</CardGrid>
+
+参考来源：[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [升级指南](/zh-hans/docs/reference/upgrade-guide)

@@ -1,0 +1,52 @@
+---
+title: 감사 기록
+description: 모든 AI 조회, 승인, 관리 작업 기록을 검색·요약·내보내고 데이터 보존 정책을 안전하게 실행합니다.
+sidebar:
+  label: 감사 기록
+  group: Admin 관리 화면 가이드
+  order: 100
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**감사 기록은 「누가 언제, 어떤 키로, 어느 데이터베이스에 무엇을 했고 결과가 어땠는지」에 답합니다.** 보안 추적과 사고 조사에 사용되며 성능 모니터링(Metrics / Traces)을 보완합니다.
+
+<CardGrid columns={3}>
+  <DocCard title="조건 검색" icon="Q" description="액션, 결과, 작업자, 시간, 데이터베이스, MCP 키, 도구, 키워드로 필터링합니다." />
+  <DocCard title="안전한 내보내기" icon="EXP" description="CSV 또는 JSON으로 내보냅니다(1회 최대 100,000건). CSV는 수식 주입을 자동 방어합니다." />
+  <DocCard title="데이터 보존" icon="RET" description="Archive(보관 후 삭제)와 Purge(즉시 삭제)를 지원하며 실행 전 반드시 dry-run을 수행합니다." />
+</CardGrid>
+
+## 주요 조회 및 내보내기
+
+- **필터 검색**: `GET /api/runtime/audit` (기본 1페이지, 페이지당 20건)
+- **일별 요약**: `GET /api/runtime/audit/daily-summary` (기본 최근 7일, 전체 추세 확인용)
+- **내보내기**: `format=csv` 또는 `format=json` 지정 (`100,000`건 초과 시 즉시 거부)
+
+<Callout type="info" title="CSV 수식 주입 방지">
+필드 값이 `=`, `+`, `-`, `@`로 시작하면 CSV 내보내기 시 자동으로 접두사를 붙여 스프레드시트에서 열 때 수식 주입이 실행되지 않도록 보호합니다.
+</Callout>
+
+## 데이터 보존 작업 (안전 절차)
+
+1. 현재 적용 중인 보존 정책(활성 여부, 보존 일수, 모드, UTC 예약 시각)을 먼저 확인합니다.
+2. **반드시 dry-run을 먼저 실행해** 기준 시각과 대상 건수를 확인합니다.
+3. 모드를 확인합니다: `Archive`(보관 경로에 먼저 기록 후 삭제) 또는 `Purge`(보관 없이 직접 삭제).
+4. 이상이 없으면 실제 실행합니다. `AUDIT_RETENTION_DAYS=0`이면 자동 보존과 수동 실행이 모두 비활성화됩니다.
+
+<details>
+<summary><strong>고급 참조: 기록 필드 및 권한</strong></summary>
+
+| 작업 | 필요 권한 |
+| --- | --- |
+| 조회 / 요약 / 보존 상태 | `/runtime/audit` → `view` |
+| CSV / JSON 내보내기 | `/runtime/audit` → `export` |
+| 보존 정책 dry-run / 실행 | `/runtime/audit` → `edit` |
+
+필드는 이벤트 유형에 따라 달라지며 신원(`ActorType`, `ActorId`, `IpAddress`, `UserAgent`), 이벤트(`EventId`, `Action`, `Target`, `Detail`, `Result`, `CreatedAt`), 추적(`RequestId`, `SessionId`), SQL 범위(`AccessKeyId`, `DbManagementId`, `DatabaseName`, `ToolName`, `Operation`), 결과(`DurationMs`, `ReturnedRows`, `AffectedRows`), DML/오류 정보(`ApprovalStatus`, `ErrorCategory`, `Definition`)를 포함합니다.
+
+</details>
+
+함께 보기: [운영 상태](/ko/docs/administration/operability) · [관측성](/ko/docs/operations/observability)

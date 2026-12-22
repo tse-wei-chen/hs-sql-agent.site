@@ -1,0 +1,52 @@
+---
+title: 成员与角色
+description: 给同事开通后台账号、分配角色、强制退出会话，以及安全管理角色的删除与变更。
+sidebar:
+  label: 成员与角色
+  group: Admin 管理界面用法
+  order: 120
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**这里管理的是“谁能登录网页后台”，跟给 AI 用的 MCP 密钥完全分开。**
+
+<CardGrid columns={3}>
+  <DocCard title="成员" icon="USR" description="创建后台账号、启用／停用，并查看当前有效的会话。" />
+  <DocCard title="角色" icon="ROL" description="把合法的权限组合打包成可重用的角色，支持多对多分配。" />
+  <DocCard title="即时失效" icon="REV" description="角色权限一改，受影响成员的授权状态会立刻失效，不必等重登。" />
+</CardGrid>
+
+<Flow items={["创建成员", "分配角色", "操作管理界面", "调整权限", "需要时撤销会话"]} />
+
+## 常用操作与防呆保护
+
+创建成员只需填入有效 `email` 与至少 `8` 字符的密码（`Username` 可省略，上限 `100` 字符），可同时指定角色 ID 或分配所有角色。
+
+<Callout type="warning" title="系统防止你把自己锁在门外">
+管理员**不能**通过后台管理端点修改自己的角色、停用自己的账号，或删除自己。
+</Callout>
+
+- **受保护的 `SuperUser` 角色**：内置最高权限角色不能修改或删除，也不能把其他角色改名成 `SuperUser`。
+- **删除角色前必先看依赖列表**：如果还有成员绑定这个角色，默认删除会被拒绝。虽然有 `force=true` 强制删除，请务必先确认这些人通过其他角色仍保有必要权限。
+- **要求下次登录改密码／强制退出**：支持一键撤销指定成员的所有会话，或强制对方下次登录时变更密码。
+
+<details>
+<summary><strong>进阶参考：成员动作权限表</strong></summary>
+
+| 动作 | 所需权限 | 保护机制 |
+| --- | --- | --- |
+| 创建成员 | `/auth/user` → `create` | 验证 email 与密码 |
+| 列出 / 搜索成员 | `/auth/user` → `view` | 支持状态、角色、文本筛选与分页 |
+| 替换角色 / 启用停用 | `/auth/user` → `edit` | 不可修改或停用自己 |
+| 撤销全部会话 / 下次改密码 | `/auth/user` → `edit` | 立即更新授权状态 |
+| 删除成员 | `/auth/user` → `delete` | 不可删除自己 |
+
+修改或删除已分配的角色时，系统会递增受影响成员的 `security version`，并通过 auth runtime-state cache barrier 让旧授权立即失效。
+
+</details>
+
+另见：[权限模型](/zh-hans/docs/administration/permissions)

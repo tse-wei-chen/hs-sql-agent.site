@@ -1,0 +1,61 @@
+---
+title: Überblick über die Admin-UI
+description: Arbeitsbereiche, Datenbankverwaltung, MCP-Schlüssel, Custom Tool Studio, SQL Inspector, MCP Playground und Safe-DML-Prüfung.
+sidebar:
+  label: Admin-UI-Überblick
+  group: Admin-UI-Anleitung
+  order: 50
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**Die Admin-UI ist die Steuerungsebene von hs-sql-agent.** Sie ist aufgabenorientiert gegliedert (kanonische Rechte und Routen bleiben unverändert); Admin-Konten und MCP-Schlüssel sind getrennte Grenzen.
+
+<Flow items={["1. Datenbank registrieren", "2. MCP-Schlüssel ausstellen", "3. Tools/Tabellen begrenzen", "4. Semantik ergänzen", "5. Verbinden & testen", "6. Beobachten & auditieren"]} />
+
+## Häufige Arbeitsbereiche
+
+<CardGrid columns={2}>
+  <DocCard title="Datenbankverwaltung" icon="DB" href="/de/docs/administration/database-management" description="Verbindungen registrieren, physisches Schema prüfen und Kontextlinks nutzen (ein sichtbarer Link autorisiert nichts)." />
+  <DocCard title="MCP-Schlüssel" icon="KEY" href="/de/docs/administration/mcp-keys" description="Schlüssel ausstellen, rotieren und widerrufen; neue Schlüssel erhalten nur 4 Lese-/Abfragetools." />
+  <DocCard title="Custom Tool Studio" icon="SQL" href="/de/docs/administration/custom-tools" description="Schema und Parameterdiagnosen prüfen, Entwürfe testen und veröffentlichen; GitOps plan/apply unterstützt." />
+  <DocCard title="Semantische Metadaten" icon="AI" href="/de/docs/administration/semantic-metadata" description="Anzeigenamen, Beschreibungen, Synonyme, Beziehungen und Metriken für bessere KI-Abfragen pflegen." />
+</CardGrid>
+
+## Integrierte Diagnose- und Testwerkzeuge
+
+<CardGrid columns={2}>
+  <DocCard title="SQL Inspector" icon="INS" description="DB, Bereich und geprüftes Laufzeitprofil wählen; Diagnoseausschnitte, Fähigkeiten und Richtlinien prüfen. Kompilierung ist keine Ausführungsautorisierung oder Änderungsgenehmigung." />
+  <DocCard title="MCP Playground" icon="TRY" description="Same-Origin-Testseite: dedizierten Lese-/Abfrageschlüssel nur im Speicher halten und echten Streamable HTTP testen. Ohne Elicitation — nur Lese-/Abfragetools verwenden." />
+</CardGrid>
+
+## Safe-DML-Ergebnisprüfung
+
+- Vorschau- und Commit-Zeilen werden getrennt angezeigt; eine explizite Commit-Bestätigung ist Pflicht.
+- Ungewisse `commit`-/`rollback`-Ergebnisse **dürfen nicht automatisch wiederholt werden** — Witness-Nachweise unabhängig über die Abgleichanfrage prüfen; Inspektionsfehler sind kein Betreiberattest.
+- DML-Tests im Custom Tool Studio zeigen **nur Vorschauen pro Anweisung und Roh-JSON ohne zu schreiben**.
+
+## Team, Richtlinien und API
+
+<CardGrid columns={3}>
+  <DocCard title="Mitglieder & Rollen" icon="USR" href="/de/docs/administration/members-roles" description="Admin-Konten, Rollen und Sitzungswiderruf verwalten." />
+  <DocCard title="Berechtigungen" icon="RBAC" href="/de/docs/administration/permissions" description="Das Modell aus Berechtigungspfad und Aktion verstehen." />
+  <DocCard title="Audit" icon="AUD" href="/de/docs/administration/audit" description="Audit-Ereignisse suchen, zusammenfassen, exportieren und aufbewahren." />
+  <DocCard title="Sicherheitsrichtlinien" icon="POL" href="/de/docs/administration/security-policies" description="Query-, DML-, Rate- und Parallelitätslimits verwalten." />
+  <DocCard title="Betriebszustand" icon="P95" href="/de/docs/administration/operability" description="Ausführungsmetriken, DB-Zustand und Zustellungen prüfen." />
+  <DocCard title="Admin HTTP API" icon="API" href="/de/docs/reference/api-reference" description="Controller-Routen und Autorisierungsoberfläche nachschlagen." />
+</CardGrid>
+
+<Callout type="info" title="Admin- und MCP-Authentifizierung sind getrennt">
+Admin-Konten melden sich an der Steuerungsebene an; MCP-Clients nutzen MCP-Schlüssel für `/mcp`. Beide Systeme tauschen keine Zugangsdaten aus.
+</Callout>
+
+<details>
+<summary><strong>Entwicklerhinweis: Eingebettete UI und Identität sind optional</strong></summary>
+
+Ein ASP.NET-Core-Host kann `UseHsSqlAgentAdminApi()` allein einbinden (und `MapControllers()` selbst aufrufen) und `UseHsSqlAgentAdminUi()` nur bei Bedarf ergänzen. Mit `AddHsSqlAgentHostAuthorization(...)` lässt sich das bestehende Login- und Berechtigungssystem weiterverwenden. MCP wird unabhängig über `AddHsSqlAgentMcp(...)` / `UseHsSqlAgentMcp()` eingebunden. Siehe [ASP.NET-Core-Integration](/de/docs/integration/aspnet-core).
+
+</details>

@@ -1,0 +1,34 @@
+---
+title: Outils personnalisés (Custom Tools)
+description: Publier des modèles SQL vérifiés sous forme d’outils IA nommés pour que l’IA appelle des requêtes fiables avec paramètres.
+sidebar:
+  label: Outils personnalisés
+  group: Guide Admin UI
+  order: 80
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+Si votre équipe pose chaque jour les mêmes questions (par exemple « chercher les commandes d’un client » ou « total des retours du mois dernier »), **ne laissez pas l’IA réinventer le SQL à chaque fois**. Encapsulez vos requêtes validées avec **Custom Tools** : l’IA passe simplement les paramètres, pour des réponses rapides et fiables.
+
+<Flow items={["Écrire le modèle SQL", "Déclarer les paramètres", "Tester le brouillon", "Publier", "Autoriser dans la clé MCP"]} />
+
+## Deux types d’outils
+
+<CardGrid columns={2}>
+  <DocCard title="Query (lecture)" icon="SQL" description="Le plus courant. Renvoie des lignes structurées, toujours soumises à la liste blanche de tables et aux politiques Query." />
+  <DocCard title="DML (modification)" icon="DML" description="Pour des modifications contrôlées. Suit exactement le même flux d’aperçu et d’approbation humaine que execute_dml_sql." />
+</CardGrid>
+
+## Fonctionnement et garanties
+
+1. **Brouillon et publication séparés** : travaillez et testez vos modèles en brouillon. **Seuls les outils publiés sont visibles par les clients IA.**
+2. **Aucun contournement de sécurité** : chaque outil personnalisé passe par le contrôle des droits, la liste blanche de tables, la limitation de débit, la validation SQL et la journalisation d’audit.
+3. **Autorisation précise** : une fois publié, ajoutez l’outil par son nom dans les [Clés MCP](/fr/docs/administration/mcp-keys). Vous pouvez même n’autoriser que vos outils personnalisés et désactiver le SQL libre.
+
+<Callout type="tip" title="Comment débuter facilement ?">
+Choisissez la requête de rapport la plus utilisée par votre équipe, remplacez les valeurs par des paramètres, testez et publiez, puis associez l’outil à une clé MCP en lecture seule dans Claude ou Cursor pour constater immédiatement le gain de stabilité.
+</Callout>

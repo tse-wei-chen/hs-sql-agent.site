@@ -1,0 +1,100 @@
+---
+title: Schnellstart
+description: Demo, Einzelinstanz-Docker oder verteilten Modus auf dem kürzesten Weg starten und den ersten KI-Client verbinden.
+sidebar:
+  label: Schnellstart
+  group: Start & Docker
+  order: 20
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+Wählen Sie den passenden Einstieg: **in 2 Minuten ausprobieren** mit der Demo-Umgebung oder **regulär betreiben** mit Einzelinstanz-Docker.
+
+## Route A: Schnelltest (Demo-Umgebung, Port `8081`)
+
+Enthält eine eigene Verwaltungsdatenbank und eine schreibgeschützte Beispieldatenbank (stellt keine MCP-Schlüssel automatisch aus):
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## Route B: Einzelinstanz-Docker (empfohlen, Port `8080`)
+
+Die Einzelinstanz nutzt SQLite und prozesslokale Koordination.
+
+<Steps>
+  <Step title="Konfiguration und unabhängige Schlüssel erzeugen">
+Das Initialisierungsskript erstellt `appsettings.json` und `.env` (Berechtigung `600`) mit fünf unabhängigen Signatur- und Schutzschlüsseln:
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+```
+
+Bearbeiten Sie `appsettings.json` bei Bedarf vor dem Start.
+  </Step>
+  <Step title="Dienst starten">
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Für ein kompatibles veröffentlichtes Image setzen Sie `HSSQLAGENT_IMAGE` und lassen `-f docker-compose.build.yml` weg.
+  </Step>
+  <Step title="Admin-UI öffnen und Ersteinrichtung abschließen">
+Öffnen Sie `http://localhost:8080` im Browser (standardmäßig nur an die Loopback-Schnittstelle gebunden):
+
+1. Ersteinrichtung für den ersten Administrator abschließen.
+2. Ziel-Datenbankverbindung hinzufügen (**minimal berechtigtes Datenbankkonto verwenden**).
+3. Unter **Runtime → MCP Keys** einen Schlüssel ausstellen (neue Schlüssel enthalten standardmäßig nur 4 Lese-/Abfragetools).
+  </Step>
+  <Step title="Konfiguration in den KI-Client kopieren">
+Im einmaligen Dialog **Save and connect** das Format **Claude Desktop / Cursor / VS Code / Generic HTTP** wählen, JSON kopieren und im Client einfügen.
+  </Step>
+</Steps>
+
+<Callout type="warning" title="Vor externem Zugriff zwingend konfigurieren">
+Setzen Sie `AllowedHosts`, `Mcp.PublicEndpoint` (inkl. `/mcp`), `PasswordReset.BaseUrl`, HTTPS/TLS sowie vertrauenswürdiges Proxy-Routing und setzen Sie `Authentication:AllowLoopbackHttp` auf `false`. **Veröffentlichen Sie niemals die Erstregistrierung im Internet.**
+</Callout>
+
+<details>
+<summary><strong>Erweiterte Installation: Verteilter Modus (PostgreSQL + Redis)</strong></summary>
+
+Die verteilte Konfiguration nutzt PostgreSQL und einen einzelnen Redis-Primärknoten. Sie erzeugt `appsettings.distributed.json` und `.env.distributed` (6 Geheimnisse inkl. PostgreSQL-Passwort). Alle sechs Redis-Funktionen (inkl. `DmlApprovalStore`) werden ausdrücklich ausgewählt.
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+- Redis hat im isolierten Netzwerk standardmäßig kein Passwort; für externe oder gemeinsame Netzwerke Authentifizierung und TLS einrichten.
+- Dies ist eine Einzelhost-Referenz und **keine Hochverfügbarkeits- oder Mehrreplikatgarantie**; starten Sie beide Varianten nicht gleichzeitig.
+
+</details>
+
+<details>
+<summary><strong>Erweiterte Referenz: Non-root (UID/GID 1654) und Transport im Produktivbetrieb</strong></summary>
+
+- **Non-root-Laufzeit**: Das Image läuft mit UID/GID `1654:1654`. Nur Anwendungspfade vorbereiten (SQLite WAL/SHM, Audit und Data-Protection-Ringe). **Nicht den gesamten verteilten Datenbaum rekursiv umbesitzen oder Schlüssel neu erzeugen.** Alten Host-/Root-Home-Ring und Diskriminator für historisches MFA erhalten. Bei Rootless Docker, Desktop oder User-Namespaces effektive Identität prüfen.
+- **Transport im Produktivbetrieb**: `Authentication:AllowLoopbackHttp=false` setzen und HTTPS/vertrauenswürdige Weiterleitung vor der Middleware konfigurieren. Geschützte Admin-REST-, MCP-, Host-Sitzungs- und OIDC-Callback-Routen lehnen HTTP mit `403` ohne Umleitung ab. `AdminDatabase:RequireTls` verlangt PostgreSQL `VerifyFull` (ohne Unix-Socket/GSS); `RequireRedisTls` prüft alle sechs aktivierten Redis-Verbraucher.
+
+</details>
+
+## Nächste Schritte
+
+<CardGrid columns={2}>
+  <DocCard title="Docker- & Kubernetes-Bereitstellung" icon="OPS" href="/de/docs/operations/deployment" description="config validate / doctor, Health-Probes und Kubernetes-Referenz." />
+  <DocCard title="MCP-Client verbinden" icon="MCP" href="/de/docs/mcp/client-onboarding" description="Claude Desktop, Cursor, VS Code und MCP Playground." />
+</CardGrid>
+
+Quelle: [deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [Konfigurationsreferenz](/de/docs/operations/configuration) · [Upgrade-Leitfaden](/de/docs/reference/upgrade-guide) · [ASP.NET Core](/de/docs/integration/aspnet-core)

@@ -1,0 +1,73 @@
+---
+title: Connecter et gérer les bases de données
+description: Ajouter des connexions, tester la connectivité et configurer le transport TLS dans l’Admin UI comme frontière des clés MCP.
+sidebar:
+  label: Bases de données
+  group: Guide Admin UI
+  order: 60
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**Database Management gère vos connexions aux bases de données.** Chaque clé MCP émise ensuite est liée à une de ces entrées ; le client IA **ne fournit jamais** de chaîne de connexion arbitraire.
+
+Six moteurs sont pris en charge : **PostgreSQL, MySQL, SQL Server, Oracle, SQLite et Firebird**.
+
+## Ajouter une connexion
+
+<Steps>
+  <Step title="Choisir un nom stable" description="Par exemple prod-orders-ro, afin d’éviter de renommer ou détourner une entrée liée à des clés actives." />
+  <Step title="Sélectionner le moteur (SqlProvider)" description="Détermine à la fois le dialecte SQL et le profil de capacités." />
+  <Step title="Renseigner la connexion et un compte minimal" description="Le mot de passe est obligatoire sauf pour SQLite ; utilisez un compte dédié aux privilèges minimaux." />
+  <Step title="Tester immédiatement après enregistrement" description="Le serveur déchiffre le mot de passe, reconstruit la chaîne et teste la connexion. Réglez réseau, identifiants ou TLS avant de tester MCP." />
+</Steps>
+
+<Callout type="info" title="La liste blanche de tables ne se règle pas ici">
+Cette page définit **quelle base est accessible**. Les tables et outils autorisés se configurent sur chaque [Clé MCP](/fr/docs/administration/mcp-keys), ce qui permet à plusieurs clés de partager une même connexion avec des droits différents.
+</Callout>
+
+## Causes fréquentes d’échec
+
+- `Host` / `Port` injoignable depuis le conteneur ou bloqué par un pare-feu.
+- Nom de base (`Database` / catalog) ou identifiants incorrects.
+- Paramètres TLS / chiffrement manquants dans `ExtraSettings`.
+
+## Sécurité du transport (`ExtraSettings`)
+
+Les nouvelles connexions structurées de l’UI activent le transport vérifié lorsque le moteur le prend en charge ; les omissions historiques conservent le comportement par défaut du pilote.
+
+| Provider | `ExtraSettings` recommandé |
+| --- | --- |
+| PostgreSQL / MySQL | `{"SslMode":"VerifyFull"}` / `{"SslMode":"DriverDefault"}` |
+| SQL Server | `{"Encrypt":true,"TrustServerCertificate":false}` |
+| Oracle | `{"OracleTls":"Tcps"}` / `{"OracleTls":"DriverDefault"}` |
+| Firebird | `{"WireCrypt":"Required"}` / `{"WireCrypt":"DriverDefault"}` |
+| SQLite | Local file |
+
+<Callout type="warning" title="Ressaisir le mot de passe si la destination change">
+L’enregistrement et le test utilisent la même destination modifiée. Changer `provider`, hôte, port, utilisateur, base ou transport **exige un nouveau mot de passe** (y compris Bootstrap). SQLite n’hérite jamais d’un mot de passe d’un autre provider. Firebird `WireCrypt` n’est pas un TLS à certificat ; la correspondance DN Oracle `TCPS` comporte des limites spécifiques.
+</Callout>
+
+<details>
+<summary><strong>Référence avancée : champs de connexion, métadonnées et permissions</strong></summary>
+
+| Champ | Usage |
+| --- | --- |
+| `Name` | Nom lisible (non vide) |
+| `SqlProvider` | Provider / dialecte SQL |
+| `Host` / `Port` | Hôte et port (texte) |
+| `Username` / `Password` | Identifiants (mot de passe facultatif uniquement pour SQLite) |
+| `Database` | Base / catalogue / chemin de fichier |
+| `ExtraSettings` | Paramètres de connexion / TLS propres au moteur |
+
+| Opération | Permission |
+| --- | --- |
+| Lister / lire connexions et schémas physiques | `/runtime/db-management` → `view` |
+| Créer / modifier / supprimer | `/runtime/db-management` → `create` / `edit` / `delete` |
+| Lire / modifier les métadonnées sémantiques | `/runtime/db-management/semantic` → `view` / `edit` |
+
+L’espace base relie métadonnées, outils personnalisés, clés, sémantique et audit, mais la visibilité d’un raccourci **n’élargit jamais l’autorisation**. Voir aussi [Métadonnées sémantiques](/fr/docs/administration/semantic-metadata) et [Clés API Management](/fr/docs/integration/management-api-keys).
+
+</details>

@@ -1,0 +1,57 @@
+---
+title: 权限模型
+description: 看懂后台如何用“权限路径 + 动作”控制每位管理员能看哪些页面、能做哪些操作。
+sidebar:
+  label: 权限模型
+  group: Admin 管理界面用法
+  order: 130
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+管理后台采用非常直观的 **“资源路径 + 动作”** 权限模型，每位成员的实际权限就是他所有角色的并集：
+
+```text
+成员（Member）
+  └─ 角色（Role）
+       └─ 权限路径（例：/runtime/audit） + 动作（例：view / export）
+```
+
+<CardGrid columns={3}>
+  <DocCard title="权限路径" icon="PATH" description="代表受保护的功能资源，例如 /runtime/db-management 或 /auth/user。" />
+  <DocCard title="动作" icon="ACT" description="代表具体操作，例如 view、create、edit、delete、export。" />
+  <DocCard title="合法模板" icon="RBAC" description="只能从服务器提供的 permission-action-templates 选取，不可自创字符串。" />
+</CardGrid>
+
+<Callout type="warning" title="权限路径 ≠ 网址路由">
+像 `/runtime/db-management` 是稳定的授权标识符，不是 Admin UI 网址或 HTTP API 路径。对外挂载固定是：MCP `/mcp`、管理 API `/api`、管理 UI `/`。
+</Callout>
+
+<Callout type="tip" title="按职责发最小权限，不要人人复制 SuperUser">
+例如只负责看报表或查记录的同事，只需给 `audit` / `operability` 的 `view` 即可，不用开数据库编辑或安全策略修改权限。
+</Callout>
+
+## 常见权限对照
+
+| 操作 | 所需权限组合 |
+| --- | --- |
+| 查看 / 创建数据库连接 | `/runtime/db-management` → `view` / `create` |
+| 编辑语义元数据 | `/runtime/db-management/semantic` → `edit` |
+| 管理 MCP 密钥 | `/runtime/mcp-keys` + 对应 action |
+| 查看 / 导出审计记录 | `/runtime/audit` → `view` / `export` |
+| 编辑安全策略 | `/runtime/security` → `edit` |
+| 重试外发通知 | `/runtime/operability` → `edit` |
+| 查看用户 / 编辑角色 | `/auth/user` → `view` / `/auth/role` → `edit` |
+
+<details>
+<summary><strong>进阶参考：两种授权模式与即时失效机制</strong></summary>
+
+- **内置身份模式**：使用 HsSqlAgent 的 Member / Role 解析 `permission-action-templates`。`{ PermissionId, ActionId }` 会经过验证与去重，只保存模板中真实存在的合法组合。`SuperUser` 为受保护内置角色，不可修改或删除。
+- **Host Authorization 模式**：嵌入 ASP.NET Core 时，可通过 `HsSqlAgentPermissionResource.Permissions` 把相同的 canonical permission keys 交给宿主自己的授权系统映射。
+- **即时失效**：角色权限变更会递增受影响成员的 `security version`，并通过 auth runtime-state cache barrier 立即生效。
+
+</details>
+
+另见：[成员与角色](/zh-hans/docs/administration/members-roles) · [安全策略](/zh-hans/docs/administration/security-policies)

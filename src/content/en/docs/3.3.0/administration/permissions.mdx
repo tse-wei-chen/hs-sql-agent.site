@@ -1,0 +1,57 @@
+---
+title: Permissions
+description: Understand how the Admin UI uses canonical permission paths and actions to control what each member can view or change.
+sidebar:
+  label: Permissions
+  group: Admin UI Guide
+  order: 130
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+Admin authorization uses a straightforward **permission path + action** model. A member's effective permissions are the union of their assigned roles:
+
+```text
+Member
+  └─ Role(s)
+       └─ Permission path (e.g. /runtime/audit) + Action (e.g. view / export)
+```
+
+<CardGrid columns={3}>
+  <DocCard title="Permission path" icon="PATH" description="Identifies the protected resource, such as /runtime/db-management or /auth/user." />
+  <DocCard title="Action" icon="ACT" description="Identifies the operation, such as view, create, edit, delete, or export." />
+  <DocCard title="Authoritative templates" icon="RBAC" description="Only pairs from the server's permission-action-templates inventory may be stored." />
+</CardGrid>
+
+<Callout type="warning" title="Permission paths ≠ HTTP routes">
+Canonical paths like `/runtime/db-management` are authorization identifiers, not Admin UI URLs or HTTP endpoints. Public mounts are separate: MCP is `/mcp`, the Admin API is `/api`, and the Admin UI is `/`.
+</Callout>
+
+<Callout type="tip" title="Grant least privilege by responsibility">
+Instead of cloning `SuperUser` for every account, give observers only `view` on `audit` and `operability` without database edit or security policy permissions.
+</Callout>
+
+## Common permission mappings
+
+| Operation | Required permission pair |
+| --- | --- |
+| View / create database connections | `/runtime/db-management` → `view` / `create` |
+| Edit semantic metadata | `/runtime/db-management/semantic` → `edit` |
+| Manage MCP keys | `/runtime/mcp-keys` + relevant action |
+| View / export audit records | `/runtime/audit` → `view` / `export` |
+| Edit security policy | `/runtime/security` → `edit` |
+| Retry outbound delivery | `/runtime/operability` → `edit` |
+| View users / edit roles | `/auth/user` → `view` / `/auth/role` → `edit` |
+
+<details>
+<summary><strong>Advanced reference: Two authorization modes and cache invalidation</strong></summary>
+
+- **Built-in identity mode**: HsSqlAgent members and roles resolve `permission-action-templates`. `{ PermissionId, ActionId }` pairs are validated and deduplicated so only valid template entries are persisted. `SuperUser` is protected and cannot be modified or deleted.
+- **Host Authorization mode**: When embedded in ASP.NET Core, HsSqlAgent passes the same canonical keys through `HsSqlAgentPermissionResource.Permissions` so the host maps them into its own policy system.
+- **Instant invalidation**: Role edits increment affected members' `security version` and run through the auth runtime-state cache barrier.
+
+</details>
+
+See also: [Members & Roles](/docs/administration/members-roles) · [Security Policies](/docs/administration/security-policies)

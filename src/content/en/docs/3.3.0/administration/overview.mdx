@@ -1,0 +1,61 @@
+---
+title: Admin Panel Overview
+description: Navigate workspaces, database management, MCP keys, Custom Tool Studio, SQL Inspector, MCP Playground, and Safe DML result review.
+sidebar:
+  label: Admin Panel Overview
+  group: Admin UI Guide
+  order: 50
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**The Admin Panel is the operator control plane for hs-sql-agent.** Task-oriented navigation preserves canonical permissions and routes; Admin accounts and MCP keys remain two separate boundaries.
+
+<Flow items={["1. Register DB", "2. Issue MCP key", "3. Scope tools/tables", "4. Enrich metadata", "5. Connect & test", "6. Monitor & audit"]} />
+
+## Everyday workspaces
+
+<CardGrid columns={2}>
+  <DocCard title="Database Management" icon="DB" href="/docs/administration/database-management" description="Register connections, inspect physical schema, and follow contextual shortcuts (a visible shortcut is not authorization)." />
+  <DocCard title="MCP Keys" icon="KEY" href="/docs/administration/mcp-keys" description="Issue, rotate, and revoke keys. New keys default to the 4 read/query tools." />
+  <DocCard title="Custom Tool Studio" icon="SQL" href="/docs/administration/custom-tools" description="Browse schema and parameter diagnostics, test drafts before publishing, and support GitOps plan/apply." />
+  <DocCard title="Semantic Metadata" icon="AI" href="/docs/administration/semantic-metadata" description="Add readable names, descriptions, synonyms, relationships, and metrics so AI understands your schema." />
+</CardGrid>
+
+## Built-in debugging and testing tools
+
+<CardGrid columns={2}>
+  <DocCard title="SQL Inspector" icon="INS" description="Choose database, scope, and verified runtime profile to inspect diagnostic source excerpts, capabilities, policy, and assurance. Compilation is not execution authorization or approval." />
+  <DocCard title="MCP Playground" icon="TRY" description="Same-origin trial page: paste a read/query MCP key (held in memory, not browser storage) to run real Streamable HTTP calls. Elicitation is not supported—use read/query tools." />
+</CardGrid>
+
+## Safe DML result review
+
+- Preview and committed counts are shown separately, and explicit commit confirmation is required.
+- Unknown `commit` / `rollback` outcomes **cannot be retried automatically**; correlate them with the exact reconciliation request and verify witness evidence independently (inspection errors are not attestation).
+- DML tests in Custom Tool Studio show **per-statement preview samples and raw JSON without mutating data**.
+
+## Team management, policy, and API
+
+<CardGrid columns={3}>
+  <DocCard title="Members & Roles" icon="USR" href="/docs/administration/members-roles" description="Manage Admin accounts, roles, and session revocation." />
+  <DocCard title="Permissions" icon="RBAC" href="/docs/administration/permissions" description="Understand the permission-path plus action model." />
+  <DocCard title="Audit" icon="AUD" href="/docs/administration/audit" description="Search, summarize, export, and apply retention to audit logs." />
+  <DocCard title="Security Policies" icon="POL" href="/docs/administration/security-policies" description="Manage query, DML, rate-limit, and concurrency limits." />
+  <DocCard title="Operability" icon="P95" href="/docs/administration/operability" description="Inspect runtime metrics, DB health, and Doctor status." />
+  <DocCard title="Admin HTTP API" icon="API" href="/docs/reference/api-reference" description="Controller routes and authorization boundaries." />
+</CardGrid>
+
+<Callout type="info" title="Admin auth and MCP auth are separate boundaries">
+Admin accounts operate the control plane; MCP clients authenticate to `/mcp` with MCP keys. Giving a user Admin access never creates an MCP credential, and an MCP key never grants access to the Admin UI.
+</Callout>
+
+<details>
+<summary><strong>Developer note: Embedded UI and built-in identity are optional</strong></summary>
+
+An ASP.NET Core host can expose `UseHsSqlAgentAdminApi()` (calling `MapControllers()` itself) and add `UseHsSqlAgentAdminUi()` only when the packaged UI is wanted. It can also use `AddHsSqlAgentHostAuthorization(...)` to keep its existing login and permission system. MCP is selected and mapped independently with `AddHsSqlAgentMcp(...)` / `UseHsSqlAgentMcp()`. See [ASP.NET Core integration](/docs/integration/aspnet-core).
+
+</details>

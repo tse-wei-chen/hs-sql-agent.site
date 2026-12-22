@@ -1,0 +1,118 @@
+---
+title: Bereitstellung (Docker & Kubernetes)
+description: Einzelinstanz-Docker, verteiltes PostgreSQL/Redis-Template, Konfigurationsprüfung, Health-Probes und Kubernetes-Bereitstellung.
+sidebar:
+  label: Docker-Bereitstellung
+  group: Start & Docker
+  order: 30
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+Diese Seite fasst den aktuellen Bereitstellungsablauf zusammen. Für den ersten Test empfiehlt sich der [Schnellstart](/de/docs/getting-started/quick-start).
+
+## 1. Neuinstallation (Docker Compose)
+
+### Einzelinstanz (SQLite, standardmäßig Loopback-Port `8080`)
+
+`init-env.sh` erstellt `appsettings.json` und `.env` (Berechtigung `600`) mit fünf unabhängigen Signatur- und Schutzschlüsseln:
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+Für ein kompatibles veröffentlichtes Image setzen Sie `HSSQLAGENT_IMAGE` und lassen `-f docker-compose.build.yml` weg.
+
+### Verteilter Modus (PostgreSQL + einzelner Redis-Primärknoten)
+
+Erzeugt `appsettings.distributed.json` und `.env.distributed` (6 Geheimnisse inkl. PostgreSQL-Passwort). Alle sechs Redis-Funktionen (inkl. `DmlApprovalStore`) werden ausdrücklich ausgewählt:
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+<Callout type="warning" title="Grenzen des Einzelhost-Templates">
+PostgreSQL und Redis veröffentlichen keine Host-Ports. Redis hat im isolierten Netzwerk standardmäßig kein Passwort; für externe oder gemeinsame Netzwerke Authentifizierung und TLS konfigurieren. Dies ist keine Hochverfügbarkeits- oder Mehrreplikatgarantie; starten Sie beide Varianten nicht gleichzeitig.
+</Callout>
+
+### Demo-Umgebung (Port `8081`)
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## 2. Konfigurationsprüfung und Diagnose
+
+```bash
+# Vor dem Start prüfen (kein DB-Zugriff, keine Migrationen)
+docker compose run --rm --no-deps hs-sql-agent config validate
+
+# Nach dem Start prüfen (SELECT 1 auf Verwaltungs-DB, PING auf Redis)
+docker compose exec hs-sql-agent dotnet ToolBox.dll config doctor
+```
+
+Exitcodes: `0` erfolgreich, `1` fehlgeschlagen, `2` falscher Aufruf. Verwenden Sie im verteilten Modus dieselben Compose-Optionen wie beim Start.
+
+<details>
+<summary><strong>Hinweis: Prüfumfang von config doctor</strong></summary>
+
+Fehlt die SQLite-Datei, schlägt `config doctor` fehl und legt sie nicht an. Die Prüfungen garantieren weder vollständige Schemakompatibilität noch Ziel-SQL, Freigabeergebnisse, SMTP, OIDC oder öffentliche Routen.
+
+</details>
+
+## 3. Non-root-Laufzeit und Transport im Produktivbetrieb
+
+- **UID/GID `1654:1654`**: Das Image läuft nicht als root. Nur Anwendungspfade vorbereiten (SQLite WAL/SHM, Audit, Data-Protection-Ringe). **Nicht den gesamten verteilten Datenbaum rekursiv umbesitzen oder Schlüssel neu erzeugen.** Alten Host-/Root-Home-Ring und Diskriminator für historisches MFA erhalten.
+- **HTTPS / TLS**: Für externe Nutzung `Authentication:AllowLoopbackHttp=false` setzen und HTTPS/vertrauenswürdige Weiterleitung vor der Middleware konfigurieren. Geschützte Admin-REST-, MCP-, Host-Sitzungs- und OIDC-Callback-Routen lehnen HTTP mit `403` ohne Umleitung ab.
+- **Datenbank- & Redis-TLS**: `AdminDatabase:RequireTls` verlangt PostgreSQL `VerifyFull` (ohne Unix-Socket/GSS); `RequireRedisTls` prüft alle sechs aktivierten Redis-Verbraucher. Reale Handshakes gesondert prüfen.
+- **Öffentliche URLs**: `AllowedHosts`, `Mcp.PublicEndpoint` (inkl. `/mcp`) und `PasswordReset.BaseUrl` setzen; für Zieldatenbanken immer minimal berechtigte Konten verwenden.
+
+## 4. Health-Probes und Shutdown-Budget
+
+| Endpunkt | Verhalten |
+| --- | --- |
+| `GET /health/live` | Liefert `200`, solange HTTP antwortet — unabhängig von Abhängigkeiten |
+| `GET /health/ready` | Liefert `200` nach erfolgreicher Prüfung von Verwaltungs-DB und ausgewählten Redis-Verbindungen, sonst `503` (auch bei abgelaufener Prüfung oder beim Herunterfahren; Hintergrundprüfung alle 10 s, Verfall nach 25 s) |
+
+Der Host hat 45 Sekunden zum Herunterfahren, Compose/Kubernetes erlauben 60 Sekunden. Stoppen Sie neue Arbeit vor Wartungsfenstern und klären Sie offene Freigaben sowie ungewisse Ausführungsergebnisse.
+
+<details>
+<summary><strong>Erweiterte Bereitstellung: Kubernetes-Referenz</strong></summary>
+
+Die Kubernetes-Referenz nutzt eine Replik, `Recreate`, PVC, ConfigMap, schreibgeschützt eingehängte Secrets, UID/GID `1654`, schreibgeschütztes Root-Dateisystem und native Probes:
+
+```bash
+bash scripts/init-env.sh
+kubectl create configmap hs-sql-agent-config --from-file=appsettings.json=appsettings.json
+kubectl create secret generic hs-sql-agent-secrets --from-env-file=.env
+```
+
+Ersetzen Sie den Image-Platzhalter in `deploy/kubernetes/deployment.yaml` vor dem Anwenden durch ein kompatibles offizielles GHCR-Image (Digest bevorzugt):
+
+```bash
+kubectl apply -k deploy/kubernetes
+kubectl rollout status deployment/hs-sql-agent
+kubectl port-forward service/hs-sql-agent 8080:8080
+```
+
+Behalten Sie `localhost` in `AllowedHosts` für die Probes. Ohne separat geprüfte Migration und Sitzungsweiterleitung dürfen Sie weder skalieren noch rollierend aktualisieren. PVC und Schlüssel immer gemeinsam sichern.
+
+</details>
+
+<CardGrid columns={2}>
+  <DocCard title="Konfigurationsreferenz" icon="CFG" href="/de/docs/operations/configuration" description="Alle Umgebungsvariablen und erweiterten Optionen." />
+  <DocCard title="Verteilte Bereitstellung" icon="NET" href="/de/docs/operations/distributed-deployment" description="Gemeinsamer Zustand und Koordination über Dienste hinweg." />
+</CardGrid>
+
+Quelle: [deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [Upgrade-Leitfaden](/de/docs/reference/upgrade-guide)

@@ -1,0 +1,57 @@
+---
+title: 安全政策
+description: 在後台設定查詢上限、逾時、DML 安全防線、速率限制與 SQL 並行執行數。
+sidebar:
+  label: 安全政策
+  group: Admin 管理介面用法
+  order: 140
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**安全政策是伺服器會「硬性執行」的防線**，不是寫給 AI 看的軟性提示。修改後會立即生效並寫入稽核紀錄（分散式部署會同步到其他節點）。
+
+<CardGrid columns={3}>
+  <DocCard title="查詢限制" icon="Q" description="強制限制單次查詢最多回傳幾筆、最多跑幾秒。" />
+  <DocCard title="DML 防線" icon="DML" description="強制 UPDATE / DELETE 要有 WHERE 條件，並限制最多影響幾列。" />
+  <DocCard title="流量與並行" icon="LIM" description="控制每把 MCP 金鑰的預設請求速率與同時執行的 SQL 數量。" />
+</CardGrid>
+
+## 核心預設值一覽
+
+| 政策項目 | 預設值 | 允許範圍 / 說明 |
+| --- | ---: | --- |
+| `QueryMaxRows` | `1000` | `1–100,000` 筆（伺服器端強制限制） |
+| `QueryTimeoutSeconds` | `30` | `1–600` 秒 |
+| `RequireWhereForUpdate` | `true` | UPDATE 必須帶條件 |
+| `RequireWhereForDelete` | `true` | DELETE 必須帶條件 |
+| `AllowFullTableUpdate` | `false` | 是否允許全表 UPDATE |
+| `AllowFullTableDelete` | `false` | 是否允許全表 DELETE |
+| `DmlMaxAffectedRows` | `100` | `1–1,000,000` 列（仍需 Safe DML 核准） |
+| `KeyPermitLimit` | `120` | 每時間視窗允許 `1–1,000,000` 次請求 |
+| `KeyWindowSeconds` | `60` | `1–86,400` 秒 |
+| `MaxConcurrentSql` | `16` | 同時執行 `1–10,000` 個 SQL 操作 |
+
+超出範圍的值會被後端直接拒絕，不會悄悄修正。
+
+<Callout type="warning" title="線上變更會直接影響可用性與安全性">
+調大查詢列數、關閉 `WHERE` 檢查或放寬並行上限，都會立刻作用在線上流量。調整後建議搭配 [稽核紀錄](/zh-hant/docs/administration/audit) 與 [運作狀態](/zh-hant/docs/administration/operability) 觀察結果。
+</Callout>
+
+<Callout type="tip" title="分層防護，不要只靠這一頁">
+安全政策應疊加在「最小權限的資料庫帳號」、「MCP 金鑰資料表白名單」與「Safe DML 人工核准」之上。
+</Callout>
+
+<details>
+<summary><strong>進階參考：權限、金鑰覆寫與分散式並行</strong></summary>
+
+- **權限**：查看需 `/runtime/security` → `view`；更新需 `edit`。
+- **金鑰層級覆寫**：個別 MCP 金鑰可選擇 `Inherit`（繼承此頁預設）、`Custom`（自訂）或 `Unlimited`（不限速），詳見 [MCP 金鑰](/zh-hant/docs/administration/mcp-keys)。
+- **全表異動意圖**：關閉 `RequireWhereForUpdate` 並不等同於明確開啟 `AllowFullTableUpdate`，請保持預設保守設定。
+- **跨節點上限**：`MaxConcurrentSql` 是單機還是全叢集共用，取決於設定的 SQL concurrency provider；多節點需使用 distributed provider。
+
+</details>
+
+另見：[Safe DML](/zh-hant/docs/sql-compiler/safe-dml)

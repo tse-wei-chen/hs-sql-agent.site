@@ -1,0 +1,72 @@
+---
+title: 连接 AI 客户端
+description: 签发 MCP 密钥、复制生成的客户端配置、用 Playground 试连，并依审批提供方验证 DML。
+sidebar:
+  label: 连接 AI 客户端
+  group: 快速开始与 Docker
+  order: 40
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+hs-sql-agent 在 `/mcp` 提供 **Streamable HTTP** MCP 端点。你不必自己手动拼网址或 Header，签发密钥后直接复制自动生成的 JSON 配置粘贴进客户端即可。
+
+<Steps>
+  <Step title="签发 MCP 密钥">
+进入 **Runtime → MCP Keys**，绑定目标数据库。新密钥默认仅开启 4 个只读工具，需要写入再另外勾选。
+  </Step>
+  <Step title="从一次性的 Save and connect 对话框复制">
+按下 **Issue Key** 后，界面会立即显示明文密钥与四种客户端配置（**Claude Desktop**、**Cursor**、**Visual Studio Code**、**Generic HTTP**）。**这是唯一看得到明文密钥的时机**。
+  </Step>
+  <Step title="粘贴进客户端并测试">
+把 JSON 粘贴进 MCP 客户端配置后连接。若是通过其他未内置模板的客户端连接，协议层验证 Header 为：
+
+```http
+X-MCP-Server-Key: <MCP key>
+```
+  </Step>
+</Steps>
+
+<Callout type="warning" title="关掉对话框前先保存好">
+服务器不保存明文密钥。若关闭后丢失，请使用 **Rotate** 或 **Duplicate** 生成新密钥并重新打开对话框（**Edit** 不会重新显示旧密钥）。
+</Callout>
+
+## 公开端点配置
+
+生成的配置网址来自 `Mcp:PublicEndpoint`（环境变量 `Mcp__PublicEndpoint` / Compose `MCP_PUBLIC_ENDPOINT`）：
+
+```json
+{
+  "Mcp": {
+    "PublicEndpoint": "https://sql-agent.example.com/mcp"
+  }
+}
+```
+
+生产环境请在签发密钥**之前**就设为外部可达且含 `/mcp` 的完整 **HTTPS** URL（管理界面与 MCP 可分属不同域名或端口，勿从管理界面网址推测）。只有明确启用本机回环且确实隔离网络时才允许 HTTP。
+
+## 在后台先测一次：MCP Playground
+
+想先确认密钥与工具正常，可以在同源的 **MCP Playground** 粘贴专用读取／查询 MCP 密钥：
+
+- 密钥**仅存内存**，不会写入浏览器存储。
+- 直接协商真实 Streamable HTTP 传输并发现工具。
+- **不支持 Elicitation / 服务器请求**，试用请选择读取／查询工具。
+
+## 启用 DML 前的审批确认
+
+| 审批提供方 | 是否需要客户端支持 form Elicitation？ |
+| --- | --- |
+| **默认 MCP Elicitation 提供方** | **是**（不支持会拒绝 DML） |
+| **官方 Webhook 提供方** | **否**（使用外部审批与回调流程） |
+
+正式开放 `execute_dml_sql` 或 DML 自定义工具前，请先以实际版本测试“**拒绝**（确认数据未变更）”与“**批准**（确认只执行已批准修改）”两种结果。
+
+<CardGrid columns={2}>
+  <DocCard title="MCP 工具参考" icon="REF" href="/zh-hans/docs/mcp/tools-reference" description="查看内置发现、查询与 DML 工具的正式接口约定。" />
+  <DocCard title="Safe DML" icon="DML" href="/zh-hans/docs/sql-compiler/safe-dml" description="了解影响预览、审批绑定、重新验证与提交流程。" />
+</CardGrid>

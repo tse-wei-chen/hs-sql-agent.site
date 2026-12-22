@@ -1,0 +1,61 @@
+---
+title: Admin 管理界面用法总览
+description: 认识工作区、数据库管理、MCP 密钥、自定义工具工作室、SQL Inspector、MCP Playground 与 Safe DML 结果审查。
+sidebar:
+  label: 管理界面总览
+  group: Admin 管理界面用法
+  order: 50
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**Admin 管理界面是 hs-sql-agent 的操作控制中心。** 按任务导航（并保留既有 canonical 权限与路由），管理员账号与 MCP 密钥属于两个独立边界。
+
+<Flow items={["1. 注册数据库", "2. 签发 MCP 密钥", "3. 限制工具/表", "4. 补充语义元数据", "5. 连接与试用", "6. 监控与审计"]} />
+
+## 常用功能工作区
+
+<CardGrid columns={2}>
+  <DocCard title="数据库管理" icon="DB" href="/zh-hans/docs/administration/database-management" description="注册连接、检查物理 Schema 与场景快捷入口（快捷入口可见不等于授权）。" />
+  <DocCard title="MCP 密钥" icon="KEY" href="/zh-hans/docs/administration/mcp-keys" description="签发、轮替与撤销密钥，新密钥默认只开 4 个只读工具。" />
+  <DocCard title="自定义工具工作室" icon="SQL" href="/zh-hans/docs/administration/custom-tools" description="浏览 Schema 与参数诊断，测试草稿后发布；支持 GitOps plan/apply。" />
+  <DocCard title="语义元数据" icon="AI" href="/zh-hans/docs/administration/semantic-metadata" description="补上易读名称、说明、同义词、关联与指标，让 AI 更懂数据。" />
+</CardGrid>
+
+## 内置调试与测试工具
+
+<CardGrid columns={2}>
+  <DocCard title="SQL Inspector" icon="INS" description="选择数据库、范围与已验证 runtime profile，查看诊断来源片段、能力证据与策略；编译不等于执行授权或审批。" />
+  <DocCard title="MCP Playground" icon="TRY" description="同源试用页：粘贴只读 MCP 密钥（仅存内存，不写浏览器存储），走真实 Streamable HTTP 调用；不支持 Elicitation，请选读取／查询工具。" />
+</CardGrid>
+
+## Safe DML 结果审查
+
+- 预览行数与已提交行数分开显示，必须有明确提交确认。
+- 结果不明的 `commit` / `rollback` **不可自动重试**，需依调解请求独立验证见证证据；检查错误不等于人工证明。
+- 自定义工具工作室的 DML 测试**仅显示逐句预览样本与原始 JSON，不会写入数据**。
+
+## 团队管理、策略与 API
+
+<CardGrid columns={3}>
+  <DocCard title="成员与角色" icon="USR" href="/zh-hans/docs/administration/members-roles" description="管理后台账号、角色与撤销会话。" />
+  <DocCard title="权限" icon="RBAC" href="/zh-hans/docs/administration/permissions" description="了解“权限路径 + 动作”授权模型。" />
+  <DocCard title="审计" icon="AUD" href="/zh-hans/docs/administration/audit" description="搜索、汇总、导出审计记录与保留策略。" />
+  <DocCard title="安全策略" icon="POL" href="/zh-hans/docs/administration/security-policies" description="查询、DML、速率与并发执行限制。" />
+  <DocCard title="运行状态" icon="P95" href="/zh-hans/docs/administration/operability" description="执行指标、数据库健康状态与 Doctor。" />
+  <DocCard title="Admin HTTP API" icon="API" href="/zh-hans/docs/reference/api-reference" description="查看控制器路由与授权边界。" />
+</CardGrid>
+
+<Callout type="info" title="管理界面认证与 MCP 认证是两个独立边界">
+管理员账号用来登录后台；MCP 客户端使用 MCP 密钥连接 `/mcp`。两者互不相通，也不会互相创建凭据。
+</Callout>
+
+<details>
+<summary><strong>开发者备注：内置 UI 与既有身份系统均为可选</strong></summary>
+
+ASP.NET Core 宿主可单独挂载 `UseHsSqlAgentAdminApi()`（自行调用 `MapControllers()`），只在需要内置界面时加入 `UseHsSqlAgentAdminUi()`；也能通过 `AddHsSqlAgentHostAuthorization(...)` 沿用既有登录与权限系统。MCP 可由 `AddHsSqlAgentMcp(...)` / `UseHsSqlAgentMcp()` 独立挂载。详见 [ASP.NET Core 集成](/zh-hans/docs/integration/aspnet-core)。
+
+</details>

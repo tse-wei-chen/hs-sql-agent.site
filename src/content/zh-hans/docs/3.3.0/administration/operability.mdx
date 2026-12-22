@@ -1,0 +1,55 @@
+---
+title: 运行状态与健康检查
+description: 监控执行指标、数据库健康探针、MCP 密钥使用情况与 Webhook / SIEM 外发记录。
+sidebar:
+  label: 运行状态
+  group: Admin 管理界面用法
+  order: 110
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**运行状态页帮你一眼看出“现在系统健不健康？”** 它与“审计（查单条事件）”及“外部 Prometheus / OTLP 监控”互相补充。
+
+<CardGrid columns={2}>
+  <DocCard title="执行指标" icon="P95" description="Query / DML 次数、成功率、采样延迟（p50 / p95）、慢查询与限流次数。" />
+  <DocCard title="数据库健康状态" icon="DB" description="最近探测结果、延迟、连续失败次数、故障开始时间与错误信息。" />
+  <DocCard title="MCP 密钥使用情况" icon="KEY" description="快速找出闲置密钥、异常高流量 Agent 或一直撞限流的密钥。" />
+  <DocCard title="外发记录与重试" icon="OUT" description="查看告警 / SIEM webhook 投递结果，排除问题后可手动重试。" />
+</CardGrid>
+
+## 看指标时两个小提醒
+
+- **延迟可能是采样值**：响应会明确附上样本数与是否使用采样。采用 sampling 时，不要把 `p50 / p95` 当作完整延迟分布。
+- **数据库健康状态取决于 `HEALTH_PROBE_*`**：若后台健康探测关闭，就不要把这个页面当作实时外部监控。
+
+## 外发失败重试
+
+清单默认显示最新 `100` 条投递记录（类别、状态、尝试次数、时间与最新错误）。修正网络或目的端问题后，具备权限即可手动重试。
+
+<Callout type="warning" title="重试可能造成重复事件">
+重试前请确认目的端可接受重复或延迟送达的事件，并先确认远端不是其实已成功收到。
+</Callout>
+
+<details>
+<summary><strong>进阶参考：数据库健康字段与权限</strong></summary>
+
+| 字段 | 意义 |
+| --- | --- |
+| `Status` | 当前健康状态 |
+| `LastCheckedAt` / `LastSuccessAt` | 最近一次探测与成功时间 |
+| `LatencyMs` | 探测延迟（ms） |
+| `ConsecutiveFailures` | 连续失败次数 |
+| `OutageStartedAt` | 当前故障开始时间（已知时） |
+| `LastError` | 最近一次错误 |
+
+| 操作 | 权限 |
+| --- | --- |
+| 指标 / 数据库健康 / 密钥使用 / 外发清单 | `/runtime/operability` → `view` |
+| 重试外发 | `/runtime/operability` → `edit` |
+
+</details>
+
+另见：[审计记录](/zh-hans/docs/administration/audit) · [安全策略](/zh-hans/docs/administration/security-policies) · [可观测性](/zh-hans/docs/operations/observability)

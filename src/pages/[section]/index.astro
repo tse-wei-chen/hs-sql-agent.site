@@ -90,25 +90,19 @@ function getMarketingHref(pageSection: MarketingSection, slug: string): string {
     <DatabaseMcpGuide {locale} {section} />
 
     <section class="marketing-shell" style="padding-block:4rem 7rem">
-      <div
-        class="border-border bg-border/30 grid gap-px border sm:grid-cols-2 lg:grid-cols-3"
-      >
+      <div class="marketing-index-grid">
         {
           pages.map(page => (
             <a
               href={getMarketingHref(page.section, page.slug)}
-              class="group bg-background hover:bg-muted/40 p-6 no-underline transition"
+              class="marketing-index-card"
             >
-              <p class="text-primary text-xs font-bold tracking-widest uppercase">
-                {page.eyebrow}
-              </p>
-              <h2 class="group-hover:text-primary mt-8 text-xl font-semibold tracking-tight">
-                {page.title}
-              </h2>
-              <p class="text-muted-foreground mt-3 text-sm leading-6">
-                {page.description}
-              </p>
-              <span class="mt-6 inline-block text-sm font-bold">
+              <div>
+                <p class="marketing-index-card-eyebrow">{page.eyebrow}</p>
+                <h2>{page.title}</h2>
+                <p>{page.description}</p>
+              </div>
+              <span class="marketing-index-card-cta">
                 {marketingUi.learnMore} →
               </span>
             </a>
@@ -119,3 +113,21 @@ function getMarketingHref(pageSection: MarketingSection, slug: string): string {
   </main>
   <Footer />
 </Layout>
+
+<script>
+  function initSectionCards() {
+    document
+      .querySelectorAll<HTMLElement>(".marketing-index-card")
+      .forEach(card => {
+        if (card.dataset.spotInit === "true") return;
+        card.dataset.spotInit = "true";
+        card.addEventListener("pointermove", event => {
+          const rect = card.getBoundingClientRect();
+          card.style.setProperty("--mx", `${event.clientX - rect.left}px`);
+          card.style.setProperty("--my", `${event.clientY - rect.top}px`);
+        });
+      });
+  }
+  document.addEventListener("astro:page-load", initSectionCards);
+  initSectionCards();
+</script>

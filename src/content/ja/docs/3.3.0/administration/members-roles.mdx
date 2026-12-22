@@ -1,0 +1,52 @@
+---
+title: メンバーとロール
+description: 同僚向けの管理画面アカウントの作成、ロール割り当て、強制ログアウト、安全なロール変更・削除を説明します。
+sidebar:
+  label: メンバーとロール
+  group: Admin 管理画面ガイド
+  order: 120
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Flow from "@/components/docs/mdx/Flow.astro";
+
+**ここでは「誰が Web 管理画面にサインインできるか」を管理します。** AI 用の MCP キーとは完全に分離されています。
+
+<CardGrid columns={3}>
+  <DocCard title="メンバー" icon="USR" description="管理アカウントの作成、有効化／無効化、有効セッションの確認。" />
+  <DocCard title="ロール" icon="ROL" description="有効な権限の組み合わせを再利用可能なロールとしてまとめ、多対多で割り当て。" />
+  <DocCard title="即時反映" icon="REV" description="ロール権限を変更すると、対象メンバーの認可状態は再ログイン不要で即座に無効化されます。" />
+</CardGrid>
+
+<Flow items={["メンバー作成", "ロール割り当て", "管理画面操作", "権限調整", "必要時セッション失効"]} />
+
+## よく使う操作と安全ガード
+
+メンバー作成には有効な `email` と `8` 文字以上のパスワードが必要です（`Username` は省略可、上限 `100` 文字）。ロール ID の指定や全ロール割り当ても同時に行えます。
+
+<Callout type="warning" title="自分自身をロックアウトできない保護">
+管理者は管理エンドポイントを通じて、**自分自身のロール変更・アカウント無効化・削除はできません。**
+</Callout>
+
+- **保護された `SuperUser` ロール**：組み込みの最高権限ロールは変更・削除できず、他ロールを `SuperUser` にリネームすることもできません。
+- **ロール削除前の依存確認**：メンバーが割り当てられたロールは既定では削除拒否されます。`force=true` による強制削除を使う前に、対象者が別ロールで必要権限を保持しているか確認してください。
+- **次回ログイン時のパスワード変更／強制ログアウト**：特定メンバーの全セッション即時失効や、次回ログイン時のパスワード変更強制に対応しています。
+
+<details>
+<summary><strong>詳細リファレンス：メンバー操作の権限表</strong></summary>
+
+| 操作 | 必要な権限 | 保護メカニズム |
+| --- | --- | --- |
+| メンバー作成 | `/auth/user` → `create` | email とパスワードを検証 |
+| 一覧／検索 | `/auth/user` → `view` | 状態・ロール・文字検索とページング対応 |
+| ロール置換／有効無効化 | `/auth/user` → `edit` | 自分自身は変更・無効化不可 |
+| 全セッション失効／次回パスワード変更 | `/auth/user` → `edit` | 認可状態を即時更新 |
+| メンバー削除 | `/auth/user` → `delete` | 自分自身は削除不可 |
+
+割り当て済みロールを変更・削除すると、対象メンバーの `security version` が加算され、auth runtime-state cache barrier により旧認可状態が即時無効化されます。
+
+</details>
+
+関連：[権限モデル](/ja/docs/administration/permissions)

@@ -1,0 +1,100 @@
+---
+title: クイックスタート
+description: デモ環境、単体 Docker、分散構成を最短で起動し、最初の AI クライアントを接続します。
+sidebar:
+  label: クイックスタート
+  group: はじめに・Docker
+  order: 20
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+まずは試し方を選びましょう。**2 分で触ってみたい**ならデモ環境、**自分で本格運用したい**なら単体 Docker がおすすめです。
+
+## ルート A：最短で試す（デモ環境、ポート `8081`）
+
+独立した管理データベースと読み取り専用サンプル DB を備えています（MCP キーは自動発行されません）。
+
+```bash
+bash scripts/init-demo.sh
+sudo chown 1654:1654 .demo/data
+sudo chgrp 1654 .demo/sample .demo/sample/demo.db
+chmod 750 .demo/sample
+chmod 640 .demo/sample/demo.db
+docker compose -f docker-compose.demo.yml up -d --build
+```
+
+## ルート B：単体 Docker 構成（推奨、ポート `8080`）
+
+単体構成は SQLite とプロセス内の調整機能を使用します。
+
+<Steps>
+  <Step title="設定ファイルと独立した鍵を生成する">
+初期化スクリプトを実行すると、`appsettings.json` と、独立した署名・暗号鍵 5 個を含む `.env`（権限 `600`）が作成されます。
+
+```bash
+bash scripts/init-env.sh
+sudo install -d -m 0700 -o 1654 -g 1654 data
+```
+
+起動前に必要に応じて `appsettings.json` を編集してください。
+  </Step>
+  <Step title="サービスを起動する">
+```bash
+docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
+```
+
+互換性のある公式公開イメージを使う場合は、`HSSQLAGENT_IMAGE` を設定して `-f docker-compose.build.yml` を省略します。
+  </Step>
+  <Step title="Admin UI を開いて初回設定を完了する">
+ブラウザーで `http://localhost:8080` を開きます（既定のポート公開先はループバックのみです）。
+
+1. 初回の管理者セットアップを完了します。
+2. データベース接続を登録します（**最小権限の専用 DB アカウントを使用してください**）。
+3. **Runtime → MCP Keys** でキーを発行します（新規キーは既定で 4 つの読み取り専用ツールのみ有効です）。
+  </Step>
+  <Step title="設定をコピーして AI クライアントに貼り付ける">
+1 回限りの **Save and connect** ダイアログで **Claude Desktop / Cursor / VS Code / Generic HTTP** を選び、生成された JSON をクライアント設定に貼り付ければ完了です。
+  </Step>
+</Steps>
+
+<Callout type="warning" title="外部公開前に必ず設定してください">
+`AllowedHosts`、`/mcp` を含む `Mcp.PublicEndpoint`、`PasswordReset.BaseUrl`、HTTPS / TLS、信頼できるプロキシ・ポート経路を設定し、`Authentication:AllowLoopbackHttp` を `false` にしてください。**初回登録画面をそのままインターネットに公開しないでください。**
+</Callout>
+
+<details>
+<summary><strong>高度なインストール：分散構成（PostgreSQL + Redis）</strong></summary>
+
+分散構成は PostgreSQL と単一の Redis プライマリを使用します。`appsettings.distributed.json` と `.env.distributed`（PostgreSQL パスワードを含む秘密情報 6 個）が生成され、`DmlApprovalStore` を含む 6 つの Redis 機能を明示的に選択します。
+
+```bash
+bash scripts/init-env.sh --distributed
+sudo install -d -m 0700 -o 1654 -g 1654 data
+docker compose --env-file .env.distributed -f docker-compose.distributed.yml -f docker-compose.build.yml up -d --build
+```
+
+- 隔離ネットワーク内の Redis は既定でパスワードなしです。外部・共有ネットワークでは認証と TLS を設定してください。
+- 単一ホストの参考構成であり、**HA や複数レプリカの保証ではありません**。単体構成と分散構成を同時に起動しないでください。
+
+</details>
+
+<details>
+<summary><strong>詳細リファレンス：非 root 実行（UID/GID 1654）と本番トランスポート</strong></summary>
+
+- **非 root 実行**：イメージは UID/GID `1654:1654` で動作します。SQLite WAL/SHM、監査、Data Protection 鍵リングなどアプリ所有のパスだけを準備し、**分散データ全体の再帰的 `chown` や鍵の再生成は禁止**です。旧 MFA 用にホスト/root ホームの鍵リングと discriminator を保持してください。
+- **本番のトランスポート**：外部公開時は `Authentication:AllowLoopbackHttp=false` とし、ミドルウェアの前に HTTPS と信頼済み転送を構成します。保護対象の Admin REST、MCP、ホストセッション、OIDC コールバックは HTTP をリダイレクトせず `403` で拒否します。`AdminDatabase:RequireTls` は PostgreSQL `VerifyFull`（Unix ソケット/GSS なし）を要求し、`RequireRedisTls` は有効な 6 種の Redis 利用機能を検査します。
+
+</details>
+
+## 次のステップ
+
+<CardGrid columns={2}>
+  <DocCard title="Docker デプロイと Kubernetes" icon="OPS" href="/ja/docs/operations/deployment" description="config validate / doctor、ヘルスプローブ、Kubernetes マニフェストを確認します。" />
+  <DocCard title="MCP クライアントを接続" icon="MCP" href="/ja/docs/mcp/client-onboarding" description="Claude Desktop、Cursor、VS Code の設定と Playground でのテスト方法。" />
+</CardGrid>
+
+参考：[deploy/README.md](https://github.com/tse-wei-chen/hs-sql-agent/blob/07af0aeeea58610987a480a677d8bd8a5a23cc79/deploy/README.md) · [設定リファレンス](/ja/docs/operations/configuration) · [アップグレードガイド](/ja/docs/reference/upgrade-guide) · [ASP.NET Core](/ja/docs/integration/aspnet-core)

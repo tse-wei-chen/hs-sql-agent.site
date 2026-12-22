@@ -6,8 +6,8 @@ import { getFontPathByWeight } from "@/utils/getFontPathByWeight";
 
 export const GET: APIRoute = async context => {
   const fonts = fontData["--font-google-sans-code"];
-  const regularFontPath = getFontPathByWeight(fonts, 400);
-  const boldFontPath = getFontPathByWeight(fonts, 700);
+  const regularFontPath = getFontPathByWeight(fonts, 400, { format: "woff" });
+  const boldFontPath = getFontPathByWeight(fonts, 700, { format: "woff" });
 
   if (regularFontPath === undefined || boldFontPath === undefined) {
     throw new Error("Cannot find the font path for the OG image.");

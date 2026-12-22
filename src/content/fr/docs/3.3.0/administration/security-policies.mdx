@@ -1,0 +1,57 @@
+---
+title: Politiques de sécurité
+description: Configurer côté serveur les limites de requête, les garde-fous DML, la limitation de débit et la concurrence SQL.
+sidebar:
+  label: Politiques de sécurité
+  group: Guide Admin UI
+  order: 140
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import CardGrid from "@/components/docs/mdx/CardGrid.astro";
+import DocCard from "@/components/docs/mdx/DocCard.astro";
+
+**Les politiques de sécurité sont des limites appliquées strictement par le serveur**, pas de simples consignes données à l’IA. Chaque modification prend effet immédiatement, est journalisée dans l’audit et se propage aux autres nœuds en déploiement distribué.
+
+<CardGrid columns={3}>
+  <DocCard title="Limites Query" icon="Q" description="Plafonner le nombre maximal de lignes renvoyées et le délai d’exécution." />
+  <DocCard title="Garde-fous DML" icon="DML" description="Exiger un WHERE sur UPDATE / DELETE et limiter le nombre de lignes affectées." />
+  <DocCard title="Débit & concurrence" icon="LIM" description="Contrôler le débit par défaut des clés MCP et le nombre de requêtes simultanées." />
+</CardGrid>
+
+## Valeurs par défaut
+
+| Politique | Défaut | Plage / signification |
+| --- | ---: | --- |
+| `QueryMaxRows` | `1000` | `1–100 000` lignes (appliqué côté serveur) |
+| `QueryTimeoutSeconds` | `30` | `1–600` secondes |
+| `RequireWhereForUpdate` | `true` | UPDATE doit contenir une clause WHERE |
+| `RequireWhereForDelete` | `true` | DELETE doit contenir une clause WHERE |
+| `AllowFullTableUpdate` | `false` | Autorisation explicite d’UPDATE global |
+| `AllowFullTableDelete` | `false` | Autorisation explicite de DELETE global |
+| `DmlMaxAffectedRows` | `100` | `1–1 000 000` lignes (soumis à Safe DML) |
+| `KeyPermitLimit` | `120` | `1–1 000 000` requêtes par fenêtre |
+| `KeyWindowSeconds` | `60` | `1–86 400` secondes |
+| `MaxConcurrentSql` | `16` | `1–10 000` opérations SQL concurrentes |
+
+Les valeurs hors bornes sont refusées explicitement par le backend.
+
+<Callout type="warning" title="Impact immédiat sur la disponibilité et la sécurité">
+Augmenter le plafond de lignes, désactiver le contrôle `WHERE` ou élargir la concurrence affecte aussitôt le trafic réel. Surveillez l’[Audit](/fr/docs/administration/audit) et l’[Opérabilité](/fr/docs/administration/operability) après toute modification.
+</Callout>
+
+<Callout type="tip" title="Défense en profondeur">
+Combinez ces politiques avec un compte de base à privilèges minimaux, la liste blanche de tables des clés MCP et l’approbation humaine Safe DML.
+</Callout>
+
+<details>
+<summary><strong>Référence avancée : permissions, overrides de clé et concurrence distribuée</strong></summary>
+
+- **Permissions** : lecture avec `/runtime/security` → `view` ; modification avec `edit`.
+- **Surcharges par clé** : chaque clé MCP peut choisir `Inherit` (défauts ci-dessus), `Custom` ou `Unlimited` ; voir [Clés MCP](/fr/docs/administration/mcp-keys).
+- **Mutation globale** : désactiver `RequireWhereForUpdate` ne vaut pas l’autorisation explicite `AllowFullTableUpdate`. Conservez les valeurs conservatrices.
+- **Concurrence multi-nœuds** : la portée locale ou globale de `MaxConcurrentSql` dépend du SQL concurrency provider configuré ; utilisez le provider distribué pour un cluster.
+
+</details>
+
+Voir aussi : [Safe DML](/fr/docs/sql-compiler/safe-dml)

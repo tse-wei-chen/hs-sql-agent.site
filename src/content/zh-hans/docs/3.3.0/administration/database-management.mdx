@@ -1,0 +1,73 @@
+---
+title: 连接与管理数据库
+description: 在后台新增数据库连接、测试连接与 TLS 传输配置，作为 MCP 密钥的数据库边界。
+sidebar:
+  label: 数据库管理
+  group: Admin 管理界面用法
+  order: 60
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**Database Management 是管理数据库连接的地方。** 之后签发的每一把 MCP 密钥都会绑定其中一条连接；AI 客户端**永远不会**自己带入连接字符串。
+
+支持 6 种数据库：**PostgreSQL、MySQL、SQL Server、Oracle、SQLite、Firebird**。
+
+## 新增一条数据库连接
+
+<Steps>
+  <Step title="取一个稳定的管理名称" description="建议用环境＋用途命名（例如 prod-orders-ro），避免日后有密钥绑定后随意改名。" />
+  <Step title="选择数据库类型（SqlProvider）" description="系统会同时决定 SQL 编译方言与能力验证规则。" />
+  <Step title="填入连接信息与专用最小权限账号" description="除 SQLite 外均需提供密码；请使用只具备必要权限的数据库账号。" />
+  <Step title="保存后立刻测试连接" description="服务器会解密密码、重建连接字符串并实测连接。这一步不通，先排查网络、账密或 TLS，不必急着查 MCP。" />
+</Steps>
+
+<Callout type="info" title="表白名单不在这里设置">
+这里定义的是“**连到哪个数据库**”。至于“能看哪几张表、能用哪些工具”是在 [MCP 密钥](/zh-hans/docs/administration/mcp-keys) 配置的——所以多把密钥可以共用同一条连接，各自拥有不同权限。
+</Callout>
+
+## 常见连接失败原因
+
+- hs-sql-agent 容器／主机连不到数据库的 `Host` / `Port` 或被防火墙阻挡。
+- 数据库名称（`Database` / catalog）或账号密码有误。
+- `ExtraSettings` 缺少必要的 TLS / 加密参数。
+
+## 传输安全（`ExtraSettings`）
+
+新建的 UI 结构化连接在支持时默认会验证传输；旧数据省略配置时保留驱动默认行为。
+
+| Provider | 建议 `ExtraSettings` |
+| --- | --- |
+| PostgreSQL / MySQL | `{"SslMode":"VerifyFull"}` / `{"SslMode":"DriverDefault"}` |
+| SQL Server | `{"Encrypt":true,"TrustServerCertificate":false}` |
+| Oracle | `{"OracleTls":"Tcps"}` / `{"OracleTls":"DriverDefault"}` |
+| Firebird | `{"WireCrypt":"Required"}` / `{"WireCrypt":"DriverDefault"}` |
+| SQLite | Local file |
+
+<Callout type="warning" title="变更目的地时须重填密码">
+保存与测试须使用同一个已编辑的目的地。只要变更 `provider`、主机、端口、用户、数据库或传输配置，就**必须提供替换密码**（Bootstrap 更新亦适用）；SQLite 不可继承其他 provider 的密码。Firebird `WireCrypt` 不是证书 TLS；Oracle `TCPS` DN 比对有特定限制。
+</Callout>
+
+<details>
+<summary><strong>进阶参考：连接字段、元数据浏览与权限</strong></summary>
+
+| 字段 | 用途 |
+| --- | --- |
+| `Name` | 显示名称（不可为空） |
+| `SqlProvider` | 数据库 provider / dialect |
+| `Host` / `Port` | 主机位置与端口（字符串） |
+| `Username` / `Password` | 登录账密（仅 SQLite 不要求密码） |
+| `Database` | database / catalog / 文件路径 |
+| `ExtraSettings` | provider 专用连接／TLS 配置 |
+
+| 操作 | 权限 |
+| --- | --- |
+| 列出 / 读取连接与物理 Schema 元数据 | `/runtime/db-management` → `view` |
+| 创建 / 编辑 / 删除 | `/runtime/db-management` → `create` / `edit` / `delete` |
+| 查看 / 编辑语义元数据 | `/runtime/db-management/semantic` → `view` / `edit` |
+
+数据库工作区会串联元数据、自定义工具、密钥、语义与审计，但快捷入口可见**不代表扩张授权**。另见 [语义元数据](/zh-hans/docs/administration/semantic-metadata) 与 [Management API 密钥](/zh-hans/docs/integration/management-api-keys)。
+
+</details>

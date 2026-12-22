@@ -1,0 +1,73 @@
+---
+title: 連接與管理資料庫
+description: 在後台新增資料庫連線、測試連線與 TLS 傳輸設定，作為 MCP 金鑰的資料庫邊界。
+sidebar:
+  label: 資料庫管理
+  group: Admin 管理介面用法
+  order: 60
+---
+
+import Callout from "@/components/docs/mdx/Callout.astro";
+import Steps from "@/components/docs/mdx/Steps.astro";
+import Step from "@/components/docs/mdx/Step.astro";
+
+**Database Management 是管理資料庫連線的地方。** 之後核發的每一把 MCP 金鑰都會綁定其中一筆連線；AI 用戶端**永遠不會**自己帶入連線字串。
+
+支援 6 種資料庫：**PostgreSQL、MySQL、SQL Server、Oracle、SQLite、Firebird**。
+
+## 新增一條資料庫連線
+
+<Steps>
+  <Step title="取一個穩定的管理名稱" description="建議用環境＋用途命名（例如 prod-orders-ro），避免日後有金鑰綁定後隨意改名。" />
+  <Step title="選擇資料庫類型（SqlProvider）" description="系統會同時決定 SQL 編譯方言與能力驗證規則。" />
+  <Step title="填入連線資訊與專用最小權限帳號" description="除 SQLite 外皆需提供密碼；請使用只具備必要權限的資料庫帳號。" />
+  <Step title="儲存後立刻測試連線" description="伺服器會解密密碼、重建連線字串並實測連線。這一步不通，先排除網路、帳密或 TLS，不必急著查 MCP。" />
+</Steps>
+
+<Callout type="info" title="資料表白名單不在這裡設定">
+這裡定義的是「**連到哪個資料庫**」。至於「能看哪幾張表、能用哪些工具」是在 [MCP 金鑰](/zh-hant/docs/administration/mcp-keys) 設定的——所以多把金鑰可以共用同一條連線，各自擁有不同權限。
+</Callout>
+
+## 常見連線失敗原因
+
+- hs-sql-agent 容器／主機連不到資料庫的 `Host` / `Port` 或被防火牆阻擋。
+- 資料庫名稱（`Database` / catalog）或帳號密碼有誤。
+- `ExtraSettings` 缺少必要的 TLS / 加密參數。
+
+## 傳輸安全（`ExtraSettings`）
+
+新建的 UI 結構化連線在支援時預設會驗證傳輸；舊資料省略設定時保留驅動預設行為。
+
+| Provider | 建議 `ExtraSettings` |
+| --- | --- |
+| PostgreSQL / MySQL | `{"SslMode":"VerifyFull"}` / `{"SslMode":"DriverDefault"}` |
+| SQL Server | `{"Encrypt":true,"TrustServerCertificate":false}` |
+| Oracle | `{"OracleTls":"Tcps"}` / `{"OracleTls":"DriverDefault"}` |
+| Firebird | `{"WireCrypt":"Required"}` / `{"WireCrypt":"DriverDefault"}` |
+| SQLite | Local file |
+
+<Callout type="warning" title="變更目的地時須重填密碼">
+儲存與測試須使用同一個已編輯的目的地。只要變更 `provider`、主機、連接埠、使用者、資料庫或傳輸設定，就**必須提供替換密碼**（Bootstrap 更新亦適用）；SQLite 不可繼承其他 provider 的密碼。Firebird `WireCrypt` 不是憑證 TLS；Oracle `TCPS` DN 比對有特定限制。
+</Callout>
+
+<details>
+<summary><strong>進階參考：連線欄位、中繼資料瀏覽與權限</strong></summary>
+
+| 欄位 | 用途 |
+| --- | --- |
+| `Name` | 顯示名稱（不可空白） |
+| `SqlProvider` | 資料庫 provider / dialect |
+| `Host` / `Port` | 主機位置與連接埠（字串） |
+| `Username` / `Password` | 登入帳密（僅 SQLite 不要求密碼） |
+| `Database` | database / catalog / 檔案路徑 |
+| `ExtraSettings` | provider 專用連線／TLS 設定 |
+
+| 操作 | 權限 |
+| --- | --- |
+| 列出 / 讀取連線與實體 Schema 中繼資料 | `/runtime/db-management` → `view` |
+| 建立 / 編輯 / 刪除 | `/runtime/db-management` → `create` / `edit` / `delete` |
+| 查看 / 編輯語意中繼資料 | `/runtime/db-management/semantic` → `view` / `edit` |
+
+資料庫工作區會串接中繼資料、自訂工具、金鑰、語意與稽核，但捷徑可見**不代表擴張授權**。另見 [語意中繼資料](/zh-hant/docs/administration/semantic-metadata) 與 [Management API 金鑰](/zh-hant/docs/integration/management-api-keys)。
+
+</details>
