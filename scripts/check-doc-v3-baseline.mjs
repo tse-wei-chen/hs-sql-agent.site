@@ -29,6 +29,7 @@ let baseline = null;
 let releaseOverlays = null;
 let candidateOverlays = null;
 const candidateVersion = "3.2.0";
+const currentVersion = "3.3.0";
 const expectedCandidateOverlays = [
   "administration/overview.mdx",
   "getting-started/quick-start.mdx",
@@ -47,15 +48,33 @@ const expectedCandidateOverlays = [
   "reference/api-reference.mdx",
   "reference/admin-api-contracts.mdx",
 ];
+const expectedCurrentOverlays = [
+  "administration/audit.mdx",
+  "administration/custom-tools.mdx",
+  "administration/database-management.mdx",
+  "administration/mcp-keys.mdx",
+  "administration/members-roles.mdx",
+  "administration/operability.mdx",
+  "administration/overview.mdx",
+  "administration/permissions.mdx",
+  "administration/security-policies.mdx",
+  "administration/semantic-metadata.mdx",
+  "getting-started/introduction.mdx",
+  "getting-started/quick-start.mdx",
+  "mcp/client-onboarding.mdx",
+  "operations/deployment.mdx",
+  "reference/api-reference.mdx",
+  "reference/upgrade-guide.mdx",
+  "sql-compiler/sql-support.mdx",
+];
 for (const locale of locales) {
   const docsRoot = join(root, locale, "docs");
-  const currentRoot = join(docsRoot, "3.3.0");
+  const currentRoot = join(docsRoot, currentVersion);
   const current = (await listDocs(currentRoot))
     .map(path => relative(currentRoot, path).split(sep).join("/"))
     .sort();
-  const expected = ["reference/api-reference.mdx", "reference/upgrade-guide.mdx", "sql-compiler/sql-support.mdx"];
-  if (JSON.stringify(current) !== JSON.stringify(expected)) {
-    throw new Error(`${locale}: unexpected 3.3.0 overlay set`);
+  if (JSON.stringify(current) !== JSON.stringify(expectedCurrentOverlays)) {
+    throw new Error(`${locale}: unexpected ${currentVersion} overlay set`);
   }
   const versions = (await readdir(docsRoot, { withFileTypes: true }))
     .filter(entry => entry.isDirectory())
@@ -107,4 +126,4 @@ for (const locale of locales) {
   if (locale === "en") candidateOverlays = candidate;
 }
 
-process.stdout.write("Standalone v3 baseline verified: 7 locales × 31 pages; matching v3.1.0 v3.2.0 and v3.3.0 overlays; no v2 content trees.\n");
+process.stdout.write("Standalone v3 baseline verified: 7 locales × 31 pages; matching v3.1.0, v3.2.0, and v3.3.0 overlays; no v2 content trees.\n");

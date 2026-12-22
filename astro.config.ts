@@ -95,7 +95,7 @@ export default defineConfig({
       cssVariable: "--font-google-sans-code",
       provider: fontProviders.google(),
       fallbacks: ["monospace"],
-      weights: [400, 500, 600],
+      weights: [400, 500, 600, 700],
       styles: ["normal"],
       formats: ["woff2", "woff"],
     },
